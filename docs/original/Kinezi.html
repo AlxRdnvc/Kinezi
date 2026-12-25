@@ -1,0 +1,71 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kinezi · Practice</title>
+<style>
+*{box-sizing:border-box}body{background:#0c1519;color:#f3f2e8;font:15px system-ui;margin:auto;max-width:1060px;padding:16px}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}header{margin-bottom:18px}strong{font: bold 24px Georgia;letter-spacing:2px}em{font-style:normal;color:#f2c47c}small{color:#a7c1bd;font-size:12px}button{font:600 14px system-ui;background:#1b2a31;color:white;border:1px solid #384950;border-radius:12px;padding:12px 18px;cursor:pointer}button:disabled{opacity:.4;cursor:default}main{background:radial-gradient(ellipse at center,#18604f,#0a3934);border:1px solid #357263;border-radius:36px;padding:20px;box-shadow:inset 0 0 0 6px #0b2e2b,inset 0 0 0 7px #64958055}article{display:flex;align-items:center;text-align:left;gap:10px;background:#0b2224d9;border-radius:18px;padding:10px 14px;border:1px solid #43655f}i{display:grid;place-items:center;width:36px;height:36px;background:#715043;color:#ffe4c0;border-radius:50%;font:bold 19px Georgia}article:last-child i{background:#394d76;color:#d1e1ff}.active{border-color:#ffcf82;color:#ffcf82}section{text-align:center;display:grid;align-content:center;min-height:218px;gap:15px}#pile,#hand{display:flex;justify-content:center}#pile{height:100px;align-items:center}.card{width:70px;height:99px;flex:none;background:linear-gradient(125deg,#fff,#f6f1e6);color:#132231;border-radius:8px;border:1px solid #bdc6c4;box-shadow:0 4px 8px #0003;position:relative;font:bold 22px/1 Georgia;padding:5px;text-align:left;user-select:none;touch-action:none;cursor:pointer}.card b{display:block;font-size:21px}.card span{position:absolute;bottom:7px;right:8px;font-size:36px}.red{color:#c33144}#pile .card{margin:0 -4px;transform:rotate(var(--a))}#hand{margin:30px auto 12px;flex-wrap:wrap;padding-right:20px;row-gap:18px}#hand .card{margin-right:-20px}#hand .sel{transform:translateY(-14px);background:#ffe4ac;border-color:#faaf42}#hand .target{box-shadow:-4px 0 #55d9b3}#play{background:#f3c47d;color:#161d21;min-width:110px}footer{margin-top:16px}#msg{color:#bbd2cc}#me{margin-top:16px}#hint{font-size:12px;color:#91a6ad;text-align:center;margin:18px}dialog{background:#132328;color:white;border:1px solid #456;border-radius:20px;width:min(94%,420px)}dialog::backdrop{background:#02090bc9}table{width:100%;text-align:center;line-height:1.8}#brand{letter-spacing:3px;font:italic 28px Georgia;color:#bbddcb88}
+@media(max-width:880px){#hand .card{width:calc((100vw - 66px)/16 + 20px);height:83px;font-size:17px}.card span{font-size:25px}}
+@media(max-width:740px){body{padding:10px}main{padding:14px;border-radius:23px}section{min-height:170px;gap:7px}article{padding:7px;gap:5px;font-size:13px}i{width:26px;height:26px;font-size:14px}button{padding:11px}#hand{padding-right:19px;row-gap:15px;margin-top:21px}#hand .card{width:calc((100vw - 42px)/8 + 19px);margin-right:-19px;height:clamp(70px,22vw,104px);font-size:19px}footer{flex-wrap:wrap}footer div{display:flex;width:100%;gap:8px}footer button{flex:1}#pile .card{width:56px;height:81px;font-size:18px}#pile{height:86px}header{margin-bottom:10px}strong{font-size:18px}#hint{margin:9px}#me{margin-top:10px}small{font-size:11px}}
+</style>
+<header><strong><em>♣</em> KINEZI</strong><div id=deal></div><button onclick="scores()">Scores ↗</button></header>
+<main><div class=row id=seats></div><section><div id=label></div><div id=pile></div><em id=turn></em></section></main>
+<div class=row id=me></div><div id=hand></div><footer><span id=msg></span><div><button onclick="sel=[];draw()">Clear</button> <button id=pass onclick="move([])">Pass</button> <button id=play onclick="move(sel)">Play</button></div></footer>
+<div id=hint>Tap to select · Drag to arrange · Local practice with two bots</div>
+<dialog id=sheet><div id=summary></div><button id=closeBtn onclick="sheet.close()">Close</button> <button id=next></button></dialog>
+<script>
+const $=id=>document.getElementById(id),names=['Cole','Nikola','Ana'],ranks='4 5 6 7 8 9 10 J Q K A 2'.split(' '),suits='♥♦♠♣',types=['','Single','Pair','Triple','Poker','Kenta','Full house','Flush'],rank=c=>c>>2
+let hands,sel,topCards,who,last,passes,historyRows=[],total=[0,0,0],done,drag
+function combo(cards){
+let a=cards.slice().sort((a,b)=>a-b),n=a.length,h=a[n-1],r=a.map(rank),u=new Set(r).size
+if(!n||n>5)return 0
+if(n<5)return u===1?n*100+(n<3?h:rank(h)):0
+if(a.every(c=>c%4===h%4))return 700+h
+if(u===2&&r.filter(x=>x===r[2]).length===3)return 600+r[2]
+return u===5&&r[4]<11&&r[4]-r[0]===4?500+h:0
+}
+function valid(a){return combo(a)>combo(topCards)&&(!topCards.length||a.length===topCards.length)&& (historyRows.length||hands.every(x=>x.length===16)===false||a.includes(0))}
+function start(){
+let d=Array.from({length:48},(_,i)=>i)
+for(let i=47;i;i--){let j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
+if(!historyRows.length){let j=d.indexOf(0);[d[0],d[j]]=[d[j],d[0]]}
+hands=[0,1,2].map(i=>d.slice(i*16,i*16+16));sel=[];topCards=[];passes=[];done=false;who=historyRows.length?last:0;tick()
+}
+function move(a){
+if(done||(!a.length&&!topCards.length)||(a.length&&!valid(a)))return
+if(a.length){last=who;topCards=a.slice();hands[who]=hands[who].filter(c=>!a.includes(c));passes=[]
+if(!hands[who].length){done=true;historyRows.push(hands.map((x,i)=>{total[i]+=x.length;return x.length}));draw();scores();return}}
+else passes.push(who)
+if(!who)sel=[]
+who=(who+1)%3
+if(passes.length===2){passes=[];topCards=[];who=last}
+tick()
+}
+function bot(){
+let h=hands[who],best=[]
+function pick(a,j,n){if(!n){if(valid(a)&&(!best.length||combo(a)<combo(best)))best=a;return}
+for(let i=j;i<=h.length-n;i++)pick([...a,h[i]],i+1,n-1)}
+for(let n of topCards.length?[topCards.length]:[5,4,3,2,1]){pick([],0,n);if(best.length)break}
+move(best)
+}
+function tick(){draw();if(who)setTimeout(bot,950)}
+function card(c,i,a){let s=suits[c%4];return '<div data-c="'+c+'" style="--a:'+((i-a.length/2+.5)*4)+'deg" class="card '+(c%4<2?'red ':'')+(sel.includes(c)?'sel':'')+'">'+ranks[rank(c)]+'<b>'+s+'</b><span>'+s+'</span></div>'}
+function draw(){
+$('deal').innerHTML='Deal <b>'+(historyRows.length+!done)+'</b> / 9'
+$('seats').innerHTML=[2,1].map(i=>'<article class="'+(who===i?'active':'')+'"><i>'+names[i][0]+'</i><div>'+names[i]+' · '+total[i]+' pts<br><small>'+hands[i].length+' cards · '+(passes.includes(i)?'Passed':'Bot')+'</small></div></article>').join('')
+$('label').textContent=topCards.length?names[last]+' · '+types[Math.floor(combo(topCards)/100)]:'New trick'
+$('pile').innerHTML=topCards.length?topCards.map(card).join(''):'<div id=brand>♣ Kinezi</div>'
+$('turn').textContent=done?names[last]+' wins the deal':who?names[who]+' is thinking…':topCards.length?'Your turn':!historyRows.length&&hands[0].length===16?'Your lead · Include 4♥':'Your lead · Any combination'
+$('me').innerHTML='<b>Cole · '+total[0]+' pts <small> / '+hands[0].length+' cards</small></b><small>Dealer · '+names[(historyRows.length-done)%3]+'</small>'
+$('hand').innerHTML=hands[0].map(card).join('')
+$('play').disabled=done||!!who||!valid(sel);$('pass').disabled=done||!!who||!topCards.length
+$('msg').textContent=done?'Deal complete':!sel.length?'Select cards':!combo(sel)?'Invalid combination':types[Math.floor(combo(sel)/100)]+(valid(sel)?' ✓':topCards.length?' · Cannot beat table':' · Include 4♥')
+}
+$('hand').onpointerdown=e=>{let t=e.target.closest('.card');if(t&&!done){drag=[+t.dataset.c,e.clientX,e.clientY];$('hand').setPointerCapture(e.pointerId)}}
+function target(e){return document.elementFromPoint(e.clientX,e.clientY)?.closest('#hand .card')}
+$('hand').onpointermove=e=>{if(!drag)return;if(Math.hypot(e.clientX-drag[1],e.clientY-drag[2])>7)drag[3]=true;if(drag[3]){document.querySelector('.target')?.classList.remove('target');target(e)?.classList.add('target')}}
+$('hand').onpointercancel=()=>{drag=null;draw()}
+$('hand').onpointerup=e=>{if(!drag)return;let c=drag[0],h=hands[0],t=target(e);if(drag[3]){if(t){let j=h.indexOf(+t.dataset.c);h.splice(h.indexOf(c),1);h.splice(j,0,c)}}else sel=sel.includes(c)?sel.filter(x=>x!==c):[...sel,c];drag=null;draw()}
+function scores(){
+let end=historyRows.length===9,w=names.filter((_,i)=>total[i]===Math.min(...total))
+$('summary').innerHTML='<h2>'+(end?(w.length>1?'Draw · ':'Winner · ')+w.join(' & '):done?names[last]+' wins the deal':'Scoreboard')+'</h2><small>Lowest total wins</small><table>'+[['Deal',...names],...historyRows.map((a,i)=>[i+1,...a]),['Total',...total]].map(a=>'<tr><td>'+a.join('</td><td>')+'</td></tr>').join('')+'</table><hr>'
+$('next').hidden=!done;$('next').textContent=end?'New match':'Next deal';$('next').onclick=()=>{if(end){historyRows=[];total=[0,0,0]}$('sheet').close();start()};$('sheet').showModal()
+}
+start()
+</script></html>

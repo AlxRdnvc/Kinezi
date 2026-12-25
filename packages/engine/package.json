@@ -1,0 +1,6 @@
+{
+  "name": "@kinezi/engine",
+  "private": true,
+  "type": "module",
+  "sideEffects": false
+}

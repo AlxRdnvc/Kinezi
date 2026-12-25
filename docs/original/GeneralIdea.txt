@@ -1,0 +1,1928 @@
+Worked for 1m 24s
+
+Pripremio sam ti objedinjeni projektni dokument koji možeš direktno da koristiš kao početni kontekst za Claude Code i GLM.
+
+Neću ga napraviti kao običan rezime razgovora, već kao Product Requirements Document (PRD) + Game Rules Specification + Technical Architecture + QA/Test Plan.
+
+Važno mi je da AI agenti ne počnu odmah da generišu kod, već prvo razumeju pravila, arhitekturu, kriterijume kvaliteta i način testiranja. Posebno sam izdvojio pravila koja još zahtevaju potvrdu, kako AI ne bi samostalno izmišljao mehaniku igre.
+
+Predložena tehnologija ostaje React, TypeScript, FastAPI, Python, PostgreSQL i WebSocket. Cilj je stabilna privatna aplikacija za 30–40 korisnika, sa nekoliko istovremenih stolova.
+
+# CHINESE POKER ONLINE
+## Complete Product, Game Rules, Technical Architecture & Quality Specification
+
+**Project type:** Private real-time multiplayer card game
+**Working title:** Chinese Poker Online / Remi Poker Online
+**Initial users:** 30–40 invited users
+**Players per table:** Exactly 3
+**Game format:** 9 deals per match
+**Platform:** Responsive Web Application / PWA
+**Primary language:** English initially (Serbian language support can be added)
+**Development approach:** AI-assisted development using Claude Code and GLM
+**Document status:** Initial project specification – requires confirmation of explicitly identified open rules before production.
+
+---
+
+# 1. PROJECT VISION
+
+Build a reliable, responsive, browser-based multiplayer card game based on the Serbian variant commonly known as Chinese Poker or Remi Poker.
+
+The application will initially be used by a private group of approximately 30–40 friends living in different countries and time zones.
+
+The application must allow three people to play simultaneously at the same table, with multiple independent tables operating at the same time.
+
+The primary objective is not to create a large commercial gaming platform.
+
+The objective is to build an exceptionally reliable, intuitive and fluid online version of this specific card game.
+
+## Core product principles
+
+1. Game correctness is more important than visual effects.
+2. Reliability is more important than decorative design.
+3. Drag-and-drop card management is a core feature, not an optional enhancement.
+4. The application must work equally well on desktop and mobile browsers.
+5. The server must be authoritative for all game rules and game state.
+6. Players must be able to reconnect without losing their current game.
+7. The application must be thoroughly tested before production deployment.
+8. The architecture must allow future expansion without requiring a complete rewrite.
+
+## Initial scope
+
+- Private user accounts.
+- Invitation-based access.
+- Private game rooms.
+- Exactly three players per table.
+- Complete implementation of the 48-card game.
+- Nine deals per match.
+- Real-time multiplayer communication.
+- Free card arrangement and drag-and-drop.
+- Game history and scoring.
+- Responsive desktop and mobile interface.
+- Reconnection and game recovery.
+- Basic player statistics.
+
+## Explicitly excluded from MVP
+
+- Real-money gambling.
+- Public matchmaking.
+- Payments and subscriptions.
+- Virtual currency.
+- Tournaments.
+- Complex chat functionality.
+- AI opponents.
+- Multiple card deck designs.
+- Multiple table themes.
+- Cosmetic stores.
+- Native Android and iOS applications.
+
+These features may be considered in future versions.
+
+---
+
+# 2. GAME RULES – AUTHORITATIVE SPECIFICATION
+
+This section defines the game mechanics based on the actual rules described by the game's players.
+
+The implementation must follow these rules. The AI development agent must not invent, simplify or independently reinterpret them.
+
+## 2.1. Players and deck
+
+The game is played exclusively by three players.
+
+The deck contains 48 cards.
+
+There are no jokers and no threes.
+
+The ranks are:
+
+- 4
+- 5
+- 6
+- 7
+- 8
+- 9
+- 10
+- J (Jack)
+- Q (Queen)
+- K (King)
+- A (Ace)
+- 2
+
+Each rank has four suits.
+
+The suit hierarchy, from weakest to strongest:
+
+1. Hearts (♥)
+2. Diamonds (♦)
+3. Spades (♠)
+4. Clubs (♣)
+
+The rank hierarchy, from weakest to strongest:
+
+4 < 5 < 6 < 7 < 8 < 9 < 10 < J < Q < K < A < 2
+
+The 2 is the strongest individual card.
+
+Total deck:
+
+12 ranks × 4 suits = 48 cards.
+
+Each player receives exactly 16 cards.
+
+Every card must have a unique identifier.
+
+Example internal representation:
+
+```typescript
+type Suit = "hearts" | "diamonds" | "spades" | "clubs";
+
+type Rank = 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+            11 | 12 | 13 | 14 | 2;
+
+type Card = {
+  id: string;
+  rank: Rank;
+  suit: Suit;
+};
+```
+
+The rank and suit must be represented independently. Do not use card display strings as the primary game logic.
+
+## 2.2. Dealing
+
+At the beginning of each deal:
+
+1. Create a complete 48-card deck.
+2. Shuffle the deck using a secure server-side random generator.
+3. Deal all 48 cards.
+4. Give 16 cards to each player.
+5. Ensure that no card is duplicated or missing.
+
+The first deal starts with the player holding 4 of Hearts (4♥).
+
+This player has the weakest card in the deck.
+
+For all subsequent deals, the player who won the previous deal starts.
+
+The order of players around the table remains consistent.
+
+Players must not receive information about other players' cards.
+
+## 2.3. Objective of an individual deal
+
+The objective is to get rid of all cards before the other two players.
+
+The first player to play all their cards wins the deal.
+
+The winner receives zero points.
+
+The other two players receive one point for every card remaining in their hands.
+
+Example:
+
+| Player | Remaining cards | Points |
+|---|---:|---:|
+| Player A | 0 | 0 |
+| Player B | 5 | 5 |
+| Player C | 9 | 9 |
+
+The winner of the individual deal does not necessarily become the winner of the entire match.
+
+## 2.4. Match structure
+
+A complete match consists of:
+
+- 3 rounds.
+- 3 deals per round.
+- 9 deals in total.
+
+The total score is the sum of points accumulated across all nine deals.
+
+The player with the lowest total score wins the match.
+
+Important strategic principle:
+
+A player can theoretically win the entire match without winning a single individual deal.
+
+The scoring system rewards minimizing the number of remaining cards, not exclusively winning individual deals.
+
+---
+
+# 3. COMBINATIONS AND THEIR RANKING
+
+The game uses poker-like combinations.
+
+There are two distinct comparison systems:
+
+1. Combinations containing one to four cards.
+2. Five-card combinations.
+
+The rules for comparing these two groups must not be mixed.
+
+## 3.1. Single
+
+One card.
+
+The stronger card is determined by:
+
+1. Higher rank.
+2. If ranks are equal, stronger suit.
+
+Example:
+
+8♣ beats 8♠.
+
+2♥ beats A♣ because rank takes precedence over suit.
+
+## 3.2. Pair
+
+Two cards of equal rank.
+
+Example:
+
+5♥ + 5♣
+
+When comparing pairs:
+
+1. Compare rank.
+2. If ranks are equal, compare the strongest suit card in the pair.
+
+Example:
+
+Pair A:
+5♥ + 5♣
+
+Pair B:
+5♦ + 5♠
+
+Pair A wins because Clubs are stronger than Spades.
+
+## 3.3. Three of a kind
+
+Three cards of equal rank.
+
+The comparison follows the same principle:
+
+1. Higher rank wins.
+2. If the ranks are equal, the strongest suit card determines the winner.
+
+## 3.4. Four of a kind / Poker
+
+Four cards of equal rank.
+
+Example:
+
+7♥ + 7♦ + 7♠ + 7♣
+
+A higher rank wins.
+
+All four suits are necessarily present in a four-of-a-kind combination.
+
+## 3.5. Straight / Kenta
+
+Exactly five consecutive ranks.
+
+A straight contains five cards.
+
+All suits are allowed.
+
+The cards do not have to share the same suit.
+
+Valid examples:
+
+- 4-5-6-7-8
+- 5-6-7-8-9
+- 6-7-8-9-10
+- 7-8-9-10-J
+- 8-9-10-J-Q
+- 9-10-J-Q-K
+- 10-J-Q-K-A
+
+The 2 cannot be used in a straight because there is no 3.
+
+There are no shorter or longer straights.
+
+When comparing straights:
+
+1. Compare the highest card in the straight.
+2. If the highest ranks are equal, compare the suit of the highest card.
+
+Example:
+
+4-5-6-7-8 loses to 5-6-7-8-9.
+
+If both straights end in 9, the stronger suit of the 9 determines the winner.
+
+## 3.6. Full House
+
+A Full House consists of:
+
+- Three cards of one rank.
+- Two cards of another rank.
+
+Example:
+
+8-8-8 + 4-4.
+
+The Full House is ranked exclusively by the three-of-a-kind component.
+
+The pair component does not determine the strength.
+
+Example:
+
+Full A:
+8-8-8 + 4-4
+
+Full B:
+9-9-9 + A-A
+
+Full B wins because the three-of-a-kind is higher.
+
+The strongest possible Full House is:
+
+2-2-2 + any pair.
+
+A Full House containing three 2s beats a Full House containing three Aces.
+
+**Important:** Suit does not determine Full House strength.
+
+The exact tie-breaking rule when two Full Houses have the same three-of-a-kind rank is not yet formally confirmed. This is listed in the open questions section.
+
+## 3.7. Flush
+
+Five cards of the same suit.
+
+The ranks can be in any order.
+
+Examples:
+
+4♥ + 6♥ + 8♥ + J♥ + 2♥
+
+5♣ + 7♣ + 9♣ + K♣ + A♣
+
+A Flush is compared by:
+
+1. The rank of its highest card.
+2. If the highest ranks are equal, the suit hierarchy.
+
+Example:
+
+Flush A:
+5-6-7-8-9
+
+Flush B:
+6-7-8-9-10
+
+Flush B wins because its highest card is higher.
+
+If both flushes have the same highest rank, the stronger suit wins.
+
+### Royal Flush clarification
+
+Royal Flush is NOT a separate combination category.
+
+A sequence such as:
+
+10-J-Q-K-A, all in the same suit,
+
+is simply a Flush.
+
+There is no separate Royal Flush bonus or special ranking.
+
+It is compared using the ordinary Flush rules:
+
+1. Highest card.
+2. Suit if the highest card ranks are equal.
+
+A five-card sequence in the same suit belongs to the Flush category, not the Straight category.
+
+## 3.8. Five-card combination hierarchy
+
+Five-card combinations have a special cross-category hierarchy:
+
+Kenta < Full House < Flush
+
+This means that a player can respond to a Kenta with:
+
+- A stronger Kenta.
+- Any valid Full House.
+- Any valid Flush.
+
+A player can respond to a Full House with:
+
+- A stronger Full House.
+- Any valid Flush.
+
+A player can respond to a Flush only with a stronger Flush.
+
+Royal Flush is not a separate category.
+
+The comparison is therefore:
+
+1. Combination category.
+2. Internal strength of the combination.
+
+Examples:
+
+- A Full House beats any Kenta.
+- A Flush beats any Full House.
+- A stronger Flush beats a weaker Flush.
+- A Royal Flush is treated as an ordinary Flush.
+
+## 3.9. The role of 2s
+
+Twos are the strongest individual cards.
+
+They can be used in:
+
+- Single.
+- Pair.
+- Three of a kind.
+- Four of a kind.
+- Full House.
+- Flush.
+
+They cannot be used in a Straight/Kenta.
+
+A Full House can use 2s either as:
+
+- The three-of-a-kind component.
+- The pair component.
+
+The strongest Full House is three 2s plus any pair.
+
+All other cards, including 4s, can participate in all otherwise valid combinations.
+
+There are no special restrictions on 4s.
+
+---
+
+# 4. TURN MANAGEMENT AND GAME FLOW
+
+This is one of the most important parts of the game engine.
+
+## 4.1. Starting a trick
+
+The player who has control of the game starts a new trick.
+
+They can choose any valid combination they want, subject to the cards in their hand.
+
+For example:
+
+- Single.
+- Pair.
+- Three of a kind.
+- Four of a kind.
+- Kenta.
+- Full House.
+- Flush.
+
+The chosen combination determines the response rules.
+
+## 4.2. Responding to a combination
+
+The next player can:
+
+1. Play a stronger valid combination.
+2. Pass.
+
+For single, pair, three of a kind and four of a kind, the response must be the same combination type with greater strength.
+
+For five-card combinations, the response must be a stronger combination according to:
+
+Kenta < Full House < Flush.
+
+Example:
+
+Player A plays a Kenta.
+
+Player B can play:
+
+- A stronger Kenta.
+- A Full House.
+- A Flush.
+
+Player C can then respond with an even stronger valid five-card combination.
+
+## 4.3. Passing
+
+A player can pass even when they have a valid stronger combination.
+
+Passing is a strategic decision.
+
+A player who passes is NOT permanently excluded from the current trick.
+
+They can participate again when the next response opportunity arrives.
+
+Example:
+
+1. Player A plays a pair.
+2. Player B passes.
+3. Player C plays a stronger pair.
+4. Player A can respond again.
+5. Player B can also respond again.
+
+This is essential.
+
+A player who passes must remain eligible to participate in subsequent responses until the trick ends.
+
+## 4.4. Ending a trick
+
+When two consecutive players pass after the latest successful play, the trick ends.
+
+The player who made the last successful play wins the trick and takes control.
+
+That player can:
+
+- Continue with the same type of combination, using stronger cards.
+- Start an entirely different combination.
+
+Example:
+
+Player A plays a pair.
+
+Player B passes.
+
+Player C plays a stronger pair.
+
+Player A passes.
+
+Player B passes.
+
+Player C now controls the game.
+
+Player C can start with a single, pair, three of a kind, Kenta or another valid combination.
+
+The previous combination no longer restricts the new play.
+
+## 4.5. Winning a deal
+
+A player wins immediately when they successfully play their last remaining cards.
+
+No additional responses are required.
+
+The server calculates the remaining cards of the other players and assigns points.
+
+The winner becomes the starting player for the next deal.
+
+## 4.6. Suggested state machine
+
+Implement the game using an explicit server-side state machine.
+
+Suggested states:
+
+- WAITING_FOR_PLAYERS
+- READY_TO_DEAL
+- DEALING
+- WAITING_FOR_PLAY
+- TRICK_ACTIVE
+- TRICK_RESOLVED
+- DEAL_FINISHED
+- MATCH_FINISHED
+
+These are logical states, not necessarily the final implementation's exact naming.
+
+All state transitions must be deterministic and testable.
+
+---
+
+# 5. IMPORTANT GAME RULES STILL REQUIRING CONFIRMATION
+
+Do not silently invent answers to these questions.
+
+Create explicit tests and mark the related implementation as provisional until the rules are confirmed.
+
+### Question 1: Full House tie
+
+If two players both have a Full House with the same three-of-a-kind rank but different pairs, what happens?
+
+Example:
+
+8-8-8 + 4-4
+
+versus
+
+8-8-8 + 5-5
+
+The pair is not supposed to determine Full House strength, and suit does not decide the winner.
+
+Possible interpretations:
+
+- The combinations are equal.
+- The first played combination remains unbeaten.
+- Another local rule applies.
+
+### Question 2: Kenta tie
+
+When two Kentas have the same highest rank, does the suit of the highest card always determine the winner?
+
+This is the interpretation currently assumed from the described rules.
+
+### Question 3: Pair and three-of-a-kind tie
+
+When two pairs or two three-of-a-kind combinations have the same rank, is the strongest suit among their cards always the deciding factor?
+
+The described pair example supports this interpretation.
+
+### Question 4: Poker comparison
+
+Confirm that four-of-a-kind can only be beaten by a higher four-of-a-kind, and cannot be beaten by a five-card combination.
+
+The current specification assumes that combinations of different sizes are not interchangeable, except within the explicitly defined five-card hierarchy.
+
+### Question 5: End-of-trick behavior
+
+Confirm that when two players pass consecutively, the player who made the last successful play immediately regains control, even if the other player passed earlier in the trick and subsequently played again.
+
+The described rules indicate this behavior.
+
+These questions should be resolved before production.
+
+---
+
+# 6. STRATEGIC GAMEPLAY AND FUTURE STRATEGY ENGINE
+
+The game has an interesting strategic characteristic:
+
+Winning an individual deal is not the same as winning the entire match.
+
+The objective is minimizing cumulative points over nine deals.
+
+The application should therefore preserve enough game history to support future statistical and strategic analysis.
+
+## 6.1. Strategic principles
+
+Two major strategies have been identified.
+
+### Strategy A: Control and preservation
+
+A player with strong cards can deliberately preserve them.
+
+Example:
+
+A player holds three 2s.
+
+These cards provide exceptional control over:
+
+- Single combinations.
+- Pair combinations, if two 2s are used.
+- Three-of-a-kind combinations, if three 2s are used.
+- Full House combinations.
+
+The player may deliberately pass on weaker opportunities and wait for opponents to spend their strongest combinations.
+
+The player then takes control and attempts to finish the deal.
+
+However, three 2s do not guarantee victory.
+
+Strong Flushes and other combinations can still take control.
+
+### Strategy B: Damage limitation
+
+A player with a weak hand may have very little chance of winning.
+
+In this situation, the objective may shift from winning the deal to minimizing the number of cards remaining.
+
+Example:
+
+A player has many weak cards and starts a trick.
+
+They can play a Kenta immediately and eliminate five cards from their hand.
+
+Even if an opponent responds with a Full House or Flush, the player has already reduced potential penalty points.
+
+This can be the correct decision even if it makes winning the individual deal unlikely.
+
+## 6.2. Important strategic factors
+
+Future strategy analysis should consider:
+
+1. Remaining card count.
+2. Strength of individual cards.
+3. Strength and quantity of available combinations.
+4. Number of remaining 2s.
+5. Previously played high cards.
+6. Previously played Full Houses and Flushes.
+7. Remaining cards of opponents.
+8. Current match scores.
+9. Probability of retaining control.
+10. Probability of finishing the deal.
+
+## 6.3. Future simulator
+
+A separate Python simulation module may eventually compare:
+
+- Aggressive strategy.
+- Defensive strategy.
+- Card-preservation strategy.
+- Damage-limitation strategy.
+- Adaptive strategy.
+
+The simulator should evaluate average match scores over many complete matches.
+
+Do not include an AI opponent in MVP.
+
+The game engine must be designed so that future AI strategies can reuse the same rules and legal-move validation.
+
+---
+
+# 7. PRODUCT UX/UI REQUIREMENTS
+
+## 7.1. Design philosophy
+
+The first version must use a clean, minimalist and highly functional visual design.
+
+The interface does not need to be spectacular or expensive.
+
+Priority:
+
+1. Readability.
+2. Fluid interaction.
+3. Clear game state.
+4. Responsive layout.
+5. Stability.
+6. Visual consistency.
+
+Avoid unnecessary animations, complex 3D effects, heavy graphics and decorative casino elements.
+
+The initial aesthetic should combine:
+
+- Dark neutral application background.
+- Simple deep-green poker table.
+- Standard, highly readable playing cards.
+- Minimal player avatars.
+- Clear active-player indication.
+- Restrained accent colors.
+- Subtle transitions.
+
+The interface should feel like a professional card game, not a generic admin dashboard.
+
+## 7.2. Main game screen
+
+The game screen contains three main areas.
+
+### A. Poker table
+
+The table displays:
+
+- Three player positions.
+- Player name and avatar.
+- Remaining card count.
+- Current player indicator.
+- Last played combination.
+- Pass status.
+- Current trick information.
+- Deal number.
+- Current match scores.
+
+The table should be designed around exactly three players.
+
+### B. Player hand
+
+The player's hand appears in the lower part of the screen.
+
+The hand contains up to 16 cards.
+
+The player must have complete freedom to organize their cards.
+
+Requirements:
+
+- Cards are not automatically sorted after dealing.
+- The player can move any card to any position.
+- The player can place cards between other cards.
+- The player can select multiple cards.
+- Selected cards do not have to be adjacent.
+- Existing groups can be broken apart.
+- New combinations can be created at any time.
+- The player's arrangement remains intact after playing cards.
+- The player can reorganize their cards while waiting for other players.
+
+This last point is important: card arrangement is local UI state and does not need to be synchronized with other players.
+
+### C. Game controls
+
+Primary controls:
+
+- PLAY
+- PASS
+
+Additional information:
+
+- Selected card count.
+- Detected combination type.
+- Whether the selected combination is valid.
+- Whether the combination can beat the current play.
+- Current turn status.
+
+The interface should provide immediate feedback when an invalid combination is selected.
+
+The backend remains responsible for final validation.
+
+## 7.3. Drag-and-drop behavior
+
+This is a critical requirement.
+
+Use a dedicated drag-and-drop library such as dnd-kit.
+
+Required interactions:
+
+1. Drag a card to a different position.
+2. Insert a card between two existing cards.
+3. Reorder all 16 cards.
+4. Select individual cards.
+5. Select non-adjacent cards.
+6. Deselect cards.
+7. Support mouse and touchscreen interactions.
+8. Prevent accidental page scrolling during touch dragging.
+9. Provide clear visual feedback for the dragged card.
+10. Maintain the hand arrangement after a play.
+
+Avoid implementing drag-and-drop using custom mouse event handlers unless there is a specific technical reason.
+
+### Critical separation of state
+
+There must be a strict distinction between:
+
+**Authoritative game state**
+
+Cards owned by each player, current trick, turn, played combinations, scores and game status.
+
+**Local UI state**
+
+The order in which a player displays their cards, card selection, temporary visual states and animations.
+
+The local arrangement must never affect game rules.
+
+Never automatically sort a player's cards after a move or a reconnect.
+
+Persist the local card arrangement for the current player so it survives browser refreshes or temporary disconnects.
+
+## 7.4. Responsive design
+
+Desktop and mobile browsers must both be supported from the beginning.
+
+Desktop:
+
+- Larger poker table.
+- Three clearly separated player positions.
+- Full card hand.
+- Mouse-based drag-and-drop.
+
+Mobile:
+
+- Compact table.
+- Smaller opponent positions.
+- Cards arranged horizontally or in a carefully designed compact layout.
+- Touch-based drag-and-drop.
+- Large Play and Pass buttons.
+- No horizontal page overflow.
+- No accidental browser scrolling during card manipulation.
+
+Do not treat mobile as a later cosmetic adaptation.
+
+The game must be playable on a phone.
+
+## 7.5. Future visual customization
+
+Keep the initial implementation simple, but separate visual assets from game logic.
+
+Future possibilities:
+
+- Different card decks.
+- Different card backs.
+- Different table designs.
+- Different backgrounds.
+- Player avatars.
+- Additional interface themes.
+
+Changing the card appearance must never affect the card identity or game rules.
+
+---
+
+# 8. TECHNICAL STACK
+
+The recommended stack for the first version:
+
+## Frontend
+
+| Technology | Purpose |
+|---|---|
+| React | UI framework |
+| TypeScript | Type safety |
+| Vite | Build tooling |
+| Tailwind CSS | Styling |
+| dnd-kit | Drag-and-drop |
+| Zustand | Local state management |
+| Framer Motion or CSS | Minimal animations |
+| Vitest | Frontend unit tests |
+| Playwright | End-to-end browser tests |
+
+Use animations sparingly.
+
+Prefer CSS transitions for simple card movement.
+
+Do not introduce expensive rendering libraries without a clear requirement.
+
+## Backend
+
+| Technology | Purpose |
+|---|---|
+| Python | Backend language |
+| FastAPI | HTTP API |
+| WebSockets | Real-time communication |
+| Pydantic | Validation and schemas |
+| SQLAlchemy | Database access |
+| Alembic | Database migrations |
+| Pytest | Backend tests |
+| Hypothesis | Property-based testing |
+
+The game engine must be independent of FastAPI and the database.
+
+## Database
+
+PostgreSQL.
+
+Store:
+
+- Users.
+- Invitations.
+- Rooms.
+- Matches.
+- Deals.
+- Player participation.
+- Match results.
+- Game events.
+- Reconnection information.
+- Player statistics.
+
+## Infrastructure
+
+- Docker.
+- Docker Compose.
+- One VPS initially.
+- PostgreSQL.
+- FastAPI application.
+- Static frontend hosting or a frontend container.
+- HTTPS.
+- Domain name.
+
+Redis is optional and should not be introduced in MVP unless a concrete requirement emerges.
+
+Kubernetes is not necessary for this project.
+
+---
+
+# 9. BACKEND ARCHITECTURE
+
+The backend must be authoritative.
+
+The frontend must never be trusted to determine whether a move is legal or who owns a card.
+
+## 9.1. Suggested project structure
+
+```text
+chinese-poker/
+│
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── PokerTable/
+│   │   │   ├── PlayingCard/
+│   │   │   ├── PlayerSeat/
+│   │   │   ├── PlayerHand/
+│   │   │   ├── GameControls/
+│   │   │   └── Scoreboard/
+│   │   ├── pages/
+│   │   ├── game/
+│   │   ├── hooks/
+│   │   ├── store/
+│   │   ├── services/
+│   │   ├── styles/
+│   │   └── types/
+│   └── package.json
+│
+├── backend/
+│   ├── app/
+│   │   ├── game/
+│   │   │   ├── cards.py
+│   │   │   ├── deck.py
+│   │   │   ├── combinations.py
+│   │   │   ├── validator.py
+│   │   │   ├── comparison.py
+│   │   │   ├── engine.py
+│   │   │   ├── scoring.py
+│   │   │   └── state.py
+│   │   ├── api/
+│   │   ├── websocket/
+│   │   ├── auth/
+│   │   ├── models/
+│   │   ├── repositories/
+│   │   ├── services/
+│   │   └── main.py
+│   ├── tests/
+│   │   ├── unit/
+│   │   ├── integration/
+│   │   ├── property/
+│   │   └── multiplayer/
+│   └── requirements.txt
+│
+├── docs/
+│   ├── GAME_RULES.md
+│   ├── ARCHITECTURE.md
+│   ├── UI_UX_SPEC.md
+│   ├── API_SPEC.md
+│   ├── TEST_PLAN.md
+│   └── DEPLOYMENT.md
+│
+├── docker-compose.yml
+├── .env.example
+├── README.md
+└── .gitignore
+```
+
+This is an initial suggested structure. It can be adjusted if the implementation requires it, but game logic must remain isolated from infrastructure.
+
+## 9.2. Game engine responsibilities
+
+The game engine must handle:
+
+- Deck creation.
+- Deck shuffling.
+- Card dealing.
+- Card ownership.
+- Combination detection.
+- Combination validation.
+- Combination comparison.
+- Turn order.
+- Pass handling.
+- Trick resolution.
+- Deal completion.
+- Match progression.
+- Score calculation.
+
+The engine must be deterministic for a given state and action.
+
+It should be possible to test game logic without running the web server.
+
+## 9.3. Server authority
+
+The server is the single source of truth.
+
+The server must:
+
+1. Generate and shuffle the deck.
+2. Deal cards.
+3. Maintain ownership of every card.
+4. Validate every play.
+5. Determine the next player.
+6. Resolve passes.
+7. Detect the end of a deal.
+8. Calculate scores.
+9. Advance the match.
+10. Send each player an appropriate view of the game.
+
+Never trust a client-provided card ownership claim.
+
+Never allow a client to submit an arbitrary score or game result.
+
+## 9.4. Card privacy
+
+Each player can see only their own cards.
+
+Other players can see:
+
+- Player name.
+- Avatar.
+- Number of remaining cards.
+- Played combinations.
+- Pass status.
+- Current game status.
+
+The server must never broadcast another player's hand.
+
+Do not send hidden card information to the frontend and merely hide it visually.
+
+Hidden cards must not exist in the other players' client payloads.
+
+This must be verified with automated security tests.
+
+---
+
+# 10. REAL-TIME MULTIPLAYER
+
+Use FastAPI WebSockets.
+
+The application must support multiple independent tables.
+
+A room contains exactly three player positions.
+
+## 10.1. Suggested room lifecycle
+
+1. User creates a private room.
+2. Server generates a room identifier and invitation link.
+3. Two other users join.
+4. All three players become ready.
+5. The host or designated game-start action starts the match.
+6. The server deals cards.
+7. Players play in turn.
+8. The server broadcasts valid state updates.
+9. The match ends after nine deals.
+10. Results are stored in the database.
+
+## 10.2. WebSocket event examples
+
+Client to server:
+
+```json
+{
+  "type": "play_cards",
+  "room_id": "room-id",
+  "card_ids": ["card-1", "card-2"],
+  "action_id": "unique-action-id"
+}
+```
+
+```json
+{
+  "type": "pass",
+  "room_id": "room-id",
+  "action_id": "unique-action-id"
+}
+```
+
+Server to client:
+
+```json
+{
+  "type": "game_state",
+  "deal_number": 3,
+  "current_player_id": "player-id",
+  "players": [],
+  "current_trick": {},
+  "your_hand": [],
+  "scores": {}
+}
+```
+
+These are illustrative payloads, not final schemas.
+
+Define and document the complete protocol before implementing multiplayer.
+
+## 10.3. Reliability requirements
+
+The application must handle:
+
+- Temporary internet interruptions.
+- Browser refresh.
+- Browser tab closure and reopening.
+- Mobile network switching.
+- WebSocket disconnects.
+- Duplicate client messages.
+- Out-of-order messages.
+- Delayed messages.
+- Backend restarts.
+- Simultaneous action attempts.
+
+Every state-changing action must be validated against the current server state.
+
+Use unique action IDs and server-side deduplication to prevent duplicate moves.
+
+Use monotonically increasing state versions or sequence numbers to prevent stale updates from replacing newer states.
+
+## 10.4. Reconnection
+
+A player who disconnects must be able to return to the same active match.
+
+The server should restore:
+
+- Their identity.
+- Their current hand.
+- Current deal number.
+- Current scores.
+- Current trick.
+- Current player.
+- Their remaining cards.
+- Their previous game history.
+
+The local card arrangement should also be restored when possible.
+
+Recommended initial disconnect policy:
+
+- Keep the player seat reserved during temporary disconnection.
+- Provide a configurable grace period.
+- Do not automatically discard cards.
+- Do not automatically award the deal to another player.
+- Notify the other two players about the disconnection.
+
+The exact grace period and behavior after expiration should be configurable and finalized before production.
+
+## 10.5. Concurrency
+
+A game room must process state-changing actions sequentially.
+
+If two actions arrive almost simultaneously, the backend must ensure that only a valid action is applied.
+
+Use a per-room lock or equivalent transactional mechanism.
+
+Never allow two players to successfully modify the same game state simultaneously.
+
+---
+
+# 11. DATABASE DESIGN
+
+Suggested initial entities:
+
+### users
+
+- id
+- username
+- email
+- password_hash or external_auth_id
+- avatar
+- created_at
+- last_login_at
+- is_active
+
+### rooms
+
+- id
+- invite_code
+- status
+- host_user_id
+- created_at
+- started_at
+- finished_at
+
+### room_players
+
+- id
+- room_id
+- user_id
+- seat_number
+- joined_at
+- disconnected_at
+
+### matches
+
+- id
+- room_id
+- status
+- current_deal_number
+- created_at
+- completed_at
+
+### deals
+
+- id
+- match_id
+- deal_number
+- starting_player_id
+- winning_player_id
+- status
+- started_at
+- completed_at
+
+### deal_results
+
+- id
+- deal_id
+- player_id
+- remaining_cards
+- points
+
+### game_events
+
+- id
+- match_id
+- deal_id
+- sequence_number
+- player_id
+- event_type
+- event_payload
+- created_at
+
+The final schema can be adjusted.
+
+Do not store unnecessary sensitive card information in client-accessible tables or APIs.
+
+The backend must be able to reconstruct or restore an active game from persistent state.
+
+---
+
+# 12. TESTING STRATEGY – CRITICAL REQUIREMENT
+
+Testing is a first-class part of this project.
+
+The application must not be released to production simply because it appears to work during a few manual games.
+
+The objective is to verify the correctness of the game engine, the integrity of multiplayer communication, the security of hidden information and the stability of the interface.
+
+Create an automated test suite that runs locally and in CI before every release.
+
+## 12.1. Deck tests
+
+Verify:
+
+- Exactly 48 cards exist.
+- Exactly 12 ranks exist.
+- Each rank has four suits.
+- No 3 exists.
+- No joker exists.
+- No duplicate card IDs exist.
+- Each deal contains 16 cards per player.
+- All 48 cards are distributed.
+- No card is lost.
+- No card is duplicated.
+
+## 12.2. Combination tests
+
+Test every combination type.
+
+Single:
+- All 48 individual cards.
+- Rank comparison.
+- Suit comparison.
+
+Pair:
+- Same-rank pairs.
+- Different-rank pairs.
+- Suit tie-breaking.
+
+Three of a kind:
+- Same-rank comparison.
+- Suit tie-breaking.
+
+Four of a kind:
+- All possible ranks.
+- Higher-rank comparison.
+
+Kenta:
+- Every valid sequence.
+- Every invalid sequence.
+- Exactly five cards.
+- No duplicate ranks.
+- No 2.
+- No wrapping from Ace to 2.
+- Highest-card comparison.
+- Suit tie-breaking.
+
+Full House:
+- All possible triple ranks.
+- All valid pair ranks.
+- 2s as triple.
+- 2s as pair.
+- Highest Full House.
+- Tie scenarios.
+
+Flush:
+- Exactly five cards.
+- All five cards same suit.
+- Any rank order.
+- Different highest cards.
+- Equal highest cards.
+- Suit tie-breaking.
+- 2 included.
+- Consecutive cards in one suit classified as Flush.
+
+## 12.3. Combination hierarchy tests
+
+Verify:
+
+- Kenta loses to Full House.
+- Full House loses to Flush.
+- Stronger Kenta beats weaker Kenta.
+- Stronger Full House beats weaker Full House.
+- Stronger Flush beats weaker Flush.
+- Royal Flush is not a separate category.
+- A same-suit 10-J-Q-K-A is evaluated as a Flush.
+- A five-card combination cannot be used to answer a pair or single.
+- A poker can only be answered by a stronger poker, subject to confirmation.
+
+## 12.4. Turn and pass tests
+
+This section is especially important.
+
+Test:
+
+1. Correct starting player.
+2. Correct turn order.
+3. Valid response.
+4. Invalid response.
+5. Pass.
+6. Player passing and later rejoining the trick.
+7. Two consecutive passes.
+8. Control returning to the last successful player.
+9. Starting a new combination after a trick ends.
+10. Continuing with the same combination type.
+11. Starting with a different combination type.
+12. Player finishing all cards.
+13. Immediate deal completion.
+14. Correct next starting player.
+
+Include the following exact scenario:
+
+- Player A plays a pair.
+- Player B passes.
+- Player C plays a stronger pair.
+- Player A passes.
+- Player B plays an even stronger pair.
+
+Player B must be allowed to participate again.
+
+Another scenario:
+
+- Player A plays a pair.
+- Player B passes.
+- Player C passes.
+
+Player A retains control.
+
+## 12.5. Scoring tests
+
+Verify:
+
+- Winner always receives 0.
+- Other players receive their remaining card count.
+- The sum of points equals the total remaining cards of the two losing players.
+- Nine deals are completed.
+- The previous winner starts the next deal.
+- The final winner is determined by the lowest total score.
+- Tied final scores are handled according to a defined rule.
+
+The final match tie-breaker still needs to be specified.
+
+## 12.6. Property-based testing
+
+Use Hypothesis.
+
+Generate large numbers of random valid and invalid combinations.
+
+Verify general invariants:
+
+- A card cannot belong to multiple players.
+- A card cannot be played twice.
+- A player cannot play cards they do not own.
+- A player cannot play more cards than they have.
+- A valid play always reduces the player's hand by the number of played cards.
+- A pass does not change card ownership.
+- Scores cannot be negative.
+- No completed deal can continue accepting moves.
+- No completed match can accept new deals.
+
+Where practical, use exhaustive tests instead of random sampling.
+
+## 12.7. Multiplayer integration tests
+
+Run three independent clients.
+
+Verify:
+
+- All three clients connect.
+- All three receive the correct game state.
+- Each player sees only their own cards.
+- Every player sees the same public game state.
+- Only the current player can play.
+- Invalid moves are rejected.
+- Duplicate actions are rejected.
+- State updates arrive in the correct order.
+- All clients reach the same final result.
+
+## 12.8. Reconnection tests
+
+Simulate:
+
+- Player A disconnecting during their turn.
+- Player B disconnecting during another player's turn.
+- Browser refresh.
+- Reopening the browser.
+- Temporary network loss.
+- Backend restart.
+- Two simultaneous reconnect attempts.
+
+Verify that the game can be restored without duplicating moves or losing cards.
+
+## 12.9. Frontend tests
+
+Use Vitest and Playwright.
+
+Test:
+
+- Card selection.
+- Multi-selection.
+- Dragging a card.
+- Inserting a card between two cards.
+- Reordering all 16 cards.
+- Deselecting cards.
+- Breaking an existing group.
+- Creating a new group.
+- Playing a selected combination.
+- Invalid combination feedback.
+- Passing.
+- Mobile touch interactions.
+- Responsive layout.
+- Browser refresh.
+- Preserving local card arrangement.
+
+## 12.10. Performance tests
+
+Initial target:
+
+- 40 connected users.
+- Approximately 10–13 simultaneous tables.
+- Three players per table.
+- Continuous real-time communication.
+- No noticeable UI lag during local card movement.
+- No uncontrolled memory growth.
+- No repeated unnecessary component rendering.
+- No blocking database operations in the real-time interaction path.
+
+Suggested engineering targets, to be verified in the actual environment:
+
+- Local card reorder interaction: visually responsive within one frame under normal device conditions.
+- Server processing of a normal game action: p95 below 100 ms, excluding network transit.
+- WebSocket game-state propagation: p95 below 250 ms for the server-side and application processing path, excluding variable internet latency.
+- No lost or duplicated accepted game actions.
+- No divergence between clients.
+
+These are acceptance targets, not guarantees about internet latency between continents.
+
+Use realistic network throttling and simulated packet loss during testing.
+
+## 12.11. Security tests
+
+Verify:
+
+- Users cannot join unauthorized rooms.
+- Users cannot impersonate another player.
+- Users cannot see opponents' cards.
+- Users cannot modify scores.
+- Users cannot submit arbitrary game states.
+- Users cannot play out of turn.
+- Users cannot reuse old actions.
+- Room invitation tokens are sufficiently unpredictable.
+- Authentication is validated on WebSocket connections.
+- Database queries are protected against injection.
+- Secrets are not exposed in frontend builds or logs.
+
+---
+
+# 13. PRODUCTION READINESS AND RELEASE GATES
+
+Production deployment is allowed only after all critical gates pass.
+
+## Gate 1 – Rules correctness
+
+- All rules formally confirmed.
+- All combination tests pass.
+- All comparison tests pass.
+- All turn and pass tests pass.
+- All scoring tests pass.
+
+## Gate 2 – Single-table stability
+
+- Three players complete a full nine-deal match.
+- No incorrect card distribution.
+- No lost cards.
+- No invalid accepted moves.
+- No incorrect scores.
+
+## Gate 3 – Multiplayer reliability
+
+- Three independent browsers play simultaneously.
+- All clients remain synchronized.
+- Reconnection works.
+- Duplicate messages are handled.
+- Disconnects do not corrupt game state.
+
+## Gate 4 – Security
+
+- No hidden card information leaks.
+- No unauthorized actions.
+- No unauthorized room access.
+- No client-side manipulation of game results.
+
+## Gate 5 – Performance
+
+- Test with 40 connected users.
+- Test approximately 13 concurrent tables.
+- Test mobile and desktop browsers.
+- Test slow connections.
+- Test longer sessions for memory leaks.
+
+## Gate 6 – Full regression
+
+Run the complete test suite after every major change.
+
+No release if any critical test fails.
+
+## Gate 7 – Staging acceptance
+
+Deploy to a staging environment.
+
+Play multiple complete matches with real users.
+
+Test real-world situations:
+
+- Different time zones.
+- Different devices.
+- Different internet connections.
+- Players joining and leaving.
+- Browser refreshes.
+- Accidental disconnections.
+
+Only after successful staging acceptance should production deployment be considered.
+
+---
+
+# 14. DEPLOYMENT AND OPERATIONS
+
+The initial infrastructure should be deliberately simple.
+
+Suggested deployment:
+
+- One Linux VPS.
+- Docker Compose.
+- FastAPI application.
+- PostgreSQL.
+- Frontend static build.
+- HTTPS reverse proxy.
+- Automated database backups.
+- Centralized application logs.
+
+Redis is not required for the initial scale.
+
+Kubernetes is not required.
+
+Use environment variables for secrets and configuration.
+
+Provide:
+
+- `.env.example`
+- Dockerfile for backend.
+- Dockerfile or static build process for frontend.
+- Docker Compose configuration.
+- Database migrations.
+- Health-check endpoint.
+- Readiness endpoint.
+- Backup procedure.
+- Restore procedure.
+- Deployment documentation.
+
+The production environment must be separate from development and staging.
+
+Never test experimental game logic against production matches.
+
+---
+
+# 15. DEVELOPMENT ROADMAP
+
+Development should be performed incrementally.
+
+## Phase 0 – Specification and rule validation
+
+Deliverables:
+
+- Final GAME_RULES.md.
+- ARCHITECTURE.md.
+- UI_UX_SPEC.md.
+- TEST_PLAN.md.
+- List of unresolved rules.
+
+No production implementation before the game rules are sufficiently defined.
+
+## Phase 1 – Game engine
+
+Implement:
+
+- Card model.
+- Deck.
+- Shuffle.
+- Deal.
+- Combination detection.
+- Combination comparison.
+- Legal move validation.
+- Turn management.
+- Pass handling.
+- Scoring.
+- Match progression.
+
+Deliverable: fully tested standalone Python game engine.
+
+## Phase 2 – Frontend prototype
+
+Implement:
+
+- Poker table.
+- Three player positions.
+- Playing cards.
+- Sixteen-card player hand.
+- Drag-and-drop.
+- Card selection.
+- Combination preview.
+- Play and Pass controls.
+
+Use simulated game data.
+
+Deliverable: fully functional local UI prototype.
+
+## Phase 3 – Multiplayer integration
+
+Implement:
+
+- Authentication.
+- Private rooms.
+- Invitations.
+- WebSocket communication.
+- Authoritative game server.
+- State synchronization.
+- Reconnection.
+
+Deliverable: three real players playing together.
+
+## Phase 4 – Match management
+
+Implement:
+
+- Nine-deal match.
+- Scoreboard.
+- Match history.
+- Player statistics.
+- Final results.
+
+## Phase 5 – Hardening
+
+Implement:
+
+- Security tests.
+- Performance tests.
+- Failure recovery.
+- Logging.
+- Monitoring.
+- Database backups.
+
+## Phase 6 – Staging and production
+
+- Deploy staging.
+- Run acceptance tests.
+- Fix defects.
+- Run regression tests.
+- Approve release.
+- Deploy production.
+
+---
+
+# 16. AI DEVELOPMENT INSTRUCTIONS
+
+The project will be developed with AI-assisted coding tools such as Claude Code and GLM.
+
+The AI agent must follow these instructions.
+
+## General instructions
+
+1. Read the entire project specification before writing code.
+2. Do not start implementing the entire application in one step.
+3. Do not invent game rules.
+4. Do not change confirmed game mechanics without explicit approval.
+5. Clearly identify ambiguous rules.
+6. Keep game logic separate from infrastructure.
+7. Write tests alongside implementation.
+8. Prefer simple, maintainable architecture.
+9. Avoid unnecessary dependencies.
+10. Do not introduce Kubernetes or Redis without a documented reason.
+11. Do not sacrifice stability for visual effects.
+12. Do not claim that a feature is complete unless its tests pass.
+
+## Required development behavior
+
+Before each implementation phase:
+
+- Explain the planned changes.
+- Identify affected modules.
+- Identify risks.
+- Define acceptance criteria.
+
+After each implementation phase:
+
+- Run tests.
+- Report the test results.
+- Report any unresolved issues.
+- Update documentation.
+- Do not proceed if critical tests fail.
+
+## Code quality
+
+- Use type annotations in Python.
+- Use strict TypeScript.
+- Avoid unnecessary `any`.
+- Use clear domain models.
+- Keep functions focused.
+- Avoid duplicated game rules.
+- Use explicit error handling.
+- Use structured logging.
+- Write readable tests.
+- Document non-obvious decisions.
+
+## Critical architecture rule
+
+There must be exactly one authoritative implementation of game rules.
+
+The backend Python game engine is the source of truth.
+
+Frontend combination detection may be used for user feedback and previews, but the backend must independently validate every submitted move.
+
+Frontend and backend logic must never silently diverge.
+
+## Definition of done
+
+A feature is not complete merely because it works in a demonstration.
+
+It is complete only when:
+
+- Implementation exists.
+- Tests exist.
+- Tests pass.
+- Relevant edge cases are covered.
+- Documentation is updated.
+- No known critical defects remain.
+
+---
+
+# 17. FIRST TASK FOR CLAUDE CODE / GLM
+
+Do not immediately generate the application.
+
+Start with a project discovery and planning task.
+
+The first prompt should be:
+
+"Read this complete project specification carefully.
+
+Your first responsibility is to act as a senior software architect and game systems engineer.
+
+Do not generate the full application yet.
+
+Perform the following tasks:
+
+1. Analyze the complete game rules.
+2. Identify all logical ambiguities and contradictions.
+3. Produce a list of questions that require confirmation before implementation.
+4. Propose the final backend architecture.
+5. Propose the final frontend architecture.
+6. Define the game engine domain model.
+7. Define the game state machine.
+8. Design the WebSocket protocol.
+9. Design the database schema.
+10. Define the complete testing strategy.
+11. Identify security and concurrency risks.
+12. Propose the implementation roadmap.
+
+Create the following documentation files:
+
+- docs/GAME_RULES.md
+- docs/ARCHITECTURE.md
+- docs/UI_UX_SPEC.md
+- docs/API_SPEC.md
+- docs/TEST_PLAN.md
+- docs/DEPLOYMENT.md
+
+Do not assume answers to unresolved game-rule questions.
+
+Use explicit TODO markers where a rule requires confirmation.
+
+Prioritize correctness, simplicity, reliability and maintainability.
+
+The project must be designed for 30–40 invited users, approximately 10–13 simultaneous three-player tables, and nine deals per match.
+
+After producing the documentation, present the architecture and unresolved questions for review before implementing Phase 1."
+
+---
+
+# 18. FINAL PRODUCT DEFINITION
+
+The initial release should be a private, browser-based Chinese Poker application with:
+
+- 30–40 invited users.
+- Three players per table.
+- Multiple simultaneous tables.
+- 48-card deck.
+- 16 cards per player.
+- Nine deals per match.
+- Complete game rules.
+- Correct scoring.
+- Free card arrangement.
+- Drag-and-drop.
+- Multi-card selection.
+- Real-time multiplayer.
+- Private rooms.
+- Reconnection.
+- Game history.
+- Responsive desktop and mobile support.
+
+The visual design should be clean, minimalist and readable.
+
+The application must prioritize reliable game logic, stable multiplayer communication and fluid card interaction over decorative features.
+
+**The most important release requirement: the application must not enter production until the game engine, multiplayer synchronization, security, reconnection and complete nine-deal match flow have passed automated and real-world acceptance testing.**
+
+Future features must be added incrementally without compromising the stability of the core game.

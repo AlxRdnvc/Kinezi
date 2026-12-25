@@ -1,0 +1,6 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+
+storeDir: .tools/pnpm/store
+engineStrict: true

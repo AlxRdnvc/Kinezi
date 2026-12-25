@@ -1,0 +1,39 @@
+### 9\. Tri stvari koje bih obavezno razrešio pre implementacije
+
+Dokument sadrži otvorena pitanja, ali želim da posebno naglasim tri detalja:
+
+* Full House izjednačenje: moguće je imati dva fulla sa istim trilingom, ali različitim parovima. Na primer, 8-8-8 + 4-4 i 8-8-8 + 5-5. Potrebno je definisati da li su jednaki ili postoji dodatno pravilo.
+
+Ne postoji isti full, jer imamo samo 4. osmice dostupne u spilu karata.
+
+* Prva karta: da li igrač koji ima 4♥ samo započinje prvo deljenje ili mora obavezno da je uključi u svoju prvu kombinaciju?
+
+Mora da je ukljuci samo u prvom deljenju. Kasnije igrac koji je pobedio pocinje novo deljenje sa cime god zeli, ne mora 4 srce da bude ukljuceno.
+
+* Nerešen rezultat meča: šta se dešava ako dva igrača završe devet deljenja sa istim brojem poena?
+
+Nereseno
+
+Ovo su mala pitanja, ali ne treba da ostanu prepuštena AI interpretaciji.
+
+### 10\. Kako da započneš u Claude Code / GLM
+
+Moj predlog je sledeći:
+
+* Kreiraj prazan Git repository `chinese-poker`.
+
+* Sačuvaj kompletan dokument iznad kao `PROJECT_SPEC.md` u root direktorijumu.
+
+* Otvori projekat u Claude Code ili Zed/GLM.
+
+* Pošalji agentu prompt iz poglavlja 17.
+
+* Pregledaj arhitekturu i dokumentaciju pre nego što odobriš implementaciju.
+
+* Razvijaj fazu po fazu, uz testove i Git commit nakon svake stabilne faze.
+
+Moja najvažnija preporuka: nemoj dozvoliti AI agentu da istovremeno razvija game engine, multiplayer i interfejs. Prvo moraš imati matematički i funkcionalno ispravan game engine. Tek onda ga povezujemo sa interfejsom.
+
+Na kraju, cilj nije samo da dobiješ aplikaciju koja izgleda kao kartaška igra. Cilj je da dobiješ sistem u kojem možeš odigrati hiljade simuliranih deljenja, testirati sve kombinacije i biti siguran da tri prijatelja na tri različita kontinenta uvek vide isto stanje igre.
+
+To je standard koji bih postavio pre produkcije.

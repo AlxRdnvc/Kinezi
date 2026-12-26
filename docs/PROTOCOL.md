@@ -1,6 +1,14 @@
 # Private club protocol v1
 
-**Design only.** Implement as strict Zod schemas with inferred TypeScript in `packages/protocol` when networking starts. REST uses JSON under `/api/v1`. Socket.IO uses same-origin `/socket.io` with `auth.protocol = 1` and the session cookie. Use secure transport in production, verify the exact origin on socket handshakes and mutating HTTP requests, and reject incompatible protocol versions. Every response carrying personal or live data uses `Cache-Control: no-store`.
+**Phase 3 development subset.** [Executable schemas](../packages/protocol/src/index.ts) cover the loopback trial. The remaining sections specify the planned club protocol.
+
+- `POST /dev/join` assigns the next of three temporary seats. The response contains protocol 1 and a random UUID token. Socket.IO uses WebSocket transport with that response as its auth object. Host and origin must match the local trial. The server maps the token to a fixed seat.
+- On connect, successful action, presence change or takeover, the server sends each socket `table:state` with tableId, matchId, version, control, three online flags and the individual engine view. Development players are display names. Sync accepts only tableId. Control also requires takeOver set to true. Both reply with state events.
+- `game:act` accepts the envelope below plus a third action type `next` for manual advancement. The first valid request advances the version. A stale competing request receives STALE. Responses are an accepted receipt or a safe error code. The client requests sync and retries a missing receipt after 2.5 seconds. It never changes the action ID or expected version on retry.
+
+## Target club protocol
+
+Implement remaining messages as strict Zod schemas with inferred TypeScript in `packages/protocol`. REST uses JSON under `/api/v1`. Socket.IO uses same-origin `/socket.io` with `auth.protocol = 1` and the session cookie. Use secure transport in production, verify the exact origin on socket handshakes and mutating HTTP requests, and reject incompatible protocol versions. Every response carrying personal or live data uses `Cache-Control: no-store`.
 
 ## Wire vocabulary
 
@@ -109,4 +117,4 @@ Use bounded JSON equivalents of WebRTC types in the shared package, limited to o
 - For example, a play expecting 7 commits as 8. The receipt is lost and another action advances to 9. Retrying the original action receives receipt 8, the current sync remains 9. Never apply a receipt as a view.
 - Ignore stale views or old match IDs. Bind a new match only from authoritative table state or sync. A gap, restart, reconnect or uncertain outcome triggers full personalized sync. Keep an existing controller until release, disconnection or explicit takeover. When no controller remains, bind the first authorized returning connection atomically. Resync private order only from local storage. Stop sending on revocation.
 - Stable errors include `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_CONTROLLER`, `TABLE_FULL`, `NOT_READY`, `INVALID_INPUT`, `RATE_LIMITED`, `UNSUPPORTED_PROTOCOL`, `STALE_MATCH`, `STALE_DEAL`, `STALE_VERSION`, `ACTION_ID_CONFLICT`, `NOT_YOUR_TURN`, `INVALID_CARD`, `DUPLICATE_CARDS`, `CARD_NOT_IN_HAND`, `INVALID_COMBINATION`, `MUST_INCLUDE_4H`, `WRONG_SIZE`, `DOES_NOT_BEAT`, `LEADER_CANNOT_PASS`, `DEAL_NOT_ACTIVE`, `MATCH_FINISHED` and `TEMPORARILY_UNAVAILABLE`. Only transient failures are retryable with backoff. Return codes without echoing private input or naming another card owner.
-- Recheck live schema versions and capabilities before enabling a client after a protocol change. Never force a mid-match reload. Define pause/advance and abandonment commands after the owner selects their policies. Clients cannot directly create deals or declare outcomes.
+- Recheck live schema versions and capabilities before enabling a client after a protocol change. Never force a mid-match reload. Next deal requires a manual request between deals. The development table allows any controller to request it at the current version. Abandonment permissions remain open. Clients cannot directly create deals or declare outcomes.

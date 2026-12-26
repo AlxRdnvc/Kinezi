@@ -1,0 +1,192 @@
+@layer components {
+  .hand-area {
+    container-type: inline-size;
+    flex: none;
+    margin-top: clamp(22px, 3.8dvh, 46px);
+  }
+  .self .avatar {
+    width: 42px;
+  }
+  .self .name span {
+    font-size: 12px;
+    color: #a8bdb9;
+    font-weight: 500;
+  }
+  .self .name {
+    font-size: 17px;
+  }
+  .self .player-details {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .self .passed {
+    position: static;
+    translate: none;
+  }
+  .sort-box {
+    position: relative;
+  }
+  .sort {
+    border: 1px solid #354447;
+    background: #182226;
+    color: #e4eeea;
+    padding-inline: 14px;
+  }
+  .sort-options {
+    position: absolute;
+    z-index: 25;
+    top: calc(100% + 6px);
+    right: 0;
+    width: 140px;
+    display: grid;
+    gap: 2px;
+    background: #1d2c30;
+    border: 1px solid #445256;
+    padding: 4px;
+    border-radius: 12px;
+    box-shadow: 0 8px 18px #0006;
+  }
+  .sort-options button {
+    border: none;
+    justify-content: start;
+  }
+  .hand-grid {
+    --w: max(7cqw, min(9cqw, 14.5dvh, 112px));
+    --step: calc((100cqw - var(--w) - 1px) / 15);
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: clamp(25px, 3.9dvh, 52px) auto 0;
+    padding-right: calc(var(--w) - var(--step));
+    isolation: isolate;
+  }
+  .slot {
+    flex: 0 0 var(--step);
+    position: relative;
+    min-width: 0;
+    height: calc(var(--w) * 1.44);
+    touch-action: none;
+  }
+  .card-button,
+  .card-button:hover:where(:enabled) {
+    display: block;
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: var(--w);
+    height: auto;
+    min-height: 0;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+    border-radius: 8px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    transition: transform 0.14s ease-out;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .face,
+  .card-button .face {
+    display: block;
+    aspect-ratio: 100 / 144;
+    width: 100%;
+    height: auto;
+    color: #19232d;
+    background: linear-gradient(125deg, #fffefa, #f7f4ec);
+    font-family: var(--serif);
+    border-radius: 8%;
+    box-shadow:
+      0 0 0 1px #18241b33,
+      0 4px 8px #03101550,
+      -2px 0 4px #07111326;
+    stroke-width: 1;
+    pointer-events: none;
+  }
+  .face.red {
+    color: #c22f3d;
+  }
+  .card-button[aria-pressed="true"] {
+    transform: translateY(-14%);
+  }
+  .card-button[aria-pressed="true"] .face {
+    background: #ffebbf;
+    box-shadow:
+      0 0 0 3px #eab260,
+      0 3px 9px #0004;
+  }
+  .card-button:focus-visible {
+    z-index: 3;
+  }
+  @media (hover: hover) {
+    .card-button:enabled:hover[aria-pressed="false"] {
+      transform: translateY(-5%);
+    }
+  }
+  .dragging {
+    opacity: 0.22;
+  }
+  .target::after {
+    content: "";
+    position: absolute;
+    top: -5px;
+    bottom: -5px;
+    left: -4px;
+    z-index: 5;
+    pointer-events: none;
+    border-radius: 3px;
+    width: 5px;
+    background: #57eeb2;
+    box-shadow: 0 0 6px #0b6e46;
+  }
+  .target.after::after {
+    left: calc(100% - 3px);
+  }
+  .drag-face {
+    transform: rotate(5deg) translateY(-12%);
+    opacity: 0.95;
+    pointer-events: none;
+  }
+  .actions {
+    margin-top: clamp(18px, 3.5dvh, 38px);
+    gap: 12px;
+  }
+  .feedback {
+    font-size: 14px;
+    min-width: 0;
+  }
+  .feedback svg {
+    display: inline-block;
+    width: 18px;
+    vertical-align: middle;
+  }
+  .selection.good {
+    color: #8ee1bb;
+  }
+  .selection.bad {
+    color: var(--gold);
+  }
+  .selection svg {
+    margin-right: 7px;
+  }
+  .controls {
+    gap: 12px;
+  }
+  .controls button {
+    min-height: 50px;
+    font-size: 16px;
+  }
+  .controls .play {
+    min-width: 156px;
+  }
+  .controls .pass {
+    min-width: 124px;
+  }
+  .controls .clear {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .controls .clear svg {
+    width: 16px;
+  }
+}

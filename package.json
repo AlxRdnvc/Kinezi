@@ -10,14 +10,24 @@
     "lint": "biome lint --error-on-warnings .",
     "format": "biome format --write .",
     "format:check": "biome format .",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck && pnpm run test"
+    "typecheck": "tsc -p packages/engine && tsc -p apps/web && tsc -p tests/e2e && tsc --noEmit",
+    "test": "vitest run --exclude \"**/exhaustive.test.ts\"",
+    "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck && pnpm run test",
+    "exhaustive": "vitest run packages/engine/tests/exhaustive.test.ts",
+    "coverage": "vitest run --exclude \"**/exhaustive.test.ts\" --coverage",
+    "sim": "node packages/engine/tools/sim.ts",
+    "dev": "pnpm --filter @kinezi/web dev",
+    "build:local": "pnpm --filter @kinezi/web build:local",
+    "test:e2e": "playwright test",
+    "dev:table": "pnpm --filter @kinezi/web exec vite build --mode network-table && node apps/server/src/dev.ts --local-table"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
     "@types/node": "24.19.5",
+    "@vitest/coverage-v8": "5.1.2",
+    "fast-check": "4.11.1",
     "typescript": "7.1.2",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "@playwright/test": "1.66.1"
   }
 }

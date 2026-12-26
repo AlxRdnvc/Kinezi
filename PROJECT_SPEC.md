@@ -1,6 +1,6 @@
 # KINEZI product specification
 
-**Active scope · 2026-12-25 · Phase 0 design.** [PLAN.md](PLAN.md) tracks delivered work. This document describes the target product. [RULES.md](docs/RULES.md) governs gameplay. [DECISIONS.md](docs/DECISIONS.md) separates confirmed requirements from proposals.
+**Active scope · 2026-12-26 · Phase 3 development multiplayer.** [PLAN.md](PLAN.md) tracks delivered work. This document describes the target product. [RULES.md](docs/RULES.md) governs gameplay. [DECISIONS.md](docs/DECISIONS.md) separates confirmed requirements from proposals.
 
 ## First usable outcome
 
@@ -19,7 +19,7 @@ The club serves about 15–20 friends, mainly in Serbia with players in the US. 
 
 **Entry and recovery.** A new member redeems a revocable club link, chooses a unique normalized username and optionally chooses an avatar or color. A separate table link requires club membership. Restore valid sessions automatically using opaque, revocable HttpOnly cookies. Support private recovery codes shown once and rotated on use. A name alone proves nothing. Use server-generated IDs, validation, rate limits and minimal owner controls for invitations and revocation. No account passwords, email or OAuth.
 
-**Scoring.** Show deal x/9, grouped score rows, each three-deal subtotal, running totals and final winner or draw. Offer rematch without losing the previous result. Derive matches played, sole wins, draws involving the player, win percentage, deals won, average penalty points per completed match and recent results from finished matches. Display no percentage or average without a denominator. Advanced analytics can wait.
+**Scoring.** Randomly select the first dealer. Wait for Next deal between deals. Show deal x/9, grouped score rows, each three-deal subtotal, running totals and final winner or draw. Offer rematch without losing the previous result. Derive matches played, sole wins, draws involving the player, win percentage, deals won, average penalty points per completed match and recent results from finished matches. Display no percentage or average without a denominator. Advanced analytics can wait.
 
 ## Table and hand
 

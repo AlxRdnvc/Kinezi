@@ -1,0 +1,285 @@
+import { type Action, type Cards, classify, preview } from "@kinezi/engine";
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type CollisionDetection,
+} from "@dnd-kit/core";
+import {
+  ArrowRight,
+  ArrowDownUp,
+  CheckCircle2,
+  ChevronDown,
+  ChevronsRight,
+  GripHorizontal,
+  X,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { en } from "../i18n/en.ts";
+import type { PlayerView } from "./view.ts";
+import { Player } from "./Felt.tsx";
+import { Card } from "./Card.tsx";
+import { readOrder, reorder, saveOrder, sortHand } from "./order.ts";
+
+function HandCard({
+  id,
+  selected,
+  insertAfter,
+  onSelect,
+  onMove,
+}: {
+  id: number;
+  selected: boolean;
+  insertAfter: boolean;
+  onSelect: () => void;
+  onMove: (change: number) => void;
+}) {
+  const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id });
+  const { setNodeRef: dropRef, isOver } = useDroppable({ id });
+  return (
+    <div
+      ref={dropRef}
+      className={`slot${isOver && !isDragging ? (insertAfter ? " target after" : " target") : ""}`}
+      data-slot={id}
+    >
+      <button
+        type="button"
+        ref={setNodeRef}
+        {...attributes}
+        {...listeners}
+        aria-pressed={selected}
+        aria-label={en.card(id)}
+        className={`card-button${isDragging ? " dragging" : ""}`}
+        onClick={onSelect}
+        onKeyDown={(event) => {
+          if (event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+            event.preventDefault();
+            onMove(event.key === "ArrowLeft" ? -1 : 1);
+          }
+        }}
+      >
+        <Card id={id} />
+      </button>
+    </div>
+  );
+}
+
+// Use the visible part of each overlapping card as its drop area.
+function slotAt(x: number, y: number) {
+  const slot = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-slot]");
+  return slot ? Number(slot.dataset.slot) : null;
+}
+const visibleCard: CollisionDetection = ({ pointerCoordinates }) => {
+  if (!pointerCoordinates) return [];
+  const { x, y } = pointerCoordinates;
+  const id = slotAt(x, y);
+  return id === null ? [] : [{ id }];
+};
+
+function Selection({ ids, view }: { ids: Cards; view: PlayerView }) {
+  const shape = classify(ids);
+  const check = preview(
+    view.hand,
+    ids,
+    view.top ? classify(view.top.cardIds) : null,
+    view.mustInclude4H,
+  );
+  if (!ids.length)
+    return (
+      <span className="muted flex items-center gap-2">
+        <GripHorizontal />
+        {en.hint}
+      </span>
+    );
+  return (
+    <span className={`selection ${check.ok ? "good" : "bad"}`}>
+      {check.ok && <CheckCircle2 />}
+      {shape && <strong>{en.kinds[shape.kind]} · </strong>}
+      {check.ok ? (view.top ? en.beats : en.ready) : en.errors[check.error]}
+    </span>
+  );
+}
+
+export function Hand({
+  view,
+  orderKey,
+  locked = false,
+  submit,
+  hide,
+}: {
+  view: PlayerView;
+  orderKey: string;
+  locked?: boolean;
+  submit: (action: Action) => void;
+  hide?: (() => void) | undefined;
+}) {
+  const [order, setOrder] = useState(() => readOrder(orderKey, view.hand));
+  const [selected, setSelected] = useState<number[]>([]);
+  const [drag, setDrag] = useState<number | null>(null);
+  const [sorting, setSorting] = useState(false);
+  const sortBox = useRef<HTMLDivElement>(null);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 7 } }));
+  // A quick release may arrive before the last drag-over render.
+  const release = useRef<number | null>(null);
+  useEffect(() => {
+    const record = (event: PointerEvent) => {
+      if (event.isPrimary) release.current = slotAt(event.clientX, event.clientY);
+    };
+    document.addEventListener("pointerup", record, true);
+    return () => document.removeEventListener("pointerup", record, true);
+  }, []);
+  const origin = drag === null ? -1 : order.indexOf(drag);
+  const turn = !locked && view.self === view.turn;
+  const canPlay =
+    turn &&
+    preview(view.hand, selected, view.top ? classify(view.top.cardIds) : null, view.mustInclude4H)
+      .ok;
+  function change(next: number[]) {
+    setOrder(next);
+    saveOrder(orderKey, next);
+  }
+  useEffect(() => {
+    if (!sorting) return;
+    const away = (e: PointerEvent) => {
+      if (!sortBox.current?.contains(e.target as Node)) setSorting(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSorting(false);
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", key);
+    };
+  }, [sorting]);
+  return (
+    <section className="hand-area" aria-label={en.hand}>
+      <div className="hand-head flex items-center justify-between">
+        <Player seat={view.self} view={view} />
+        <div className="hand-tools flex items-center gap-2">
+          {hide && (
+            <button type="button" className="plain hide-hand" onClick={hide}>
+              {en.hide}
+            </button>
+          )}
+          <div ref={sortBox} className="sort-box">
+            <button
+              className="sort plain"
+              type="button"
+              aria-expanded={sorting}
+              onClick={() => setSorting(!sorting)}
+            >
+              <ArrowDownUp />
+              {en.sort}
+              <ChevronDown size={15} />
+            </button>
+            {sorting && (
+              <div className="sort-options">
+                {(["rank", "suit"] as const).map((by) => (
+                  <button
+                    type="button"
+                    key={by}
+                    onClick={() => {
+                      change(sortHand(order, by));
+                      setSorting(false);
+                    }}
+                  >
+                    {en[by]}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={visibleCard}
+        autoScroll={false}
+        accessibility={{
+          screenReaderInstructions: { draggable: en.dragHelp },
+          announcements: {
+            onDragStart: ({ active }) => en.moving(Number(active.id)),
+            onDragOver: () => undefined,
+            onDragEnd: () => en.dropped,
+            onDragCancel: () => en.cancelled,
+          },
+        }}
+        onDragStart={({ active }) => setDrag(Number(active.id))}
+        onDragCancel={() => setDrag(null)}
+        onDragEnd={({ active }) => {
+          const target = release.current;
+          if (target !== null && active.id !== target)
+            change(reorder(order, order.indexOf(Number(active.id)), order.indexOf(target)));
+          setDrag(null);
+        }}
+      >
+        <div className="hand-grid" data-testid="hand">
+          {order.map((id, index) => (
+            <HandCard
+              key={id}
+              id={id}
+              selected={selected.includes(id)}
+              insertAfter={origin >= 0 && origin < index}
+              onSelect={() =>
+                setSelected((old) =>
+                  old.includes(id) ? old.filter((c) => c !== id) : [...old, id],
+                )
+              }
+              onMove={(delta) => change(reorder(order, index, index + delta))}
+            />
+          ))}
+        </div>
+        <DragOverlay dropAnimation={null} style={{ pointerEvents: "none" }}>
+          {drag !== null ? (
+            <div className="drag-face">
+              <Card id={drag} />
+            </div>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
+      <div className="actions flex items-center justify-between">
+        <div className="feedback" aria-live="polite">
+          <Selection view={view} ids={selected} />
+        </div>
+        <div className="controls flex items-center">
+          <button
+            type="button"
+            className="plain clear"
+            disabled={!selected.length}
+            onClick={() => setSelected([])}
+          >
+            <X />
+            {en.clear}
+          </button>
+          <button
+            type="button"
+            className="pass"
+            disabled={!turn || !view.top || drag !== null}
+            onClick={() => {
+              setSelected([]);
+              submit({ type: "pass" });
+            }}
+          >
+            <ChevronsRight />
+            {en.pass}
+          </button>
+          <button
+            type="button"
+            className="primary play"
+            disabled={!canPlay || drag !== null}
+            onClick={() => submit({ type: "play", cardIds: selected })}
+          >
+            {en.play}
+            <ArrowRight />
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}

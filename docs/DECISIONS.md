@@ -1,6 +1,6 @@
 # Decisions and open questions
 
-All entries below are dated **2026-12-25**. Status refers to the decision. See [PLAN.md](../PLAN.md) for implementation status.
+Initial review dated **2026-12-25**. Local table update dated **2026-12-26**. Status refers to the decision. See [PLAN.md](../PLAN.md) for implementation status.
 
 ## Source review and accepted scope
 
@@ -43,13 +43,18 @@ The demo does not persist hand order, authenticate, recover after restart, provi
 | D5 · Accepted | Pin isolated Node 24.24.0 and JS-based pnpm 11.29.1 for this Intel Mac. Biome combines lint and formatting. Keep production libraries, fast-check and browser test runners out of the root until needed. |
 | D6 · Proposed | Use one free service and managed database in nearby European regions if available. Expose a provider URL only with authorization. Keep the test environment local until a remote trial is approved. |
 | D7 · Proposed | Limit chat to the last 50 messages per channel in memory, 500 characters each, with no guarantees after restart. Purge closed action details after 30 days, retain completed scores. Revisit once actual volume is known. |
+| D8 · Accepted | Replay only the current deal from its private starting hands and validated intentions during restoration. Derive the turn, current hands, scores and top play instead of trusting independently mutable copies. Keep versions and request receipts in the future server envelope. |
+| D9 · Accepted | Keep the seedable simulation source in engine tools and Node crypto in `apps/server/src/deal.ts`. Only the latter is for production dealing. Use native TypeScript execution in the pinned Node runtime for the simulator. |
+| D10 · Local implementation | Use Practice for immediate solo testing and offer Pass & play for three people sharing one device. Both use the same engine, include all three seats in the random opening deal and wait for Next deal. Keep this controller out of release builds. |
+
+**Phase 3 trial, 2026-12-26.** One loopback process holds a match for three temporary identities. Use fresh tabs to simulate three players. A duplicate with the same session must explicitly take control. For this trial any controlling player may choose Next deal. The server accepts a single transition at the current version. Review this convention during the owner trial.
 
 ## Owner decisions
 
 | ID | Status | Recommendation and point of impact |
 | --- | --- | --- |
-| Q1 | Requires owner decision | Show the host as first dealer. Cosmetic only. Pass a seat explicitly in Phase 1 tests. Confirm before table integration. |
-| Q2 | Requires owner decision | Advance five seconds after results only while all three are connected, with a pause option. Alternative is three explicit Next confirmations. Choose before implementing the table controller. |
+| Q1 | Confirmed by owner | Randomly choose the first dealer at the start of every match. The marker rotates counter-clockwise and never determines the opening turn. |
+| Q2 | Confirmed by owner | Advance manually with Next deal after everyone has had time to see the score. No countdown. The shared device uses one button. |
 | Q3 | Requires owner decision | Treat deliberate departure during a match as a reserved disconnected seat. Allow the other two players to jointly abandon the match without a winner. Decide before lifecycle persistence. |
 
 None of these changes classification, turn rules or scoring. In the engine, keep the first dealer explicit, advancement a separate operation and abandonment authorization outside the reducer.

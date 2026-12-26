@@ -11,6 +11,7 @@
     "noImplicitReturns": true,
     "verbatimModuleSyntax": true,
     "noEmit": true,
-    "types": []
+    "types": [],
+    "allowImportingTsExtensions": true
   }
 }

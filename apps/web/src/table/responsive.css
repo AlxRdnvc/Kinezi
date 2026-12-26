@@ -1,0 +1,576 @@
+@layer components {
+  @media (max-width: 960px) {
+    .game {
+      padding-inline: max(2.6vw, env(safe-area-inset-left)) max(2.6vw, env(safe-area-inset-right));
+    }
+    .brand {
+      font-size: 23px;
+      gap: 6px;
+    }
+    .brand svg {
+      width: 25px;
+    }
+    .brand-group {
+      gap: 12px;
+    }
+    .mode {
+      margin-left: -8px;
+      font-size: 13px;
+    }
+    .nav-buttons {
+      gap: 6px;
+    }
+    .nav-buttons button {
+      padding-inline: 11px;
+    }
+    .opponents {
+      inset-inline: 7%;
+    }
+    .player .avatar {
+      width: 39px;
+    }
+    .name,
+    .self .name {
+      font-size: 16px;
+    }
+    .player-details {
+      font-size: 13px;
+      gap: 5px;
+    }
+    .center-play {
+      top: 62%;
+    }
+    .controls button {
+      min-height: 46px;
+      font-size: 15px;
+    }
+    .controls .pass,
+    .controls .play {
+      min-width: 104px;
+    }
+    .feedback {
+      font-size: 13px;
+    }
+  }
+  @media (max-width: 820px) and (orientation: portrait), (max-width: 559px) {
+    .game {
+      padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
+    }
+    header {
+      min-height: 68px;
+    }
+    .brand-group {
+      display: block;
+    }
+    .brand-group:has(.mode)::before {
+      display: none;
+    }
+    .brand {
+      font-size: 20px;
+      letter-spacing: 0.055em;
+      gap: 5px;
+    }
+    .brand svg {
+      height: 22px;
+      width: 22px;
+    }
+    .mode,
+    .mode:where(:hover:enabled) {
+      font-size: 12px;
+      padding: 0 6px;
+      gap: 5px;
+      min-height: 27px;
+      margin: -1px 0 0 -3px;
+      border: none;
+      white-space: nowrap;
+    }
+    .mode svg:where(:last-child) {
+      width: 13px;
+    }
+    .progress {
+      font-size: 13px;
+    }
+    .ticks {
+      gap: 2px;
+      margin-top: 4px;
+    }
+    .ticks i {
+      width: 7px;
+    }
+    .nav-buttons button {
+      min-height: 40px;
+      padding: 0;
+      width: 40px;
+      gap: 0;
+    }
+    .nav-buttons span {
+      display: none;
+    }
+    .nav-buttons svg {
+      width: 19px;
+      height: 19px;
+    }
+    .rail {
+      padding: 6px;
+      border-radius: 42px;
+      flex-basis: 258px;
+      box-shadow:
+        0 6px 0 #060e10,
+        0 10px 24px #0005;
+    }
+    .felt:after {
+      inset: 8px;
+      border-radius: 34px;
+    }
+    .opponents {
+      inset: 23px 7.5% auto;
+    }
+    .opponent {
+      gap: 14px;
+      max-width: 46%;
+    }
+    .player {
+      gap: 8px;
+    }
+    .name,
+    .self .name {
+      font-size: 14px;
+    }
+    .name strong {
+      max-width: 23vw;
+    }
+    .player-details,
+    .self .player-details {
+      font-size: 11px;
+      gap: 4px;
+      margin-top: 2px;
+    }
+    .player-details svg {
+      display: none;
+    }
+    .player .avatar {
+      width: 32px;
+    }
+    .dealer {
+      height: 17px;
+      width: 17px;
+      font-size: 10px;
+      right: -4px;
+      bottom: -3px;
+      border-width: 1px;
+    }
+    .active .portrait {
+      box-shadow:
+        0 0 0 2px #112624,
+        0 0 0 4px var(--gold);
+    }
+    .backs {
+      height: clamp(36px, 5.4dvh, 75px);
+    }
+    .backs span {
+      border: 1.5px solid #dfcfad;
+      border-radius: 4px;
+      box-shadow:
+        0 2px 3px #0005,
+        inset 0 0 0 1px #0d2835,
+        inset 0 0 0 2px #ac9768;
+    }
+    .passed {
+      font-size: 10px;
+      top: 130%;
+      padding: 3px 8px;
+      background: #163832;
+      color: #fff;
+    }
+    .center-play {
+      width: 90%;
+      top: auto;
+      bottom: 4%;
+      height: 56%;
+      transform: translateX(-50%);
+      justify-content: center;
+      gap: 5px;
+    }
+    .center-play h1,
+    .handoff h2 {
+      font-size: clamp(23px, 3.3dvh, 34px);
+    }
+    .center-play p,
+    .played {
+      font-size: 13px;
+    }
+    .played {
+      max-width: 98%;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .crest {
+      margin-bottom: 2px;
+      gap: 12px;
+    }
+    .crest > svg {
+      width: clamp(70px, 10dvh, 100px);
+      height: auto;
+    }
+    .crest span {
+      width: 40px;
+    }
+    .pile {
+      margin-bottom: 1px;
+    }
+    .pile > div {
+      width: clamp(44px, 7dvh, 86px);
+      margin-inline: -2px;
+    }
+    .hand-area {
+      margin-top: 22px;
+    }
+    .hand-grid {
+      --w: min(18cqw, max(14cqw, 8.5dvh));
+      --step: calc((100cqw - var(--w) - 1px) / 7);
+      row-gap: clamp(15px, 2.3dvh, 28px);
+      margin-top: 22px;
+    }
+    .hand-tools {
+      gap: 2px;
+    }
+    .hand-tools button {
+      font-size: 13px;
+      min-height: 37px;
+      padding: 0 10px;
+      gap: 5px;
+    }
+    .sort svg {
+      width: 15px;
+    }
+    .actions {
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 14px;
+    }
+    .feedback {
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(11px, 3.4vw, 14px);
+      text-align: center;
+    }
+    .feedback svg {
+      width: 15px;
+    }
+    .controls {
+      width: 100%;
+      gap: 8px;
+    }
+    .controls button {
+      font-size: 15px;
+      gap: 6px;
+    }
+    .controls .pass,
+    .controls .play {
+      flex: 1;
+      min-width: 0;
+    }
+    .controls .play {
+      flex: 1.25;
+    }
+    .controls .clear {
+      min-width: 0;
+      padding: 0 8px;
+    }
+    .handoff {
+      flex-basis: clamp(250px, 41dvh, 380px);
+    }
+    .modal-head {
+      padding: 10px 14px;
+    }
+    .modal-head h2 {
+      font-size: 22px;
+    }
+    .modal-body {
+      padding: 14px;
+    }
+    .scores {
+      font-size: 13px;
+    }
+    .note {
+      margin: 10px 0;
+    }
+  }
+  @media (min-width: 560px) and (max-height: 665px) and (orientation: landscape) {
+    .game {
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+      padding-inline: max(20px, env(safe-area-inset-left)) max(20px, env(safe-area-inset-right));
+    }
+    header {
+      min-height: clamp(44px, 9dvh, 58px);
+    }
+    .brand {
+      font-size: 20px;
+    }
+    .nav-buttons button {
+      min-height: 34px;
+      font-size: 12px;
+    }
+    .progress {
+      font-size: 12px;
+    }
+    .ticks {
+      margin-top: 3px;
+    }
+    .rail {
+      flex-basis: 156px;
+      padding: 6px;
+      border-radius: 52px;
+      box-shadow: 0 4px #040e0e;
+    }
+    .felt:after {
+      inset: 7px;
+      border-radius: 45px;
+    }
+    .opponents {
+      inset: 14% 7% auto;
+    }
+    .opponent {
+      gap: 12px;
+    }
+    .backs span {
+      border-width: 1px;
+    }
+    .center-play {
+      top: 50%;
+      gap: 2px;
+      width: 42%;
+    }
+    .center-play h1 {
+      font-size: clamp(21px, 5dvh, 30px);
+    }
+    .center-play p,
+    .played {
+      font-size: 12px;
+    }
+    .crest {
+      margin: 0;
+      gap: 7px;
+    }
+    .crest > svg {
+      width: 65px;
+      height: auto;
+    }
+    .pile {
+      margin: 0;
+    }
+    .player .avatar {
+      width: 31px;
+    }
+    .dealer {
+      width: 16px;
+      height: 16px;
+      border-width: 1px;
+      font-size: 10px;
+    }
+    .player .name {
+      font-size: 14px;
+    }
+    .player-details,
+    .self .player-details {
+      font-size: 11px;
+      margin-top: 0;
+      line-height: 1.15;
+    }
+    .player-details svg {
+      display: none;
+    }
+    .hand-area {
+      margin-top: 14px;
+    }
+    .hand-tools button {
+      min-height: 31px;
+      font-size: 12px;
+    }
+    .hand-grid {
+      --w: min(8.5cqw, 15dvh);
+      --step: min(calc((100cqw - var(--w) - 1px) / 15), var(--w));
+      margin-top: 13px;
+    }
+    .actions {
+      margin-top: 10px;
+    }
+    .controls button {
+      min-height: 35px;
+      font-size: 14px;
+    }
+    .handoff {
+      flex-basis: 42dvh;
+      gap: 6px;
+    }
+    .handoff h2 {
+      font-size: 20px;
+    }
+  }
+  @media (max-height: 409px) and (orientation: landscape) {
+    .game {
+      padding-bottom: max(6px, env(safe-area-inset-bottom));
+    }
+    .rail {
+      flex-basis: 120px;
+    }
+    .opponents {
+      inset-block-start: 10%;
+    }
+    .hand-area {
+      margin-top: 10px;
+    }
+    .hand-grid {
+      --w: 13.6dvh;
+      margin-top: 11px;
+    }
+    .hand-tools button {
+      min-height: 30px;
+    }
+    .actions {
+      margin-top: 7px;
+    }
+    .controls button {
+      min-height: 34px;
+    }
+    .crest > svg {
+      width: 55px;
+    }
+  }
+  @media (orientation: portrait) and (max-height: 715px) {
+    header {
+      min-height: 58px;
+    }
+    .rail {
+      flex-basis: 235px;
+    }
+    .opponents {
+      top: 17px;
+    }
+    .opponent {
+      gap: 10px;
+    }
+    .hand-area {
+      margin-top: 15px;
+    }
+    .hand-grid {
+      margin-top: 17px;
+    }
+    .actions {
+      margin-top: 9px;
+      gap: 4px;
+    }
+    .center-play {
+      gap: 3px;
+    }
+    .pile > div {
+      width: min(6.5dvh, 45px);
+    }
+  }
+  @media (orientation: landscape) and (max-height: 350px) {
+    .rail {
+      flex-basis: 108px;
+    }
+    .center-play h1 {
+      font-size: 17px;
+    }
+    .center-play .played {
+      line-height: 1.25;
+    }
+    .hand-area {
+      margin-top: 7px;
+    }
+  }
+  @media (max-width: 380px) {
+    .opponents {
+      inset-inline: 6.5%;
+    }
+    .player .avatar {
+      width: 27px;
+    }
+    .name,
+    .self .name {
+      font-size: 13px;
+    }
+    .player-details {
+      font-size: 10px;
+    }
+    .hand-tools button {
+      padding-inline: 6px;
+    }
+  }
+  @media (max-width: 700px) and (orientation: landscape) {
+    .nav-buttons span,
+    .feedback svg {
+      display: none;
+    }
+    .nav-buttons button {
+      padding: 0 9px;
+    }
+    .feedback {
+      font-size: 11px;
+    }
+    .controls {
+      gap: 5px;
+    }
+    .controls .pass,
+    .controls .play {
+      min-width: 86px;
+    }
+    .brand-group {
+      gap: 8px;
+    }
+    .brand {
+      font-size: 17px;
+    }
+    .player {
+      gap: 6px;
+    }
+    .opponents {
+      inset-inline: 5%;
+    }
+    .center-play p {
+      font-size: 11px;
+    }
+    .center-play h1 {
+      font-size: 20px;
+    }
+  }
+  @media (min-width: 560px) and (orientation: landscape), (min-width: 821px) {
+    .backs {
+      height: min(10dvh, 8vw, 97px);
+    }
+    .pile > div {
+      width: min(11.5dvh, 5.8vw, 85px);
+    }
+    .center-play h1,
+    .played {
+      max-width: 100%;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+  }
+  @media (min-width: 560px) and (max-width: 840px) and (orientation: landscape) {
+    .pile > div {
+      margin-inline: -0.5vw;
+    }
+    .opponents {
+      inset-inline: 5%;
+    }
+  }
+  @media (max-width: 440px) and (orientation: portrait) {
+    .center-play:has(.pile) {
+      bottom: 2%;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: none;
+    }
+  }
+}

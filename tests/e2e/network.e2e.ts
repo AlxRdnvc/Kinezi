@@ -1,0 +1,149 @@
+import { test, expect, type Page } from "@playwright/test";
+import { state, type State } from "../../packages/protocol/src/index.ts";
+
+const url = "http://127.0.0.1:5191/";
+const join = async (page: Page) => {
+  await page.goto(url);
+  await page.getByRole("button", { name: "Join table" }).click();
+  await expect(page.locator(".network")).toBeVisible({ timeout: 8000 });
+};
+
+test("three private clients survive takeover, a lost receipt and reconnect through nine deals", async ({
+  browser,
+}) => {
+  test.setTimeout(240000);
+  const pages = await Promise.all(
+    [0, 1, 2].map(() => browser.newPage({ viewport: { width: 390, height: 844 } })),
+  );
+  const snapshots: State[] = [];
+  let drop = true,
+    attempts = 0;
+  const disconnect: Array<() => void> = [];
+  let invalid = false;
+  try {
+    for (const [seat, page] of pages.entries()) {
+      await page.routeWebSocket(/socket.io/, (client) => {
+        const server = client.connectToServer();
+        disconnect[seat] = () => {
+          void server.close();
+          void client.close();
+        };
+        client.onMessage((data) => {
+          if (typeof data === "string" && data.includes('"game:act"')) attempts++;
+          server.send(data);
+        });
+        server.onMessage((data) => {
+          if (typeof data === "string") {
+            if (drop && data.startsWith("43")) {
+              drop = false;
+              return;
+            }
+            if (data.startsWith('42["table:state"')) {
+              const result = state.safeParse(JSON.parse(data.slice(2))[1]);
+              if (!result.success || result.data.view.self !== seat) invalid = true;
+              else snapshots[seat] = result.data;
+            }
+          }
+          client.send(data);
+        });
+      });
+      await join(page);
+    }
+    const first = pages[0] as Page;
+    const fourth = await browser.newPage();
+    const forbidden = await fourth.request.post(`${url}dev/join`, {
+      headers: { origin: "http://invalid.test" },
+    });
+    expect(forbidden.status()).toBe(403);
+    await fourth.addInitScript(() => sessionStorage.setItem("kinezi:trial", crypto.randomUUID()));
+    await fourth.goto(url);
+    await expect(fourth.getByRole("status")).toContainText("Session ended");
+    await fourth.getByText("Join table").click();
+    await expect(fourth.getByRole("status")).toContainText("full");
+    await fourth.close();
+    const popup = first.waitForEvent("popup");
+    await first.evaluate(() => {
+      window.open("/", "_blank");
+    });
+    const other = await popup;
+    await other.getByText("Take control").click({ timeout: 6000 });
+    await first.getByText("Take control").click({ timeout: 6000 });
+    await expect(other.getByText("Take control")).toBeVisible();
+    await other.close();
+    const priorHand = snapshots[0]?.view.hand.slice();
+    await first.reload();
+    await expect(first.locator(".network")).toBeVisible();
+    await expect(first.locator(".connection")).toHaveText("Online");
+    expect(snapshots[0]?.view.hand).toEqual(priorHand);
+    const starter = snapshots[0]?.view.turn;
+    if (starter == null) throw Error("Missing starter");
+    const leader = pages[starter] as Page;
+    const cards = new Set(snapshots.flatMap((s) => s.view.hand));
+    expect(cards.size).toBe(48);
+    const offline = (starter + 2) % 3;
+    disconnect[offline]?.();
+    await expect(leader.locator(".offline")).toHaveCount(1);
+    await leader.locator('[data-slot="0"] button').click({ position: { x: 9, y: 10 } });
+    await leader.locator(".play").click();
+    await expect(leader.locator(".connection")).toHaveText("Sending…");
+    await expect(leader.locator(".play")).toBeDisabled();
+    await expect(leader.locator(".connection")).toHaveText("Online", { timeout: 8000 });
+    expect(attempts).toBe(2);
+    await expect(leader.locator(".offline")).toHaveCount(0);
+    expect(snapshots.every((s) => s.version === 1)).toBe(true);
+    const hands = new Map<number, Set<number>>();
+    let version = 1;
+    for (; version <= 422; version++) {
+      const current = snapshots[0];
+      if (!current || current.version !== version) throw Error("Missing update");
+      const { turn, deal, phase } = current.view;
+      if (current.view.mustInclude4H) throw Error("Opening repeated");
+      if (phase === "finished") break;
+      const actor = pages[turn ?? starter] as Page;
+      const selector = turn === null ? "dialog .primary" : turn === starter ? ".play" : ".pass";
+      await actor.waitForFunction(
+        ([v, action]) => {
+          const game = document.querySelector(".network");
+          const button = document.querySelector<HTMLButtonElement>(action);
+          if (game?.getAttribute("data-version") !== v || !button) return false;
+          if (action === ".play" && !document.querySelector(".card-button[aria-pressed=true]")) {
+            document.querySelector<HTMLButtonElement>(".card-button")?.click();
+            return false;
+          }
+          if (button.disabled) return false;
+          button.click();
+          return true;
+        },
+        [String(version), selector] as const,
+        { timeout: 7000 },
+      );
+      const deadline = Date.now() + 5000;
+      while (snapshots.some((s) => s.version !== version + 1)) {
+        if (Date.now() > deadline) throw Error(`Missing version ${version + 1}`);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+      const publicParts = snapshots.map((s) => {
+        const { hand, self, ...shared } = s.view;
+        if (s.view.deal !== deal) hands.delete(self);
+        const old = hands.get(self);
+        if (old && hand.some((card) => !old.has(card))) throw Error("Foreign card");
+        hands.set(self, new Set(hand));
+        if (hand.length !== shared.counts[self]) throw Error("Wrong hand size");
+        return JSON.stringify(shared);
+      });
+      expect(new Set(publicParts).size).toBe(1);
+      const all = snapshots.flatMap((s) => s.view.hand);
+      expect(new Set(all).size).toBe(all.length);
+    }
+    expect(invalid).toBe(false);
+    expect(version).toBe(422);
+    for (const page of pages) {
+      await expect(page.locator("dialog tfoot td")).toHaveText(
+        [0, 1, 2].map((s) => (s === starter ? "0" : "144")),
+      );
+      await expect(page.locator("dialog .result")).toContainText("wins the match");
+    }
+  } finally {
+    await Promise.all(pages.map((p) => p.close()));
+  }
+});

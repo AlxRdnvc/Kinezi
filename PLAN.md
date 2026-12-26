@@ -1,8 +1,8 @@
 # KINEZI development plan
 
-**2026-12-25 · Phase 0 completed · 4 of 40 tasks completed.** Current task is owner review of the foundation. Phase 1 has not started. No local blocker for the engine. Remote CI has not run. Official Playwright host support excludes Ventura, so run the browser suite on supported Linux and keep real devices in the release gate.
+**2026-12-26 · Phase 3 in progress · 18 of 40 tasks completed.** Awaiting the owner trial. Phase 0 CI passed on `298d486`. Phase 1 and Phase 2 are verified locally. No known blocker to local play.
 
-**Next after review** — P1.1. Verify `pnpm check`, then start with failing tests for the 48 unique IDs, valid boundaries, duplicate rejection and ordering. See [rules](docs/RULES.md) and [open decisions](docs/DECISIONS.md). Changes to the historical plan are captured here only.
+**P3.4** — The automated three-client match passed. Regression checks passed. Run the [owner trial](README.md) before Phase 4. Server tests passed for versioning, authority, receipts and offline seats. Q3 on abandonment remains open before Phase 4.
 
 The shortest route to three people playing is through a verified engine, one reusable table and a restricted development server. Prove the network game in Phase 3. Introduce durable storage and real identity before any external trial. Keep voice and PWA work independent from basic play.
 
@@ -17,31 +17,72 @@ Each checkbox is one deliverable with a verifiable exit condition. Update the bo
 - [x] P0.3 Initialize local Git and the private pnpm workspace. Pin the isolated runtime, strict TypeScript, lint, formatting and Vitest. Generate the lockfile and configure a Linux CI workflow.
 - [x] P0.4 Verify frozen installation, local checks and original byte integrity. Provide [reproduction instructions](README.md), costs, risks and this review checkpoint.
 
-**Verified locally.** Offline frozen installation succeeded. Biome lint and format checks, strict TypeScript and five Vitest archive integrity tests passed. Independent arithmetic matched all expected counts. Headless local Chrome exercised four viewports. No gameplay code or game-engine tests exist yet.
+**Verified locally.** Offline frozen installation succeeded. Biome lint and format checks, strict TypeScript and five Vitest archive integrity tests passed. Independent arithmetic matched all expected counts. Headless local Chrome exercised four viewports. These were the pre-engine baseline checks.
 
-## Phase 1 · Engine · PLANNED
+## Phase 1 · Engine · COMPLETED
 
-- [ ] P1.1 Build validated integer card IDs, rank/suit ordering and deck. Verify all 48 IDs and 48² comparisons. Reject invalid and duplicate IDs. Add a platform-free package typecheck.
-- [ ] P1.2 Inject uniform randomness, isolate the server crypto adapter and use seeded fixtures in tests. Prove reproducibility and 16/16/16 card conservation across at least 1,000 seeds.
-- [ ] P1.3 Classify all seven shapes and compare strictly. Cover invalid shapes, every single/pair comparison, suit ties, five-card hierarchy and Poker isolation. Run a separate exhaustive test over 1,712,304 five-card subsets and verify all counts.
-- [ ] P1.4 Implement immutable turns, first lead and responses. Exercise each 4♥ opening, both pass examples, re-entry, wrong turns, foreign cards and unchanged state on rejection.
-- [ ] P1.5 Finish deals and matches, rotate the dealer, validate serialization and private views. Test immediate closure, previous-winner opening, nine scores, both draw sizes, terminal rejection and hidden hands.
-- [ ] P1.6 Build a legal-move generator grouped by rank, suit and current category. Cross-check against an independent brute-force implementation with fast-check. Include shrinking and reproducible failing seeds.
-- [ ] P1.7 Run a small seeded CI sample and separate `pnpm sim --matches 10000 --seed 12345`. Check every transition for termination, turn legality, conservation, duplicates and score consistency. Report runtimes, seeds, match counts and coverage. Target at least 95% of engine lines and branches.
+- [x] P1.1 Build validated integer card IDs, rank/suit ordering and deck. Verify all 48 IDs and 48² comparisons. Reject invalid and duplicate IDs. Add a platform-free package typecheck.
+- [x] P1.2 Inject uniform randomness, isolate the server crypto adapter and use seeded fixtures in tests. Prove reproducibility and 16/16/16 card conservation across at least 1,000 seeds.
+- [x] P1.3 Classify all seven shapes and compare strictly. Cover invalid shapes, every single/pair comparison, suit ties, five-card hierarchy and Poker isolation. Run a separate exhaustive test over 1,712,304 five-card subsets and verify all counts.
+- [x] P1.4 Implement immutable turns, first lead and responses. Exercise each 4♥ opening, both pass examples, re-entry, wrong turns, foreign cards and unchanged state on rejection.
+- [x] P1.5 Finish deals and matches, rotate the dealer, validate serialization and private views. Test immediate closure, previous-winner opening, nine scores, both draw sizes, terminal rejection and hidden hands.
+- [x] P1.6 Build a legal-move generator grouped by rank, suit and current category. Cross-check against an independent brute-force implementation with fast-check. Include shrinking and reproducible failing seeds.
+- [x] P1.7 Run a small seeded CI sample and separate `pnpm sim --matches 10000 --seed 12345`. Check every transition for termination, turn legality, conservation, duplicates and score consistency. Report runtimes, seeds, match counts and coverage. Target at least 95% of engine lines and branches.
 
-## Phase 2 · Playable local table · PLANNED
+### Phase 1 verification on Intel macOS, Node 24.24.0
 
-- [ ] P2.1 Build one responsive React table with three correctly oriented seats, hand, pile, grouped score display, centralized English strings and a development-only hot-seat controller with concealed handoffs.
-- [ ] P2.2 Implement tap, non-adjacent selection, Clear, legal feedback, Play and Pass. Match the practice flow and approved inter-deal behavior using the shared engine.
-- [ ] P2.3 Implement free mouse/touch reorder, cross-row insertion, rank/suit sorting and local order recovery. Verify survivor order and off-turn rearrangement without game actions.
-- [ ] P2.4 Play a local match and run Playwright at 360×740, 390×844, 844×390, 768×1024 and desktop sizes. Keep controls usable in landscape and prevent horizontal overflow and drag-induced scroll.
+| Check | Local result |
+| --- | --- |
+| Frozen offline install and `pnpm check` | Three workspace projects, lint, formatting, two TypeScript checks and 33 tests passed. Check command took 11.19 s |
+| `pnpm coverage` | 185/185 executable lines and 221/221 branches in engine source according to Vitest V8. Command took 3.52 s |
+| `pnpm exhaustive` | One separate test passed. Every size 1–5 subset agreed with independent classification and comparison keys. 1,712,304 five-card subsets, 13,656 valid combinations across all sizes. Command took 4.28 s |
+| Differential and property tests | 250 random hands at seed 15347 plus structured hands. 30 seeded transition traces of 60 actions at seed 84231. Also checked 1,000 distinct shuffle seeds |
+| `pnpm sim --matches 100 --seed 12345` | 900 deals and 47,838 actions in 0.40 s of simulation |
+| `pnpm sim --matches 10000 --seed 12345` | 90,000 deals and 4,783,524 actions including passes. 516 drawn matches. Longest deal 93 actions. 38.20 s of simulation, 39.16 s including command startup |
 
-## Phase 3 · First three-client match · PLANNED
+No invariant failures were observed. The trials use uniformly sampled legal actions. They measure engine behavior, not human strategy, device rendering, network or database performance. The new CI jobs are configured locally and await an authorized push.
 
-- [ ] P3.1 Build shared validated contracts and Fastify/Socket.IO with three distinct development identities, one private table and a release guard against development credentials.
-- [ ] P3.2 Implement per-table serialized actions, anti-replay receipts, version checks, individual views and sync in a memory-only development repository. Reject malformed, stale, unauthorized and simultaneous invalid moves.
-- [ ] P3.3 Connect the same table UI. Test pending buttons, reconnect, dropped acknowledgements, read-only tabs, explicit takeover and continued play before a disconnected player's turn.
+## Phase 2 · Playable local table · COMPLETED
+
+- [x] P2.1 Build one responsive React table with three correctly oriented seats, hand, pile, grouped score display, centralized English strings and a development-only hot-seat controller with concealed handoffs.
+- [x] P2.2 Implement tap, non-adjacent selection, Clear, legal feedback, Play and Pass. Match the practice flow and approved inter-deal behavior using the shared engine.
+- [x] P2.3 Implement free mouse/touch reorder, cross-row insertion, rank/suit sorting and local order recovery. Verify survivor order and off-turn rearrangement without game actions.
+- [x] P2.4 Play a local match and run Playwright at 360×740, 390×844, 844×390, 768×1024 and desktop sizes. Keep controls usable in landscape and prevent horizontal overflow and drag-induced scroll.
+
+### Phase 2 verification on Intel macOS, Node 24.24.0 and local Chrome
+
+| Check | Local result |
+| --- | --- |
+| `pnpm install --frozen-lockfile --offline` and `pnpm check` | Four workspace projects. Install took 0.64 s. Lint, formatting, four TypeScript checks and all 41 tests passed in 15.31 s. The eight new tests cover local control, practice through nine deals, handoffs, ordering and blocked storage. |
+| `pnpm build:local` | Passed in 4.47 s. Gzip sizes of 83.68 kB JS and 7.21 kB CSS. Default `vite build` rejected the local controller as intended. |
+| `pnpm test:e2e` | All 14 tests passed in 1.1 min. The shared match took 26.6 s. A player led singles while the others passed. Checked all nine totals, dealer rotation, previous winner opening, concealed hands, manual progression and restart. |
+| `pnpm coverage` and `pnpm exhaustive` | Engine 185/185 lines and 221/221 branches in 7.91 s. Independent subset comparison including 1,712,304 five-card hands passed in 9.63 s. |
+| `pnpm sim --matches 10000 --seed 12345` | 90,000 deals and 4,783,524 actions, 516 draws and no invariant failures. Simulation took 31.25 s, 33.50 s including startup. |
+
+Browser layout checks covered 360×740, 375×667, 390×844, 768×1024, 568×320, 667×375, 844×390, 1366×768 and 1920×1080. A five-card play also fit at 744×700. Checked mouse and emulated touch, cross-row drag without page scroll, keyboard reordering, both sorts, off-turn changes, invalid first plays, handoff with blocked storage and survivor order after two passes. Fixed a narrow header, an extra tablet row and pile overlap. The controls remain on screen at 844×390 where the original required scrolling.
+
+The owner confirmed random first dealer and manual Next deal. Practice uses a normal deal, so a computer may open. Local play assumes a trusted device. Refresh starts a new match. Chrome on Ventura is outside official Playwright host support. The manual Linux CI workflow is configured locally. No real phone, Safari, network game, external service or deployment was tested in this phase.
+
+## Phase 3 · First three-client match · IN PROGRESS
+
+- [x] P3.1 Build shared validated contracts and Fastify/Socket.IO with three distinct development identities, one private table and a release guard against development credentials.
+- [x] P3.2 Implement per-table serialized actions, anti-replay receipts, version checks, individual views and sync in a memory-only development repository. Reject malformed, stale, unauthorized and simultaneous invalid moves.
+- [x] P3.3 Connect the same table UI. Test pending buttons, reconnect, dropped acknowledgements, read-only tabs, explicit takeover and continued play before a disconnected player's turn.
 - [ ] P3.4 Finish nine deals in three isolated browser contexts. Assert consistent public state, private payloads and identical final scores. Run an owner three-player trial locally.
+
+### Phase 3 verification on Intel macOS, Node 24.24.0 and Chrome
+
+| Check | Local result |
+| --- | --- |
+| `pnpm install --offline --frozen-lockfile`, `pnpm check` and `pnpm build:local` | Frozen installation succeeded across five projects. Lint, format, strict TypeScript and 44 tests passed in 22.09 s. Local build succeeded in 11.85 s. Production startup refused the trial server. |
+| `pnpm test:e2e` | All 15 passed in 1.6 min. Three-client test took 40.5 s across 422 version changes. Shared-device match took 21.9 s. |
+| Server tests | Rejected invalid and unauthorized commands. Checked reconnect and controller replacement, replay after commit, changed payload under an existing action ID, stale versions and three requests to advance the same deal. Only one succeeded. |
+| `pnpm coverage` and `pnpm exhaustive` | 185/185 engine lines and 221/221 branches in 9.77 s. Exhaustive classification including 1,712,304 five-card subsets passed in 10.43 s. |
+| `pnpm sim --matches 10000 --seed 12345` | 90,000 deals and 4,783,524 actions, 516 draws. No invariant failures. 36.32 s of simulation and 37.87 s including startup. |
+
+The local test server uses port 5191. Three isolated browser contexts play singles with voluntary passes for nine deals and eight manual transitions. The test checks distinct hands, rejects foreign cards, validates individual payloads, compares public fields across connections and checks the final scoreboard on all three pages. It exercises a second tab, takeover, reload, an offline seat, a lost acknowledgement and retry, a fourth join, invalid credentials and a foreign origin. A fast emulated touch release initially landed one slot early. The hand now reads the actual release coordinates. Twelve additional consecutive emulated cross-row moves succeeded in both directions.
+
+**Owner trial pending.** Use [the three-player instructions](README.md) on one computer. Review the manual transition and hand arrangement during a real game. The loopback trial has fixed names and one in-memory match. Loss of the tab session or server restart requires a new trial. No public access, cross-device recovery or real phone testing in this phase.
 
 ## Phase 4 · Private club and durable recovery · PLANNED
 
@@ -75,19 +116,16 @@ Each checkbox is one deliverable with a verifiable exit condition. Update the bo
 - [ ] P8.1 Produce a single-origin production build. Verify no dev identities, private snapshots, secrets or debug tools ship. Recheck quotas, budgets and region choices.
 - [ ] P8.2 Write `docs/DEPLOYMENT.md` with migration, backup, restore and rollback procedures. Prove recovery on isolated data and after service suspension.
 - [ ] P8.3 Run 18 clients at six independent tables, including long sessions and varied Serbia/US latency and packet loss. Report responsiveness, memory, duplicates, isolation, usage and restart behavior.
-- [ ] P8.4 With explicit authorization only, configure private repository, CI and free provider trial. Verify TLS, database access, cold starts, redacted diagnostics and zero-cost safeguards.
+- [ ] P8.4 Verify the existing private repo and CI, then configure a free provider trial only with explicit authorization. Verify TLS, database access, cold starts, redacted diagnostics and zero-cost safeguards.
 - [ ] P8.5 Run full regression, privacy checks and several real nine-deal matches including US players, phones, refresh and network loss. Resolve critical defects before acceptance.
 - [ ] P8.6 Obtain explicit release approval. Deploy only within that approval, verify invitation flow and recovery, and document user guidance and observed usage.
 
 ## Owner involvement estimate
 
-Hands-on review and testing only, excluding engineering time, waiting and other players' time. Estimates assume one review cycle per phase. Total remaining owner effort is roughly **9.5–18 hours**.
+Hands-on review and testing only, excluding engineering time, waiting and other players' time. Estimates assume one review cycle per phase. Total remaining owner effort is roughly **8–15 hours**.
 
 | Phase | Owner time | Activity |
 | --- | --- | --- |
-| 0 | 15–30 min | Review decisions and foundation |
-| 1 | 30–60 min | Check rule examples and simulation findings |
-| 2 | 45–90 min | Compare touch and local play with practice |
 | 3 | 1–2 h | Three-player trial |
 | 4 | 1–2 h | Invitations, recovery, abandonment and device switches |
 | 5 | 1–2 h | Phones, install and updates |

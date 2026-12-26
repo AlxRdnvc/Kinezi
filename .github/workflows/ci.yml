@@ -28,3 +28,26 @@ jobs:
       - uses: pnpm/action-setup@v6
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - run: pnpm build:local
+      - run: pnpm sim --matches 100 --seed 12345
+
+  full-verification:
+    if: github.event_name == 'workflow_dispatch'
+    needs: baseline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: pnpm/action-setup@v6
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm coverage
+      - run: pnpm exhaustive
+      - run: pnpm sim --matches 10000 --seed 12345
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e

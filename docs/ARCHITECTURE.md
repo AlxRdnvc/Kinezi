@@ -1,16 +1,32 @@
 # System design
 
-**Planned architecture, 2026-12-25.** Only workspace tooling and the engine package manifest exist in Phase 0. Target one process, one database, one origin and one implementation of the rules.
+**2026-12-26 · Phase 3.** The engine, local game and single-table development server are implemented. Durable persistence and club identity are planned. Target one process, one database, one origin and one implementation of the rules.
 
 | Boundary | Responsibility |
 | --- | --- |
 | `packages/engine` | Pure strict TypeScript. Card arithmetic, combinations, comparison, transitions, scoring, legal moves and player views. No platform imports, framework, storage, clocks or implicit randomness. |
 | `packages/protocol` | Shared Zod validation and inferred wire types from [PROTOCOL.md](PROTOCOL.md). No import of server state into web code. |
 | `apps/server` | Node 24, Fastify for static assets and REST, Socket.IO on the same HTTP server. Identity, RNG adapter, table queues, database, projections, presence, bounded chat and signaling. |
-| `apps/web` | React, Vite, Tailwind CSS and dnd-kit. Reducers for local state, engine previews, server views, PWA and lazy WebRTC module. |
-| `tests` | Archive integrity now. Integration and browser tests later. Put engine unit, exhaustive and property tests beside the package. |
+| `apps/web` | React, Vite, Tailwind CSS and dnd-kit. Local controller and player-view components with engine previews. Network controller uses Socket.IO. PWA and WebRTC are planned. |
+| `tests` | Archive integrity and Playwright gameplay checks. The network suite drives three isolated clients. Put engine unit, exhaustive and property tests beside the package. |
 
 Create each module when it first has behavior. Use the same table component and client interface with a local development controller in Phase 2 and a socket controller in Phase 3. Remove development-only paths from release builds. The local hot-seat mode must hide the hand on device handoff. Do not put the full game snapshot in the network client.
+
+### Three-client development trial
+
+`pnpm dev:table` builds a separate network entry point. Fastify serves only `dist/network` and listens on 127.0.0.1. Startup requires the explicit development flag and rejects production mode. The first three same-origin joins receive opaque credentials held in per-tab session storage. Reload keeps the same credential. Socket authorization binds the seat once. All first-time seats can be claimed locally, so deployment requires replacing this flow with club authentication.
+
+A single in-memory Table serializes mutations synchronously on the Node event loop. No operation yields between checking control, validating the envelope, applying the transition and recording the receipt. Check prior receipts by seat and action ID before version freshness. Validate the original fingerprint for retries. A new accepted move increments the version once. Connection changes and explicit takeover only update the per-seat controller map. Any controller may manually advance a completed deal. A lost connection leaves its seat reserved and never triggers a game action.
+
+Each connection gets a fresh strict projection. The client disables game submission while waiting, reconnects on transport failure and retries the same envelope after a missing acknowledgement. Only a state update changes the rendered game. Receipts, credentials and the sole match expire with the process. Adding asynchronous storage requires the explicit queue and transaction scheme below.
+
+### Local table
+
+The development entry point owns the full match in memory. `project` calls `viewFor` and removes the hand during handoff and after scoring. A shared device rotates the viewer to the player on turn. A completed move, Hide hand or switching to another tab conceals the cards. This is a visual handoff between trusted players. The future network client must receive only its own projection.
+
+Practice fixes the viewer at seat zero. While no dialog is open, the controller schedules one computer move at a time and verifies the current game before applying it. Computers choose among legal plays with a simple preference for more cards and a low maximum card. Both local modes use browser randomness for the first dealer and a fresh shuffled deck. Only Next deal advances after scoring. Vite rejects a default production build until a network entry point is available.
+
+The hand component checks the visible top and the player's cards before enabling Play. A pointer must travel seven pixels before dragging. The visible slot under the pointer determines the insertion index. Sort, keyboard reorder and pointer drag change local order only. The local storage key includes a match UUID, deal number and seat. Reconcile against the real hand on remount, keep survivors, append missing cards and ignore malformed data. A failed write keeps the order in memory. Clear keys after scoring, replacing the match and on ordinary page exit. Reload starts a new practice game.
 
 ## Domain model
 
@@ -28,7 +44,15 @@ Use immutable JSON-compatible values. Read `Seat` as 0, 1 or 2. Tuple indices al
 
 Use a small random source offering a uniform index below a supplied exclusive bound. Inject it into Fisher–Yates. The server uses Node `crypto.randomInt`, tests use a seeded adapter. Deal a permutation to three hands of 16. Pass an explicit validated deal into deterministic transitions. Never publish the RNG state, deck or a seed. Restore a committed deal without shuffling again.
 
-Suggested pure operations are `classify(ids)`, `beats(candidate, top)`, `startMatch(seats, firstDealer, deal)`, `apply(state, seat, action)`, `advanceDeal(state, deal)` and `viewFor(state, playerId)`. Return a next state or a typed rejection without mutating input. An unknown viewer gets no view. Expose preview operations to the UI using only its own cards and public constraints. Keep move enumeration out of the interaction path.
+Implemented pure operations include `classify(ids)`, `beats(candidate, top)`, `startMatch(seats, firstDealer, deal)`, `apply(state, seat, action)`, `advanceDeal(state, deal)` and `viewFor(state, playerId)`. Return a next state or a typed rejection without mutating input. An unknown viewer gets no view. Expose preview operations to the UI using only its own cards and public constraints. Keep move enumeration out of the interaction path.
+
+### Phase 1 data boundaries
+
+Import `@kinezi/engine` from a workspace package. The current export is TypeScript source, suitable for the pinned Node runtime and Vite. Web previews use `classify` on the visible top and `preview(hand, selectedIds, top, mustInclude4H)`. Check turn and pending status separately. `apply` validates the actor and returns a discriminated success with `value` or a rejection with `error`. Internal state and action arrays are read-only by contract. Callers pass a fresh deal only to `startMatch` or `advanceDeal`. The explicit `abandon` transition carries no permission policy.
+
+`viewFor` makes detached copies of the viewer's hand, player IDs, public plays and scores. It returns null for a non-participant. The future server will enrich these IDs with public profile information and attach table ID, match ID and version. It must never serialize the private match as a view.
+
+`serialize` produces a private schema-1 snapshot. It contains seat IDs, initial dealer, prior score rows, the current deal's three starting hands, accepted actions for this deal and its phase. `restore` validates inputs and replays the current deal through `apply` to recover hands, passes and the current turn. Invalid snapshots return null. One deal is bounded by 46 successful plays and at most 90 passes because a player must go out after at most 45 cards have already left the three hands. This bounds replay work. Do not apply durable receipts again. Previous score rows are range-checked. Phase 4 must also check the database match/version envelope, seat map and previous durable results.
 
 ## State transitions
 
@@ -40,7 +64,7 @@ Suggested pure operations are `classify(ids)`, `beats(candidate, top)`, `startMa
 | Respond | First pass | Keep top, record passing seat and advance one seat |
 | Respond | Second consecutive pass | Clear trick and enter lead for last successful player |
 | Either play | Hand becomes empty | Override normal advance. Append result once. Enter betweenDeals on 1–8 or finished on 9 in that same transition |
-| Between deals | Authorized server advances under agreed policy | Increment deal, rotate dealer, reset hands and played cards, previous winner leads freely |
+| Between deals | Manual Next deal request accepted by the controller | Increment deal, rotate dealer, reset hands and played cards, previous winner leads freely |
 | Active or between deals | Authorized abandonment under agreed policy | Stop, mark abandoned, exclude every deal from competition |
 | Finished | Three participants consent to rematch | Create a separate match ID and fresh results, keep the table and call |
 

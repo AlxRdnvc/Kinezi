@@ -1,10 +1,10 @@
 # KINEZI rules
 
-**Confirmed, 2026-12-25.** These rules govern play. Use the owner's current instructions, the v2 handoff, section 2 of the [confirmed specification](original/PROJECT_SPEC.md) and the [owner's answers](original/Odgovori%20na%20neka%20pitanja.txt) to resolve discrepancies. The prototype is a practice game. Timing between deals, the first dealer marker and abandonment permissions are product decisions in [DECISIONS.md](DECISIONS.md).
+**Confirmed, 2026-12-25.** These rules govern play. Use the owner's current instructions, the v2 handoff, section 2 of the [confirmed specification](original/PROJECT_SPEC.md) and the [owner's answers](original/Odgovori%20na%20neka%20pitanja.txt) to resolve discrepancies. The prototype is a practice game. The owner confirmed random first dealer and manual Next deal. Abandonment permissions remain an open decision in [DECISIONS.md](DECISIONS.md).
 
 ## Match and seats
 
-Exactly three players occupy fixed seats for nine deals. Play proceeds counter-clockwise. With your seat at the bottom, the next player is upper right, then upper left, then you. The dealer marker advances one seat counter-clockwise after each deal, so everyone deals three times. It has no effect on cards, turns, scoring or who opens. The scoreboard groups deals 1–3, 4–6 and 7–9. No rule or total resets at a group boundary.
+Exactly three players occupy fixed seats for nine deals. Play proceeds counter-clockwise. With your seat at the bottom, the next player is upper right, then upper left, then you. Choose the first dealer randomly at the start of each match. The dealer marker advances one seat counter-clockwise after each deal, so everyone deals three times. It has no effect on cards, turns, scoring or who opens. The scoreboard groups deals 1–3, 4–6 and 7–9. No rule or total resets at a group boundary.
 
 For every deal the server securely shuffles one complete deck of 48 different cards. Deal all cards, 16 per player. Hands are private. No threes, jokers, wild cards or leftover pile. Rank takes precedence over suit. In ascending order the ranks are **4 5 6 7 8 9 10 J Q K A 2** and suits are **♥ Hearts < ♦ Diamonds < ♠ Spades < ♣ Clubs**. The extremes are 4♥ and 2♣.
 
@@ -64,4 +64,4 @@ For unordered subsets, `C(n,k)` counts choices without replacement. These expect
 | Full house | 12 × C(4,3) × 11 × C(4,2) | 3,168 |
 | Flush | 4 × C(12,5), including 28 same-suit runs | 3,168 |
 
-The three size-five categories are disjoint and sum to 13,476. Of C(48,5) = 1,712,304 five-card subsets, 1,698,828 are invalid. All sizes together yield **13,656** legal shapes before turn, ownership, opening and response checks. Phase 0 checked the arithmetic. Phase 1 must enumerate the actual subsets and test the engine.
+The three size-five categories are disjoint and sum to 13,476. Of C(48,5) = 1,712,304 five-card subsets, 1,698,828 are invalid. All sizes together yield **13,656** legal shapes before turn, ownership, opening and response checks. Phase 0 checked the arithmetic. Phase 1 verified the engine on every subset of sizes one through five, including agreement on each valid comparison key. Reproduce with `pnpm exhaustive`.

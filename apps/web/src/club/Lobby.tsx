@@ -1,14 +1,15 @@
-import { useVoice } from "./Voice.tsx";
-import { Chat } from "./Chat.tsx";
-import { Leaderboard } from "./Standings.tsx";
-import { History } from "./History.tsx";
+import { type Command, type LobbyView, lobby, seatLink } from "@kinezi/protocol/lobby";
+import { ArrowRight, Check, Copy, Plus, UserRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import { type Command, type LobbyView, lobby, seatLink } from "@kinezi/protocol/lobby";
-import { Check, Copy, Plus, UserRound, ArrowRight } from "lucide-react";
 import { en } from "../i18n/en.ts";
-import { Suit } from "../table/Card.tsx";
 import { Network } from "../network/Network.tsx";
+import { Suit } from "../table/Card.tsx";
+import { Chat } from "./Chat.tsx";
+import { History } from "./History.tsx";
+import { ShareLink } from "./ShareLink.tsx";
+import { Leaderboard } from "./Standings.tsx";
+import { useVoice } from "./Voice.tsx";
 import "./lobby.css";
 
 const t = en.lobby;
@@ -283,6 +284,7 @@ export function Lobby({
                                 >
                                   {copied === id ? <Check /> : <Copy />}
                                 </button>
+                                <ShareLink key={link} kind="table" url={link} />
                               </div>
                             </>
                           )}

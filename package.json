@@ -24,6 +24,7 @@
     "db:migrate": "node apps/server/src/migrate.ts",
     "test:restart": "pnpm --filter @kinezi/web exec vite build --mode network-table && node --test tests/restart.integration.ts",
     "preview:online": "pnpm build && KINEZI_LOCAL_DB=1 node apps/server/src/online-test.ts",
+    "test:host": "node --test tests/host.integration.ts",
     "test:release": "pnpm build && KINEZI_LOCAL_DB=1 node --test tests/release.integration.ts",
     "test:cold": "node --test apps/server/tests/cold.integration.ts",
     "test:load": "pnpm build && KINEZI_LOCAL_DB=1 node --test apps/web/tests/load.integration.ts",

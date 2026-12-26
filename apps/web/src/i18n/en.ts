@@ -1,4 +1,4 @@
-import { type Kind, type RuleError, rank, suit, RANKS } from "@kinezi/engine";
+import { type Kind, RANKS, type RuleError, rank, suit } from "@kinezi/engine";
 
 export const kinds: Record<Kind, string> = {
   single: "Single",
@@ -134,6 +134,9 @@ export const en = {
     saved: "I saved my code",
     copy: "Copy",
     copied: "Copied",
+    shareInvitation: "Share invitation",
+    shareTable: "Share table link",
+    shareFailed: "Could not share. Use Copy instead.",
     copyFail: "Select the text and copy it manually.",
     signOut: "Sign out",
     confirm: "Sign out now?",

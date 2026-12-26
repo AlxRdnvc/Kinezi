@@ -204,6 +204,12 @@ Temporary HTTPS trial verified in desktop Chrome at 375 and 1366 px with active 
 - [ ] P8.5 Run full regression, privacy checks and several real nine-deal matches including US players, phones, refresh and network loss. Resolve critical defects before acceptance.
 - [ ] P8.6 Obtain explicit release approval. Deploy only within that approval, verify invitation flow and recovery, and document user guidance and observed usage.
 
+### P8.4 public trial on 2026-12-26
+
+- Private GitHub CI passed on 9c61395. The owner approved Render Free and Neon Free. Provider account connections remain pending.
+- Both club integration cases passed in 25.89 s with simulated native sharing of invitation and table links. Physical share sheets remain unverified. Recovery codes retain copy only.
+- The temporary HTTPS endpoint passed `pnpm test:host` in 3.58 s in desktop Chrome including anonymous HTTP and socket denial, PWA activation, offline notice and two viewport widths. Repeat on the assigned Render origin before sharing. Confirm cold start, owner enrollment and real mobile play separately.
+
 ### P8.1 and P8.2 local checks on 2026-12-26
 
 - Separated trial registration and local-only copy from the club bundle. `pnpm build` verified the asset list and known development markers. `pnpm test:release` passed in 2.88 s against a disposable schema with injected HTTPS-origin requests. Checked first owner setup, replay rejection, wrong origin and host, access restrictions, static files and restart without setup credentials.

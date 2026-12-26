@@ -1,11 +1,11 @@
-import { commitMove, resume } from "../apps/server/src/store.ts";
-import { readFile } from "node:fs/promises";
-import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
 import { chromium, expect } from "@playwright/test";
-import { openDatabase, migrateDatabase } from "../apps/server/src/db.ts";
+import { migrateDatabase, openDatabase } from "../apps/server/src/db.ts";
 import { clubApp, secret } from "../apps/server/src/identity.ts";
+import { commitMove, resume } from "../apps/server/src/store.ts";
 import { identity, issued } from "../packages/protocol/src/identity.ts";
 
 const host = "127.0.0.1:5195";
@@ -31,12 +31,17 @@ test("private profiles and rotating recovery on independent browser sessions", {
     await migrateDatabase(db, schema);
     await app.listen({ host: "127.0.0.1", port: 5195 });
     const owner = await browser.newPage({ viewport: { width: 375, height: 740 } });
+    await owner.addInitScript(
+      "Object.defineProperty(navigator,'share',{value:async data=>{window.shared=data}})",
+    );
     await owner.goto(`${origin}/#invite=${setup}`);
     await expect(owner.getByLabel("Display name")).toBeVisible();
     assert(!owner.url().includes("#"));
     assert(await owner.evaluate<boolean>("document.documentElement.scrollWidth <= innerWidth"));
     await owner.getByLabel("Display name").fill("Ana");
     await owner.getByRole("button", { name: "Create profile" }).click();
+    await expect(owner.getByText("I saved my code")).toBeVisible();
+    await expect(owner.getByRole("button", { name: "Share invitation" })).toHaveCount(0);
     await owner.getByText("I saved my code").click({ timeout: 5000 });
     await owner.evaluate("navigator.serviceWorker.ready.then(()=>true)");
     await owner.context().setOffline(true);
@@ -154,6 +159,9 @@ test("private profiles and rotating recovery on independent browser sessions", {
     await owner.unroute("**/api/v1/standings");
     await owner.getByText("Create invitation").click({ timeout: 5000 });
     const link = await owner.getByLabel("New invitation").inputValue({ timeout: 5000 });
+    await owner.getByRole("button", { name: "Share invitation" }).click();
+    assert.deepEqual(await owner.evaluate("window.shared"), { url: link });
+    assert(await owner.evaluate<boolean>("document.documentElement.scrollWidth <= innerWidth"));
     const cookie = (await owner.context().cookies()).find((c) => c.name === "kinezi_club");
     assert(cookie?.httpOnly && cookie.sameSite === "Lax");
     const session = `kinezi_club=${cookie.value}`;
@@ -359,9 +367,15 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await expect(b.getByRole("log")).toContainText("Hello club 👋");
     await expect(b.locator(".chat-toggle b")).toHaveCount(0);
     await b.keyboard.press("Escape");
+    await owner.evaluate(
+      "Object.defineProperty(navigator,'share',{value:async data=>{window.shared=data}})",
+    );
     await owner.getByText("Create table").click();
     await owner.getByText("Create table link").click();
     const link = await owner.getByLabel("Private table link").inputValue();
+    await owner.getByRole("button", { name: "Share table link" }).click();
+    assert.deepEqual(await owner.evaluate("window.shared"), { url: link });
+    assert(await owner.evaluate<boolean>("document.documentElement.scrollWidth <= innerWidth"));
     for (const tab of [b, c]) {
       await tab.goto(link);
       await tab.getByRole("button", { name: "Join table" }).click();

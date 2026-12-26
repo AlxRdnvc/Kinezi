@@ -1,20 +1,21 @@
-import { Stats } from "./Standings.tsx";
-import { History } from "./History.tsx";
-import { Lobby } from "./Lobby.tsx";
-import { useState, useEffect, useCallback, type FormEvent } from "react";
-import { createRoot } from "react-dom/client";
-import { Check, Copy, KeyRound, LogOut, UserPlus } from "lucide-react";
 import {
+  type Account,
   account,
   avatar,
+  type Identity,
   identity,
   issued,
   name,
-  type Account,
-  type Identity,
 } from "@kinezi/protocol/identity";
+import { Check, Copy, KeyRound, LogOut, UserPlus } from "lucide-react";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
 import { en } from "../i18n/en.ts";
 import { Suit } from "../table/Card.tsx";
+import { History } from "./History.tsx";
+import { Lobby } from "./Lobby.tsx";
+import { ShareLink } from "./ShareLink.tsx";
+import { Stats } from "./Standings.tsx";
 import "../styles.css";
 import "./club.css";
 
@@ -56,7 +57,15 @@ async function request(path: string, method = "GET", data?: unknown) {
   return body.data as unknown;
 }
 
-function CopyValue({ label, value }: { label: string; value: string }) {
+function CopyValue({
+  label,
+  value,
+  invitation,
+}: {
+  label: string;
+  value: string;
+  invitation?: boolean;
+}) {
   const [feedback, setFeedback] = useState("");
   return (
     <div className="copy-value">
@@ -78,6 +87,7 @@ function CopyValue({ label, value }: { label: string; value: string }) {
         {feedback === t.copied ? <Check /> : <Copy />}
         {feedback === t.copied ? t.copied : t.copy}
       </button>
+      {invitation && <ShareLink kind="invite" url={value} />}
       {feedback === t.copyFail && <p role="status">{feedback}</p>}
     </div>
   );
@@ -279,7 +289,14 @@ function Club() {
                             <UserPlus />
                             {t.issue}
                           </button>
-                          {link && <CopyValue key={link.id} label={t.issued} value={link.value} />}
+                          {link && (
+                            <CopyValue
+                              invitation
+                              key={link.id}
+                              label={t.issued}
+                              value={link.value}
+                            />
+                          )}
                           <h2>{t.active}</h2>
                           {!profile.invitations.length && <p>{t.empty}</p>}
                           {profile.invitations.map((item) => (

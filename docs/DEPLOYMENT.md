@@ -8,6 +8,10 @@ Use the root render.yaml Blueprint with a fresh direct Neon PostgreSQL connectio
 
 For a short test on the prepared Mac, start local PostgreSQL and run pnpm preview:online with the official cloudflared executable at .tools/tunnel/cloudflared. This exposes the club through a public random URL until Ctrl+C. Open .tools/online/owner.html privately. The online_test schema persists across restarts but the URL changes. Save recovery codes before stopping. Never commit this file or share the owner link.
 
+## Public acceptance check
+
+Run `APP_ORIGIN=https://your-service.onrender.com pnpm test:host` with the actual bare HTTPS origin. Never pass an invitation or recovery code. This uses a fresh browser context, allows 90 seconds for a cold start and checks health, anonymous HTTP and WebSocket denial, the manifest, service worker, two viewport widths and offline display. It does not register a player. Verify actual invitations separately with the owner. Use one invitation per new member, then share the same private table link with both members. The Share buttons use the device share sheet when available. Copy remains available otherwise.
+
 ## Build and review
 
 From the repository root use Node 24 and the pnpm version in package.json.

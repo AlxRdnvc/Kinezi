@@ -139,6 +139,14 @@ test("non-adjacent toggles, mouse, keyboard, sorts and order after two passes", 
   await card.nth(10).press("Alt+ArrowLeft");
   expect((await order(page))[9]).toBe(before[0]);
   await button(page, "Sort").click();
+  await button(page, "Undo reorder").press("Enter");
+  await expect(button(page, "Sort")).toBeFocused();
+  expect((await order(page))[10]).toBe(before[0]);
+  await button(page, "Sort").press("Enter");
+  await expect(button(page, "Undo reorder")).toHaveCount(0);
+  await button(page, "By rank").press("Escape");
+  await expect(button(page, "Sort")).toBeFocused();
+  await button(page, "Sort").click();
   await button(page, "By rank").click();
   expect(await order(page)).toEqual([...before].sort((a, b) => a - b));
   await button(page, "Sort").click();
@@ -186,6 +194,9 @@ test.describe("touch", () => {
     await expect.poll(async () => (await order(page))[12]).toBe(before[0]);
     await expect(cards).toHaveCount(16);
     await expect(page.locator('[data-slot] [aria-pressed="true"]')).toHaveCount(0);
+    await button(page, "Sort").tap();
+    await button(page, "Undo reorder").tap();
+    expect(await order(page)).toEqual(before);
     expect(await page.evaluate(() => scrollY)).toBe(0);
   });
 });

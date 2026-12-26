@@ -1,0 +1,327 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { chromium, expect } from "@playwright/test";
+import { openDatabase, migrateDatabase } from "../apps/server/src/db.ts";
+import { clubApp, secret } from "../apps/server/src/identity.ts";
+import { identity, issued } from "../packages/protocol/src/identity.ts";
+
+const host = "127.0.0.1:5195";
+const origin = `http://${host}`;
+test("private profiles and rotating recovery on independent browser sessions", {
+  timeout: 90000,
+}, async () => {
+  const schema = `test_${randomUUID().replaceAll("-", "")}`;
+  const db = openDatabase(process.env, schema);
+  const setup = secret();
+  const app = await clubApp(db, origin, setup);
+  const browser = await chromium.launch({
+    channel: process.platform === "darwin" ? "chrome" : "chromium",
+  });
+  const post = (path: string, payload: Record<string, string>, cookie = "", source = origin) =>
+    app.inject({
+      method: "POST",
+      url: `/api/v1/${path}`,
+      headers: { host, origin: source, cookie },
+      payload,
+    });
+  try {
+    await migrateDatabase(db, schema);
+    await app.listen({ host: "127.0.0.1", port: 5195 });
+    const owner = await browser.newPage({ viewport: { width: 375, height: 740 } });
+    await owner.goto(`${origin}/#invite=${setup}`);
+    await expect(owner.getByLabel("Display name")).toBeVisible();
+    assert(!owner.url().includes("#"));
+    assert(await owner.evaluate<boolean>("document.documentElement.scrollWidth <= innerWidth"));
+    await owner.getByLabel("Display name").fill("Ana");
+    await owner.getByRole("button", { name: "Create profile" }).click();
+    await owner.getByText("I saved my code").click({ timeout: 5000 });
+    await owner.reload();
+    await owner.getByText("My profile").click();
+    await owner.getByText("Create invitation").click({ timeout: 5000 });
+    const link = await owner.getByLabel("New invitation").inputValue({ timeout: 5000 });
+    const cookie = (await owner.context().cookies()).find((c) => c.name === "kinezi_club");
+    assert(cookie?.httpOnly && cookie.sameSite === "Lax");
+    const session = `kinezi_club=${cookie.value}`;
+    const profile = { name: "Luka", invite: link.split("#invite=")[1] ?? "" };
+    assert.equal((await post("profiles", { ...profile, invite: setup })).statusCode, 403);
+    assert.equal(
+      (await post("profiles", profile, "", "https://untrusted.invalid")).statusCode,
+      403,
+    );
+    assert.equal((await post("profiles", { ...profile, name: " ＡＮＡ " })).statusCode, 409);
+    const responses = await Promise.all([
+      post("profiles", profile),
+      post("profiles", { ...profile, name: "Mika" }),
+    ]);
+    assert.deepEqual(responses.map((r) => r.statusCode).sort(), [200, 403]);
+    const accepted = responses.find((r) => r.statusCode === 200);
+    assert(accepted);
+    const member = identity.parse(accepted.json().data);
+    const prior = `kinezi_club=${accepted.cookies[0]?.value}`;
+    const issue = async () =>
+      issued.parse((await post("invitations", { kind: "club" }, session)).json().data);
+    assert.equal((await post("invitations", { kind: "club" }, prior)).statusCode, 403);
+    const revoked = await issue();
+    const remove = await app.inject({
+      method: "DELETE",
+      url: `/api/v1/invitations/${revoked.id}`,
+      headers: { host, origin, cookie: session },
+    });
+    assert.equal(remove.statusCode, 200);
+    assert.equal(
+      (await post("profiles", { name: "Someone", invite: revoked.token })).statusCode,
+      403,
+    );
+    const expired = await issue();
+    await db`update invitations set expires_at=now()-interval '1 minute' where id=${expired.id}`;
+    assert.equal(
+      (await post("profiles", { name: "Someone", invite: expired.token })).statusCode,
+      403,
+    );
+
+    const other = await browser.newPage();
+    await other.goto(origin);
+    await other.getByText("Recover profile").click({ timeout: 5000 });
+    await other.getByLabel("Recovery code").fill(member.recoveryCode);
+    await other.getByRole("button", { name: "Recover profile" }).click();
+    const replacement = await other.locator(".copy-value input").inputValue({ timeout: 5000 });
+    assert(replacement !== member.recoveryCode);
+    await other.getByText("I saved my code").click();
+    await other.getByText("My profile").click();
+    await expect(other.locator(".club-name")).toHaveText(member.player.name);
+    const me = (cookie: string) =>
+      app.inject({ method: "GET", url: "/api/v1/me", headers: { host, cookie } });
+    assert.equal((await me(prior)).statusCode, 401);
+    assert.equal(
+      (await post("sessions/recover", { recoveryCode: member.recoveryCode })).statusCode,
+      403,
+    );
+    await other.getByText("Sign out", { exact: true }).click();
+    await other.getByText("Sign out", { exact: true }).click();
+    await expect(other.locator("form")).toBeVisible();
+    assert(!(await other.context().cookies()).some((c) => c.name === "kinezi_club"));
+    const second = await Promise.all(
+      [1, 2].map(() => post("sessions/recover", { recoveryCode: replacement })),
+    );
+    assert.deepEqual(second.map((r) => r.statusCode).sort(), [200, 403]);
+    const secureApp = await clubApp(db, "https://club.invalid");
+    try {
+      const valid = second.find((r) => r.statusCode === 200);
+      assert(valid);
+      const credential = identity.parse(valid.json().data).recoveryCode;
+      const response = await secureApp.inject({
+        method: "POST",
+        url: "/api/v1/sessions/recover",
+        headers: { host: "club.invalid", origin: "https://club.invalid" },
+        payload: { recoveryCode: credential },
+      });
+      assert.equal(response.statusCode, 200);
+      const secureCookie = response.cookies[0];
+      assert(secureCookie?.secure && secureCookie.httpOnly && secureCookie.path === "/");
+      assert.equal(response.headers["cache-control"], "no-store");
+    } finally {
+      await secureApp.close();
+    }
+    await db`update sessions set expires_at=now()-interval '1 minute'`;
+    assert.equal((await me(session)).statusCode, 401);
+    let status = 0;
+    for (let n = 0; n < 11; n++)
+      status = (await post("sessions/recover", { recoveryCode: secret() })).statusCode;
+    assert.equal(status, 429);
+  } finally {
+    await browser.close();
+    await app.close();
+    try {
+      await db`drop schema if exists ${db(schema)} cascade`;
+    } finally {
+      await db.end();
+    }
+  }
+});
+
+test("private lobby, seat control, recovery and two distinct votes to abandon", {
+  timeout: 100000,
+}, async () => {
+  const schema = `test_${randomUUID().replaceAll("-", "")}`;
+  const db = openDatabase(process.env, schema);
+  const setup = secret();
+  const app = await clubApp(db, origin, setup);
+  const browser = await chromium.launch({
+    channel: process.platform === "darwin" ? "chrome" : "chromium",
+  });
+  let cut = false,
+    attempts = 0;
+  const page = async () => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 760 } });
+    const tab = await context.newPage();
+    await tab.routeWebSocket(/socket.io/, (client) => {
+      const server = client.connectToServer();
+      let acting = false;
+      client.onMessage((frame) => {
+        if (typeof frame === "string" && frame.includes('"game:act"')) {
+          acting = true;
+          attempts++;
+        }
+        server.send(frame);
+      });
+      server.onMessage((frame) => {
+        if (!cut && acting && typeof frame === "string" && frame.startsWith("43")) {
+          cut = true;
+          void context.setOffline(true);
+          void server.close();
+          void client.close();
+          return;
+        }
+        client.send(frame);
+      });
+    });
+    tab.setDefaultTimeout(6000);
+    return tab;
+  };
+  try {
+    await migrateDatabase(db, schema);
+    await app.listen({ host: "127.0.0.1", port: 5195 });
+    const owner = await page(),
+      b = await page(),
+      c = await page(),
+      outsider = await page();
+    const register = async (p: typeof owner, name: string, invite: string) => {
+      const r = await p.request.post(`${origin}/api/v1/profiles`, {
+        headers: { origin },
+        data: { invite, name },
+      });
+      assert.equal(r.status(), 200);
+      const result = identity.parse((await r.json()).data);
+      await p.goto(origin);
+      await expect(p.getByText("Create table")).toBeEnabled();
+      return result;
+    };
+    const invite = async () => {
+      const r = await owner.request.post(`${origin}/api/v1/invitations`, {
+        headers: { origin },
+        data: { kind: "club" },
+      });
+      return issued.parse((await r.json()).data).token;
+    };
+    await register(owner, "Cole", setup);
+    await register(b, "Nikola", await invite());
+    const third = await register(c, "Ana", await invite());
+    await register(outsider, "Guest", await invite());
+    await owner.getByText("Create table").click();
+    await owner.getByText("Create table link").click();
+    const link = await owner.getByLabel("Private table link").inputValue();
+    for (const tab of [b, c]) {
+      await tab.goto(link);
+      await tab.getByRole("button", { name: "Join table" }).click();
+      await expect(tab.locator(".lobby article")).toHaveCount(1);
+    }
+    await expect(outsider.locator(".lobby article")).toHaveCount(0);
+    const start = owner.getByRole("button", { name: "Start match" });
+    await expect(start).toBeDisabled();
+    for (const tab of [owner, b, c])
+      await tab.getByRole("button", { name: "Ready", exact: true }).click();
+    await expect(start).toBeEnabled();
+    await start.click();
+    for (const tab of [owner, b, c]) {
+      await tab.getByText("Open match").click();
+      await expect(tab.locator(".card-button")).toHaveCount(16);
+      assert(await tab.evaluate<boolean>("document.documentElement.scrollWidth<=innerWidth"));
+    }
+    await outsider.goto(owner.url());
+    await expect(outsider.getByText("Create table")).toBeVisible();
+    await expect(outsider.locator(".card-button")).toHaveCount(0);
+    const hands = await Promise.all(
+      [owner, b, c].map((p) =>
+        p
+          .locator(".card-button")
+          .evaluateAll((cards) => cards.map((card) => card.getAttribute("aria-label"))),
+      ),
+    );
+    assert.equal(new Set(hands.flat()).size, 48);
+    const first = [owner, b, c][hands.findIndex((h) => h.includes("4 of hearts"))];
+    assert(first);
+    await first.getByRole("button", { name: "4 of hearts" }).click({ position: { x: 9, y: 12 } });
+    await first.locator(".play").click();
+    for (const tab of [owner, b, c])
+      await expect(tab.locator(".network")).toHaveAttribute("data-version", "1");
+    await expect(first.locator(".connection")).toHaveText("Reconnecting…");
+    await first.context().setOffline(false);
+    await expect.poll(() => attempts, { timeout: 10000 }).toBe(2);
+    await expect(first.locator(".connection")).toHaveText("Online");
+    await owner.locator(".card-button").first().press("Alt+ArrowRight");
+    const arranged = await owner
+      .locator("[data-slot]")
+      .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-slot")));
+    await owner.reload();
+    await expect(owner.locator(".network")).toHaveAttribute("data-version", "1");
+    assert.deepEqual(
+      await owner
+        .locator("[data-slot]")
+        .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-slot"))),
+      arranged,
+    );
+    const duplicate = await owner.context().newPage();
+    await duplicate.goto(owner.url());
+    await duplicate.getByText("Take control").click({ timeout: 6000 });
+    await expect(owner.getByText("Take control")).toBeVisible();
+    await duplicate.close();
+    await owner.getByText("Back to lobby").click();
+    await b.getByText("Back to lobby").click();
+    const vote = async (tab: typeof owner) => {
+      await tab.getByText("End without a winner").click();
+      await tab.getByText("Confirm my vote").click();
+    };
+    await expect(owner.getByText("End without a winner")).toHaveCount(0);
+    await c.locator(".card-button").first().press("Alt+ArrowRight");
+    await c.close();
+    await vote(owner);
+    const sibling = await owner.context().newPage();
+    await sibling.goto(origin);
+    await expect(sibling.getByText("Withdraw my vote")).toBeVisible();
+    await sibling.close();
+    await expect(b.getByText("One player has voted", { exact: false })).toBeVisible();
+    await b.reload();
+    await expect(b.getByText("End without a winner")).toBeVisible();
+    await expect(owner.getByText("Withdraw my vote")).toHaveCount(0);
+    await vote(owner);
+    await expect(b.getByText("One player has voted", { exact: false })).toBeVisible();
+    const recovered = await page();
+    const response = await recovered.request.post(`${origin}/api/v1/sessions/recover`, {
+      headers: { origin },
+      data: { recoveryCode: third.recoveryCode },
+    });
+    assert.equal(response.status(), 200);
+    await recovered.goto(origin);
+    await recovered.getByText("Open match").click();
+    await expect(recovered.locator(".network")).toHaveAttribute("data-version", "1");
+    await expect(owner.getByText("Withdraw my vote")).toHaveCount(0);
+    const recoveredHand = await recovered
+      .locator(".card-button")
+      .evaluateAll((cards) => cards.map((card) => card.getAttribute("aria-label")));
+    assert.deepEqual(
+      recoveredHand,
+      hands[2]?.filter((card) => card !== "4 of hearts"),
+    );
+    await recovered.close();
+    await vote(b);
+    await expect(owner.getByText("One player has voted", { exact: false })).toBeVisible();
+    assert.equal((await db`select status from matches`)[0]?.status, "playing");
+    await vote(owner);
+    await expect(owner.locator(".lobby article")).toHaveCount(0);
+    await expect(b.locator(".lobby article")).toHaveCount(0);
+    await expect(b.getByText("Both players agreed", { exact: false })).toBeVisible();
+    const [match] = await db`select status,version from matches`;
+    assert.equal(match?.status, "abandoned");
+    assert.equal(match?.version, 2);
+    assert.equal((await db`select count(*)::int n from deal_results`)[0]?.n, 0);
+  } finally {
+    await browser.close();
+    await app.close();
+    try {
+      await db`drop schema if exists ${db(schema)} cascade`;
+    } finally {
+      await db.end();
+    }
+  }
+});

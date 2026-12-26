@@ -8,7 +8,7 @@ Initial review dated **2026-12-25**. Local table update dated **2026-12-26**. St
 | --- | --- | --- |
 | [GeneralIdea.txt](original/GeneralIdea.txt) | Superseded in part | Keep local hand control, server authority and rigorous validation. Retire Python/FastAPI, a separate simulator stack, a VPS and capacity assumptions for 30–40 users. |
 | [Owner answers](original/Odgovori%20na%20neka%20pitanja.txt) | Confirmed | Include 4♥ in the first play of deal one. The last winner opens later deals. Equal minimum totals draw. Two disjoint triples of the same rank are impossible. |
-| [Historical specification](original/PROJECT_SPEC.md) | Section 2 confirmed | Preserve play and counter-clockwise rotation. Drop password accounts and automatic full-table pauses. Chat and voice are now in scope. A unilateral host abandonment is unresolved. |
+| [Historical specification](original/PROJECT_SPEC.md) | Section 2 confirmed | Preserve play and counter-clockwise rotation. Drop password accounts and automatic full-table pauses. Chat and voice are now in scope. See Q3 for the two-player abandonment decision. |
 | [Old plan](original/plan.md) | Replaced for development | Replace roughly 160 small tasks, repeated logs, automatic commits, pushes and tags, mandatory Docker, bought domain and separate CLI UI with the root plan. |
 | [Practice HTML](original/Kinezi.html) | Accepted interaction reference | Preserve feel, selection, hand arrangement, legible cards and scoring. Rebuild with a shared validated engine and per-player state. |
 
@@ -51,13 +51,15 @@ The demo does not persist hand order, authenticate, recover after restart, provi
 
 **Phase 4 storage, 2026-12-26.** Use PostgreSQL 17.12 on a private Unix socket for the prepared Mac. The trial schema is separate from the club schema. Persist snapshots and receipt versions together. Test restart before and after commit with real processes. The existing memory-only development table stays available. No external database is required. The workspace TypeScript check skips library declaration internals because Drizzle references multiple optional database drivers. Project sources remain under strict checks and the engine has an independent platform-free check.
 
+**Phase 4 identity, 2026-12-26.** Use a local one-time owner link with a one-hour lifetime. Club invitations are single use and valid for 24 hours. A session lasts 30 days. Recovery replaces the saved code and signs the member out elsewhere. These are initial implementation defaults. Review them before an external trial. The club uses authenticated multiplayer tables. The development trial stays isolated.
+
 ## Owner decisions
 
 | ID | Status | Recommendation and point of impact |
 | --- | --- | --- |
 | Q1 | Confirmed by owner | Randomly choose the first dealer at the start of every match. The marker rotates counter-clockwise and never determines the opening turn. |
 | Q2 | Confirmed by owner | Advance manually with Next deal after everyone has had time to see the score. No countdown. The shared device uses one button. |
-| Q3 | Requires owner decision | Treat deliberate departure during a match as a reserved disconnected seat. Allow the other two players to jointly abandon the match without a winner. Decide before lifecycle persistence. |
+| Q3 | Confirmed by owner | When one player is offline, both remaining players must agree to abandon the unfinished match without a winner. Clear pending votes on changes in the connected player set. |
 
 None of these changes classification, turn rules or scoring. In the engine, keep the first dealer explicit, advancement a separate operation and abandonment authorization outside the reducer.
 

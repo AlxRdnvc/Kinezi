@@ -1,6 +1,6 @@
 # Private club protocol v1
 
-**Phase 3 development subset.** [Executable schemas](../packages/protocol/src/index.ts) cover the loopback trial. The remaining sections specify the planned club protocol.
+**Phase 3 development subset.** [Executable schemas](../packages/protocol/src/index.ts) cover the loopback trial. The implemented club routes and sockets below precede the longer-term design.
 
 - `POST /dev/join` assigns the next of three temporary seats. The response contains protocol 1 and a random UUID token. Socket.IO uses WebSocket transport with that response as its auth object. Host and origin must match the local trial. The server maps the token to a fixed seat.
 - On connect, successful action, presence change or takeover, the server sends each socket `table:state` with tableId, matchId, version, control, three online flags and the individual engine view. Development players are display names. Sync accepts only tableId. Control also requires takeOver set to true. Both reply with state events.
@@ -8,9 +8,32 @@
 
 The saved development variant on port 5192 uses the same messages. The server restores its open match from PostgreSQL. A replay after a server restart returns the original receipt and the current private projection. Development credentials remain scoped to the original browser tab and origin.
 
+## Implemented club identity routes
+
+The standalone club uses the `/api/v1` prefix. [Identity schemas](../packages/protocol/src/identity.ts) validate input and public response data. The club entry point sends one of the following successful payloads inside `{ok:true,data}`.
+
+| Request | Result |
+| --- | --- |
+| POST /profiles | `{player,recoveryCode}` plus a session cookie. Requires an unused club invite, name and optional suit. |
+| POST /sessions/recover | Same response with a replacement code. Revokes all older sessions for that player. |
+| GET /me | `{player,invitations}`. A player has id, name, nullable avatar and owner flag. Only owners receive active invitation IDs and expiration times. |
+| DELETE /sessions/current | `{revoked:true}`. Also expires the browser cookie. |
+| POST /invitations | `{id,token,expiresAt}`. Owner only, club kind only. The token is returned once. |
+| DELETE /invitations/:id | `{revoked:true}`. Idempotent owner revocation. |
+
+The club client strips the invitation fragment before fetching account data. API responses use no-store. Sessions last 30 days with HttpOnly and SameSite=Lax. Local HTTP on 127.0.0.1 restricts the path to `/api/v1`. HTTPS configuration sets Secure and Path=/. Errors use INVALID, DENIED, UNAUTHORIZED, CONFLICT, LIMIT or UNAVAILABLE. A limited route allows ten attempts per source IP per minute per server process.
+## Implemented club sockets
+
+The [club schemas](../packages/protocol/src/lobby.ts) use the session cookie on same-origin `/api/v1/socket.io`. Connect with `{protocol:1}` for the lobby. Keep this socket open while playing. Add `tableId` on a second connection for a seated player. The table uses the development game events and receipt semantics described above.
+
+- `club:lobby` contains online names and IDs plus the caller's waiting and playing tables with seats, readiness, revision, match version and votes. No hands are included.
+- `club:command` takes a discriminated object with a `type` field. The acknowledgement is `{ok:true,data}` or `{ok:false}`. Create takes a request ID. All other commands take a table ID.
+- `link` replaces the host's waiting table link for the remaining seats. `join` requires its token and a club session. The client strips the fragment before sending the token. `leave` closes a waiting table if the host leaves. `ready` sets a boolean. Only the host can `start` with a request ID and the current revision after all three are ready.
+- `vote` includes match ID, version, absent player ID and a confirmation boolean. False withdraws a vote. Count each member once across tabs. Exactly two distinct seated members must agree with the third offline across all club connections. A seated player's presence change, a successful move or process restart clears pending votes. After commit, `club:abandoned` identifies the table to member lobbies and `club:closed` closes the game view.
+
 ## Target club protocol
 
-Implement remaining messages as strict Zod schemas with inferred TypeScript in `packages/protocol`. REST uses JSON under `/api/v1`. Socket.IO uses same-origin `/socket.io` with `auth.protocol = 1` and the session cookie. Use secure transport in production, verify the exact origin on socket handshakes and mutating HTTP requests, and reject incompatible protocol versions. Every response carrying personal or live data uses `Cache-Control: no-store`.
+Implement remaining messages as strict Zod schemas with inferred TypeScript in `packages/protocol`. REST uses JSON under `/api/v1`. Socket.IO uses same-origin `/api/v1/socket.io` with `auth.protocol = 1` and the session cookie. Use secure transport in production, verify the exact origin on socket handshakes and mutating HTTP requests, and reject incompatible protocol versions. Every response carrying personal or live data uses `Cache-Control: no-store`.
 
 ## Wire vocabulary
 
@@ -119,4 +142,4 @@ Use bounded JSON equivalents of WebRTC types in the shared package, limited to o
 - For example, a play expecting 7 commits as 8. The receipt is lost and another action advances to 9. Retrying the original action receives receipt 8, the current sync remains 9. Never apply a receipt as a view.
 - Ignore stale views or old match IDs. Bind a new match only from authoritative table state or sync. A gap, restart, reconnect or uncertain outcome triggers full personalized sync. Keep an existing controller until release, disconnection or explicit takeover. When no controller remains, bind the first authorized returning connection atomically. Resync private order only from local storage. Stop sending on revocation.
 - Stable errors include `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_CONTROLLER`, `TABLE_FULL`, `NOT_READY`, `INVALID_INPUT`, `RATE_LIMITED`, `UNSUPPORTED_PROTOCOL`, `STALE_MATCH`, `STALE_DEAL`, `STALE_VERSION`, `ACTION_ID_CONFLICT`, `NOT_YOUR_TURN`, `INVALID_CARD`, `DUPLICATE_CARDS`, `CARD_NOT_IN_HAND`, `INVALID_COMBINATION`, `MUST_INCLUDE_4H`, `WRONG_SIZE`, `DOES_NOT_BEAT`, `LEADER_CANNOT_PASS`, `DEAL_NOT_ACTIVE`, `MATCH_FINISHED` and `TEMPORARILY_UNAVAILABLE`. Only transient failures are retryable with backoff. Return codes without echoing private input or naming another card owner.
-- Recheck live schema versions and capabilities before enabling a client after a protocol change. Never force a mid-match reload. Next deal requires a manual request between deals. The development table allows any controller to request it at the current version. Abandonment permissions remain open. Clients cannot directly create deals or declare outcomes.
+- Recheck live schema versions and capabilities before enabling a client after a protocol change. Never force a mid-match reload. Next deal requires a manual request between deals. The development table allows any controller to request it at the current version. The club uses the two-player vote described above. Clients cannot directly create deals or declare outcomes.

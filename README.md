@@ -1,6 +1,26 @@
 # KINEZI
 
-A private three-player card game for friends. **Phase 4 adds a PostgreSQL-backed trial on one computer.** Practice, Pass & play and the temporary three-tab trial remain available. Real club profiles and external access are future work.
+A private three-player card game for friends. **The local club supports private multiplayer tables, saved matches and profile recovery.** Practice, Pass & play and the temporary three-tab table remain available.
+
+## Create the club owner and invite a member
+
+With the project toolchain on PATH and the project PostgreSQL instance running, run `pnpm dev:club`. This builds the client, applies migrations and serves [the local club](http://127.0.0.1:5194/). The club only listens on this computer.
+
+1. Before an owner exists, the server writes `.tools/club/owner.html`. Open this file in a browser and click **KINEZI**. The link fills the invitation field. It expires after an hour or on server restart. Restarting the club before setup replaces it. Keep this file private.
+2. Choose a unique display name and suit. Select **Create profile**. Save the recovery code privately before continuing. The server never returns the same code again.
+3. Select **I saved my code**, then **My profile** and **Create invitation**. Generate one single-use link per friend. Links last 24 hours and can be revoked. Use three separate browser profiles on this computer. Ordinary tabs share a login.
+4. To restore access, select **Recover profile**, enter the saved code and store its replacement. Prior sessions stop working. Signing out also requires the recovery code to sign in again.
+
+## Play a private club match
+
+1. The host selects **Create table**, then **Create table link**. Share this separate link with the two registered friends. It lasts 24 hours. Replacing it invalidates the old link.
+2. Each friend opens the link in their signed-in browser profile and selects **Join table**. All three players select **Ready**. The host selects **Start match**. Each player selects **Open match**.
+3. Return to the lobby to reopen a saved game. To simulate an absent player, close all of that player's club tabs. **Back to lobby** keeps the player online.
+4. To end an unfinished match when exactly one player is offline, both remaining players select **End without a winner** and **Confirm my vote** in the lobby. A player can withdraw a pending vote. A change in connected players at the table clears the votes.
+
+Run `pnpm test:club` for isolated profile, recovery and multiplayer checks on port 5195 with a temporary database schema.
+
+Profile data lives in the club schema. The saved table below still uses development seats. Do not forward loopback links to other devices or expose either development server publicly.
 
 ## Try a saved match
 
@@ -63,7 +83,7 @@ pnpm dev
 
 1. Open [the table](http://127.0.0.1:5173/). Practice starts immediately. The holder of 4♥ opens and the first dealer is random. A computer opponent may open.
 2. For three people on one device, open **Practice**, choose **Pass & play**, enter distinct names and select **Start match**. Hand over the device while the cards are hidden. The next player selects **Show my hand**.
-3. Tap any cards to toggle them. Try **Clear**, drag a card to a different row, or use Alt and the left or right arrow on a focused card. **Sort** offers rank and suit order. Check the feedback and use **Play** or **Pass**.
+3. Tap any cards to toggle them. Try **Clear**, drag a card to a different row, or use Alt and the left or right arrow on a focused card. **Sort** offers rank and suit order. Choose **Undo reorder** to reverse the last drag, keyboard move or sort while the hand is open. This preserves selected cards and cannot undo a play. Check the feedback and use **Play** or **Pass**.
 4. Check **Scores** for the three rounds and totals. Choose **Next deal** when ready. After deal nine, **Play again** starts a new match.
 
 Reloading starts a fresh practice match. Only the arrangement of a reordered hand is stored locally. The controller holds all three hands in this browser, so share the device only with people you trust. The [original demo](docs/original/Kinezi.html) remains available as a historical reference.
@@ -131,7 +151,7 @@ For an interactive session on the prepared Mac run `export PATH="$PWD/.tools/nod
 
 For a short local trial run `pnpm sim --matches 1 --seed 12345`. The CLI reports moves including passes, draws, average penalty by seat and runtime. Each match uses the base seed plus its zero-based index modulo 2³². A failed simulation reports the single-match command to reproduce it. Random legal choices are for testing only.
 
-[Linux CI](.github/workflows/ci.yml) runs `pnpm check`, the local web build and a 100-match smoke simulation on pull requests, main pushes and manual runs. Manual dispatch also runs coverage, exhaustive classification, the full 10,000-match simulation and the browser suite. Check [PLAN.md](PLAN.md) for actual local results and remote status.
+[Linux CI](.github/workflows/ci.yml) runs `pnpm check`, local and club web builds and a 100-match smoke simulation on pull requests, main pushes and manual runs. Manual dispatch also runs coverage, exhaustive classification, the full 10,000-match simulation and the browser suite. Check [PLAN.md](PLAN.md) for actual local results and remote status.
 
 [Playwright's current host requirements](https://playwright.dev/docs/intro#system-requirements) list macOS 14 or newer. The local suite uses installed Chrome on this Ventura Mac. On Ubuntu, prepare Chromium with `pnpm exec playwright install --with-deps chromium` before running `pnpm test:e2e`. Emulation covers layout and input. Real phone acceptance remains open.
 

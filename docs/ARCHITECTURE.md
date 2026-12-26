@@ -1,6 +1,6 @@
 # System design
 
-**2026-12-26 · Phase 4.** The engine, local UI and single-table server support in-memory and durable development games. Club identity is pending. Target one process, one database, one origin and one implementation of the rules.
+**2026-12-26 · Phase 4.** The engine, local UI and single-table server support in-memory and durable development games. The private club connects persistent profiles to saved tables. Target one process, one database, one origin and one implementation of the rules.
 
 | Boundary | Responsibility |
 | --- | --- |
@@ -26,7 +26,15 @@ Each connection gets a fresh strict projection. The client disables game submiss
 
 The socket queue orders connect, control, disconnect, sync and action handling. For a move, PostgreSQL locks the match row, checks the seated actor and snapshot, compares the action fingerprint against any receipt and checks version and deal. Both storage modes call the same transition function. One transaction updates the private snapshot and version, records the accepted action and writes any three result rows. Finishing checks the 27 result rows and closes the table. A retry reconstructs the receipt using the original accepted version. A failed transaction never publishes a view. The client reconnects on processing failure.
 
-The development repository uses row locks on the parent table for seat assignment, readiness and starting. Unique indexes protect seat occupancy and open matches even under competing requests. See [migration](../apps/server/drizzle/0000_club.sql) for implemented columns. Invitations and recovery fields are reserved for P4.2.
+The development repository uses row locks on the parent table for seat assignment, readiness and starting. Unique indexes protect seat occupancy and open matches even under competing requests. See [migration](../apps/server/drizzle/0000_club.sql) for implemented columns. Club identity uses the same migration history in the public schema.
+
+### Club identity
+
+`pnpm dev:club` starts a separate loopback origin on port 5194. Drizzle migration 0001 adds a preset suit and a partial unique index limiting the club to one owner. Before that owner exists, startup generates a one-hour bootstrap credential and writes an owner-only launch file outside the served directory. Registration checks bootstrap authority again under a database lock. The Vite development server excludes `.tools` from its filesystem allowlist.
+
+The API issues random 32-byte credentials and persists SHA-256 digests for invitations, recovery and sessions. A conditional update consumes an unexpired invitation in the same transaction that inserts the normalized name and session. Name conflicts roll back the redemption. Recovery atomically replaces the code, revokes older sessions and inserts the new one. Concurrent uses of one credential result in a single success. The profile response shows the recovery code once. The frontend keeps it in component state until acknowledgement.
+
+Member authorization checks expiry, revocation and disablement against PostgreSQL. Owner-only requests enforce the role in the transaction. The API checks origin on mutations and rate-limits sensitive routes. Club sockets bind to the session cookie. Recovery revokes previous sessions and closes their connections. The lobby lists online members and only the caller’s tables. A separate game socket requires a seat before receiving its private view. Commands run in per-table queues. Votes live in memory and expire on presence or match changes. The final decision closes the table and saves the abandoned snapshot in one transaction.
 
 ### Local table
 

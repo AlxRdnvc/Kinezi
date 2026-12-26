@@ -1,6 +1,6 @@
 # KINEZI rules
 
-**Confirmed, 2026-12-25.** These rules govern play. Use the owner's current instructions, the v2 handoff, section 2 of the [confirmed specification](original/PROJECT_SPEC.md) and the [owner's answers](original/Odgovori%20na%20neka%20pitanja.txt) to resolve discrepancies. The prototype is a practice game. The owner confirmed random first dealer and manual Next deal. Abandonment permissions remain an open decision in [DECISIONS.md](DECISIONS.md).
+**Confirmed, 2026-12-25.** These rules govern play. Use the owner's current instructions, the v2 handoff, section 2 of the [confirmed specification](original/PROJECT_SPEC.md) and the [owner's answers](original/Odgovori%20na%20neka%20pitanja.txt) to resolve discrepancies. The prototype is a practice game. The owner confirmed random first dealer and manual Next deal. The owner confirmed that when exactly one player is offline, both remaining players must agree to abandon the unfinished match without a winner. Disconnects alone never end a match.
 
 ## Match and seats
 

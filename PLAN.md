@@ -1,8 +1,8 @@
 # KINEZI development plan
 
-**2026-12-26 · Phase 4 in progress · 20 of 40 tasks completed.** The engine, local game and in-memory multiplayer are on origin/main at `5325b39`. The owner requested continued development. Phase 4 storage changes are local.
+**2026-12-26 · Phase 5 in progress · 23 of 40 tasks completed.** Storage checkpoint pushed to origin/main at `7763ac7`. Club profiles and multiplayer integration are local.
 
-**Next task P4.2** — Add invitation redemption, real profiles, secure sessions and rotating recovery. The human trial in P3.4 is still outstanding. Q3 remains open before implementing abandonment in P4.3.
+**Next action** — Continue P5.1 mobile interaction checks. The owner requested continued development. P3.4 still needs a human trial and physical phone checks remain open.
 
 The shortest route to three people playing is through a verified engine, one reusable table and a restricted development server. Prove the network game in Phase 3. Introduce durable storage and real identity before any external trial. Keep voice and PWA work independent from basic play.
 
@@ -84,13 +84,28 @@ The local test server uses port 5191. Three isolated browser contexts play singl
 
 **Owner trial pending.** Use [the three-player instructions](README.md) on one computer. Review the manual transition and hand arrangement during a real game. The loopback trial has fixed names and one in-memory match. Loss of the tab session or server restart requires a new trial. No public access, cross-device recovery or real phone testing in this phase.
 
-## Phase 4 · Private club and durable recovery · IN PROGRESS
+## Phase 4 · Private club and durable recovery · DEVELOPMENT COMPLETE
 
 - [x] P4.1 Add local PostgreSQL, Drizzle migrations, environment validation and constraints. Verify migration from empty storage and concurrent seat/start protection.
-- [ ] P4.2 Implement revocable invitations, unique profiles, secure cookies and one-use rotating recovery. Test replay, expiry, origin, authorization, rate limits and device recovery.
-- [ ] P4.3 Deliver lobby, online friends, table creation, links, readiness, resumption and agreed abandonment policy. Verify access isolation and frozen seats.
+- [x] P4.2 Implement revocable invitations, unique profiles, secure cookies and one-use rotating recovery. Test replay, expiry, origin, authorization, rate limits and device recovery.
+- [x] P4.3 Deliver lobby, online friends, table creation, links, readiness, resumption and agreed abandonment policy. Verify access isolation and frozen seats.
 - [x] P4.4 Commit snapshots, receipts and scores transactionally. Inject failed writes and crashes before and after commit. Verify exactly one outcome after retry and restart.
-- [ ] P4.5 Rehearse refresh, tab closure, network switching and competing devices with persistent identity. Resume the correct hand and version without revealing private order or applying a move twice.
+- [x] P4.5 Rehearse refresh, tab closure, network switching and competing devices with persistent identity. Resume the correct hand and version without revealing private order or applying a move twice.
+
+### Phase 4 lobby and recovery checks on 2026-12-26
+
+- `pnpm test:club` passed both integration tests in 17.12 s after the build. Isolated Chrome sessions joined a private table, readied and started with 48 distinct cards. A fourth member could not enter via the match URL. A lost acknowledgement and offline/online transition produced one committed opening play. Refresh preserved local order. A second tab took control. Recovery in a fresh context restored the correct cards and version without the private arrangement.
+- Q3 confirmed. Both remaining players must agree while the third is offline. Tested duplicate tabs, a non-voter disconnect and the absent player's return. Two fresh votes closed the match at version 2 without a winner or score rows.
+- `pnpm check` passed with 47 tests. `pnpm build:local`, `pnpm coverage` (100% engine branches and lines), `pnpm exhaustive` (7.27 s) and `pnpm sim --matches 10000 --seed 12345` (4,783,524 moves in 35.77 s) passed.
+- `KINEZI_LOCAL_DB=1 pnpm test:db` and `pnpm test:restart` passed in 3.66 s and 16.29 s of test time. `pnpm test:e2e` passed 15 tests in 1.3 min. Full nine-deal tests use the development and local tables. The club integration covers a partial match through abandonment.
+- P4.5 used browser network emulation and separate browser contexts. Real network changes, physical devices and a human three-player match remain unverified.
+
+### Phase 4 club identity checkpoint on 2026-12-26
+
+- `pnpm install --offline --frozen-lockfile` succeeded. `pnpm check` passed in 12.50 s, including 47 tests and all four TypeScript checks. Club build now runs in the proposed CI baseline.
+- `pnpm test:club` built the separate UI and passed with PostgreSQL and two isolated Chrome contexts. The test runner took 6.76 s. Verified owner setup and reload, stripped link fragment, 375 px layout, normalized name collision with rollback, rejected foreign origin, member permissions, invitation revocation and expiry, concurrent single use, recovery rotation and old-session revocation, logout, rate limit and expiry. Checked the Secure cookie flag via an injected HTTPS-origin request. No live TLS, external devices or public hosting tested.
+- Repeated `KINEZI_LOCAL_DB=1 pnpm test:db` and `pnpm test:restart` with both migrations. The Node runners passed in 2.13 s and 14.60 s respectively. Database tests used disposable schemas.
+- The [local owner instructions](README.md) require the private bootstrap file. The running club at port 5194 uses real profiles. The trial game at port 5192 still has its own temporary identities. Owner credentials were left unclaimed.
 
 ### Phase 4 storage checkpoint on 2026-12-26
 
@@ -104,11 +119,17 @@ P4.4 followed P4.1 to verify the database using the working three-client table. 
 | `pnpm test:restart` | Three isolated Chrome contexts and two forced application process stops on port 5193. Suppressed the first receipt after commit, then stopped the server during a blocked insert before commit. Clients recovered the same hands and seats. Two actions produced two rows after retries. Node test runner took 14.51 s excluding client build. |
 | Trial availability | Saved table on loopback port 5192 responded HTTP 200. No physical phone, external server, database crash, backup restoration or permanent identity tested. |
 
-## Phase 5 · Mobile experience and PWA · PLANNED
+## Phase 5 · Mobile experience and PWA · IN PROGRESS
 
 - [ ] P5.1 Refine gestures, focus, keyboard alternatives, safe areas, contrast and motion. Profile dragging and renders on real phones. Consider spacing, group drag and undo after basic gestures pass.
 - [ ] P5.2 Ship manifest, icons, optional standalone display and static-only caching. Test upgrades across an active match, reconnection and offline feedback with no sensitive cache entries.
 - [ ] P5.3 Verify real iPhone Safari and Android Chrome, desktop Chrome, Safari and Edge, plus Firefox where practical. Compare with the reference and record fixes and remaining limits.
+
+### P5.1 checkpoint on 2026-12-26
+
+One-step local undo in Sort covers drag, keyboard moves and sorting. Escape and option activation return focus to Sort. Profile and lobby margins respect device insets. Undo history stays in the mounted hand and never enters match state.
+
+`pnpm check` passed 47 tests and `pnpm build:local` succeeded. Both `pnpm test:club` checks passed in 17.68 s. The first focused browser run missed a mouse drop during development. After edits finished, `pnpm test:e2e --grep 'non-adjacent|cross-row' --repeat-each=2` passed all four runs in 28.2 s. Monitor drag reliability. Touch was emulated. Real phones, performance and inset rendering remain unverified.
 
 ## Phase 6 · Results and rematch · PLANNED
 

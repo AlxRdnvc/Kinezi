@@ -29,6 +29,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm build:local
+      - run: pnpm build:club
       - run: pnpm sim --matches 100 --seed 12345
 
   full-verification:

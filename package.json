@@ -22,6 +22,9 @@
     "db:migrate": "node apps/server/src/migrate.ts",
     "test:restart": "pnpm --filter @kinezi/web exec vite build --mode network-table && node --test tests/restart.integration.ts",
     "test:db": "node --test apps/server/tests/database.integration.ts",
+    "build:club": "pnpm --filter @kinezi/web exec vite build --mode club",
+    "dev:club": "pnpm build:club && KINEZI_LOCAL_DB=1 node apps/server/src/club.ts",
+    "test:club": "pnpm build:club && KINEZI_LOCAL_DB=1 node --test tests/club.integration.ts",
     "dev:saved": "pnpm --filter @kinezi/web exec vite build --mode network-table && KINEZI_LOCAL_DB=1 KINEZI_SAVED_TRIAL=1 KINEZI_DEV_PORT=5192 node apps/server/src/dev.ts --local-table",
     "dev:table": "pnpm --filter @kinezi/web exec vite build --mode network-table && node apps/server/src/dev.ts --local-table"
   },

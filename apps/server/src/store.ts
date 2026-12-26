@@ -38,7 +38,12 @@ export async function createTable(db: Database, host: string, request: string) {
 }
 
 // Call after invitation authorization. Lock the same parent row as start.
-export async function reserveSeat(db: Database, table: string, player: string) {
+export async function reserveSeat(
+  db: Database,
+  table: string,
+  player: string,
+  inviteDigest?: string,
+) {
   return transaction(db, async (sql) => {
     const [parent] = await sql`select status from game_tables where id=${table} for update`;
     const seats = await sql<
@@ -49,6 +54,11 @@ export async function reserveSeat(db: Database, table: string, player: string) {
     if (parent?.status !== "waiting") throw Error("FROZEN");
     const seat = SEATS.find((i) => !seats.some((s) => s.seat === i));
     if (seat === undefined) throw Error("FULL");
+    if (inviteDigest !== undefined) {
+      const redeemed =
+        await sql`update invitations set remaining=remaining-1 where digest=${inviteDigest} and kind='table' and table_id=${table} and revoked_at is null and remaining>0 and expires_at>now()`;
+      if (!redeemed.count) throw Error("INVITE");
+    }
     await sql`insert into table_seats(table_id,seat,player_id) values(${table},${seat},${player})`;
     await sql`update game_tables set revision=revision+1 where id=${table}`;
     return seat;
@@ -63,15 +73,22 @@ export async function ready(db: Database, table: string, player: string, value: 
     if (changed.count) await sql`update game_tables set revision=revision+1 where id=${table}`;
   });
 }
-export async function start(db: Database, table: string, host: string, request: string) {
+export async function start(
+  db: Database,
+  table: string,
+  host: string,
+  request: string,
+  revision?: number,
+) {
   return transaction(db, async (sql) => {
     const [parent] =
-      await sql`select status from game_tables where id=${table} and host=${host} for update`;
+      await sql`select status,revision from game_tables where id=${table} and host=${host} for update`;
     if (!parent) throw Error("FORBIDDEN");
     const [prior] = await sql<
       { id: string }[]
     >`select id from matches where table_id=${table} and request_id=${request}`;
     if (prior) return prior.id;
+    if (revision !== undefined && parent.revision !== revision) throw Error("STALE");
     if (parent.status !== "waiting") throw Error("FROZEN");
     const seats = await sql<
       { player_id: string }[]

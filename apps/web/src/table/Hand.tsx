@@ -18,7 +18,7 @@ import {
   GripHorizontal,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { en } from "../i18n/en.ts";
 import type { PlayerView } from "./view.ts";
 import { Player } from "./Felt.tsx";
@@ -121,6 +121,8 @@ export function Hand({
   const [selected, setSelected] = useState<number[]>([]);
   const [drag, setDrag] = useState<number | null>(null);
   const [sorting, setSorting] = useState(false);
+  const [previous, setPrevious] = useState<number[] | null>(null);
+  const sortButton = useRef<HTMLButtonElement>(null);
   const sortBox = useRef<HTMLDivElement>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 7 } }));
   // A quick release may arrive before the last drag-over render.
@@ -138,7 +140,13 @@ export function Hand({
     turn &&
     preview(view.hand, selected, view.top ? classify(view.top.cardIds) : null, view.mustInclude4H)
       .ok;
-  function change(next: number[]) {
+  const closeSort = useCallback(() => {
+    setSorting(false);
+    sortButton.current?.focus({ preventScroll: true });
+  }, []);
+  function change(next: number[], undo = false) {
+    if (order.every((id, i) => next[i] === id)) return;
+    setPrevious(undo ? null : order);
     setOrder(next);
     saveOrder(orderKey, next);
   }
@@ -148,7 +156,7 @@ export function Hand({
       if (!sortBox.current?.contains(e.target as Node)) setSorting(false);
     };
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSorting(false);
+      if (e.key === "Escape") closeSort();
     };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", key);
@@ -156,7 +164,7 @@ export function Hand({
       document.removeEventListener("pointerdown", away);
       document.removeEventListener("keydown", key);
     };
-  }, [sorting]);
+  }, [sorting, closeSort]);
   return (
     <section className="hand-area" aria-label={en.hand}>
       <div className="hand-head flex items-center justify-between">
@@ -169,6 +177,7 @@ export function Hand({
           )}
           <div ref={sortBox} className="sort-box">
             <button
+              ref={sortButton}
               className="sort plain"
               type="button"
               aria-expanded={sorting}
@@ -186,12 +195,23 @@ export function Hand({
                     key={by}
                     onClick={() => {
                       change(sortHand(order, by));
-                      setSorting(false);
+                      closeSort();
                     }}
                   >
                     {en[by]}
                   </button>
                 ))}
+                {previous && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      change(previous, true);
+                      closeSort();
+                    }}
+                  >
+                    {en.undoOrder}
+                  </button>
+                )}
               </div>
             )}
           </div>

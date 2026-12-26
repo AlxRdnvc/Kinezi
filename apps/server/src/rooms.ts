@@ -1,0 +1,353 @@
+import { createHash, randomBytes } from "node:crypto";
+import type { FastifyInstance } from "fastify";
+import { Server, type Socket } from "socket.io";
+import { type Seat, abandon, restore, serialize } from "@kinezi/engine";
+import { control, intent, state, sync } from "@kinezi/protocol";
+import { type Command, clubAuth, command, lobby } from "@kinezi/protocol/lobby";
+import { type Database, transaction } from "./db.ts";
+import { Connections } from "./connections.ts";
+import { commitMove, createTable, ready, reserveSeat, resume, start } from "./store.ts";
+
+type Client = {
+  socket: Socket;
+  player: string;
+  name: string;
+  hash: string;
+  table?: string | undefined;
+};
+type Ballot = { members: string[]; absent: string; version: number; voters: Set<string> };
+type Member = { id: string; name: string; ready: boolean; seat: Seat };
+type Row = {
+  id: string;
+  host: string;
+  revision: number;
+  status: string;
+  match_id: string | null;
+  version: number;
+  seats: Member[];
+};
+const hash = (token: string) => createHash("sha256").update(token).digest("hex");
+
+async function rooms(db: Database, player: string) {
+  return db<
+    Row[]
+  >`select t.id,t.host,t.revision,t.status,m.id as match_id,coalesce(m.version,0) as version,
+ json_agg(json_build_object('id',p.id,'name',p.name,'ready',s.ready,'seat',s.seat) order by s.seat) as seats
+ from game_tables t join table_seats s on t.id=s.table_id join players p on s.player_id=p.id
+ left join matches m on m.table_id=t.id and m.status='playing'
+ where t.status in ('waiting','playing') and exists(select 1 from table_seats where table_id=t.id and player_id=${player})
+ group by t.id,m.id order by t.created_at desc`;
+}
+
+async function endMatch(
+  db: Database,
+  cmd: Extract<Command, { type: "vote" }>,
+  votes: Ballot,
+  isValid: () => boolean,
+) {
+  await transaction(db, async (sql) => {
+    const [row] =
+      await sql`select snapshot from matches where id=${cmd.matchId} and table_id=${cmd.tableId} and version=${cmd.version} and status='playing' for update`;
+    const game = row && restore(JSON.stringify(row.snapshot));
+    if (
+      !game ||
+      !isValid() ||
+      votes.voters.size !== 2 ||
+      !game.players.includes(cmd.absent) ||
+      !game.players.every((p) => p === cmd.absent || votes.voters.has(p))
+    )
+      throw Error("STALE");
+    await sql`update matches set status='abandoned',closed_at=now(),version=version+1,snapshot=${serialize(abandon(game))}::text::jsonb where id=${cmd.matchId}`;
+    await sql`update game_tables set status='closed',revision=revision+1 where id=${cmd.tableId}`;
+  });
+}
+
+export function attachRooms(app: FastifyInstance, db: Database, origin: URL, cookieName: string) {
+  const io = new Server(app.server, {
+    path: "/api/v1/socket.io",
+    transports: ["websocket"],
+    serveClient: false,
+    maxHttpBufferSize: 4096,
+    allowRequest: (req, done) =>
+      done(null, req.headers.host === origin.host && req.headers.origin === origin.origin),
+  });
+  const clients = new Map<string, Client>();
+  const tables = new Map<string, Connections>();
+  const votes = new Map<string, Ballot>();
+  const queues = new Map<string, Promise<void>>();
+  const online = () =>
+    new Map([...clients.values()].map((c) => [c.player, { id: c.player, name: c.name }]));
+  const revoke = (key: string, player = false) => {
+    for (const c of clients.values())
+      if ((player ? c.player : c.hash) === key) c.socket.disconnect(true);
+  };
+  async function refresh(tableId?: string) {
+    const members = tableId
+      ? new Set(
+          (
+            await db<
+              { player_id: string }[]
+            >`select player_id from table_seats where table_id=${tableId}`
+          ).map((row) => row.player_id),
+        )
+      : undefined;
+    const friends = online();
+    await Promise.all(
+      [...clients.values()]
+        .filter((c) => !c.table && (!members || members.has(c.player)))
+        .map(async (c) => {
+          const list = await rooms(db, c.player);
+          const data = lobby.parse({
+            online: [...friends.values()],
+            tables: list.map(({ match_id, ...row }) => ({
+              ...row,
+              matchId: match_id,
+              votes: [...(votes.get(row.id)?.voters ?? [])],
+            })),
+          });
+          if (c.socket.connected) c.socket.emit("club:lobby", data);
+        }),
+    );
+  }
+  let refreshQueue = Promise.resolve();
+  function notify(tableId?: string) {
+    refreshQueue = refreshQueue
+      .then(() => refresh(tableId))
+      .catch(() => {
+        for (const c of clients.values()) c.socket.conn.close();
+      });
+  }
+  function queue(id: string, work: () => Promise<void>) {
+    const tail = (queues.get(id) ?? Promise.resolve()).then(work).catch(() => {
+      for (const c of clients.values()) if (c.table === id) c.socket.conn.close();
+    });
+    queues.set(id, tail);
+    void tail.then(() => {
+      if (queues.get(id) === tail) queues.delete(id);
+    });
+  }
+  async function publish(table: string) {
+    const group = [...clients.values()].filter((c) => c.table === table);
+    const present = new Set<number>();
+    const views = await Promise.all(
+      group.map(async (c) => {
+        const data = await resume(db, table, c.player);
+        if (data) present.add(data.view.self);
+        return { c, data };
+      }),
+    );
+    for (const { c, data } of views) {
+      if (!data || data.view.phase === "abandoned") {
+        c.socket.emit("club:closed");
+        continue;
+      }
+      if (c.socket.connected)
+        c.socket.emit(
+          "table:state",
+          state.parse({
+            ...data,
+            control: tables.get(table)?.controls(c.socket.id),
+            online: [0, 1, 2].map((i) => present.has(i)),
+          }),
+        );
+    }
+  }
+  async function authorize(key: string) {
+    const [user] = await db<
+      { id: string; name: string; ttl: number }[]
+    >`select p.id,p.name,extract(epoch from (s.expires_at-now()))::float8 as ttl from sessions s join players p on p.id=s.player_id where s.digest=${key} and s.expires_at>now() and s.revoked_at is null and p.disabled_at is null`;
+    return user;
+  }
+  async function manage(player: string, cmd: Command) {
+    if (cmd.type === "create") return { tableId: await createTable(db, player, cmd.requestId) };
+    const table = cmd.tableId;
+    if (cmd.type === "join") {
+      await reserveSeat(db, table, player, hash(cmd.token));
+      return { tableId: table };
+    }
+    const row = (await rooms(db, player)).find((r) => r.id === table);
+    if (!row) throw Error("DENIED");
+    if (cmd.type === "vote") {
+      const members = row.seats.map((p) => p.id);
+      const valid = () =>
+        members.length === 3 &&
+        members.includes(cmd.absent) &&
+        members.every((p) => online().has(p) === (p !== cmd.absent));
+      if (
+        !valid() ||
+        cmd.absent === player ||
+        row.match_id !== cmd.matchId ||
+        row.version !== cmd.version
+      )
+        throw Error("STALE");
+      const ballot = votes.get(table) ?? {
+        members,
+        absent: cmd.absent,
+        version: cmd.version,
+        voters: new Set<string>(),
+      };
+      if (ballot.absent !== cmd.absent || ballot.version !== cmd.version) throw Error("STALE");
+      if (cmd.confirm) ballot.voters.add(player);
+      else ballot.voters.delete(player);
+      votes.set(table, ballot);
+      if (ballot.voters.size === 2) {
+        try {
+          await endMatch(db, cmd, ballot, () => votes.get(table) === ballot && valid());
+        } finally {
+          votes.delete(table);
+        }
+        for (const c of clients.values())
+          if (members.includes(c.player) && !c.table) c.socket.emit("club:abandoned", table);
+        await publish(table);
+      }
+      return {};
+    }
+    if (row.status !== "waiting") throw Error("FROZEN");
+    if (cmd.type === "ready") await ready(db, table, player, cmd.ready);
+    if (cmd.type === "start") await start(db, table, player, cmd.requestId, cmd.revision);
+    if (cmd.type === "leave")
+      await transaction(db, async (sql) => {
+        const [parent] =
+          await sql`select host from game_tables where id=${table} and status='waiting' for update`;
+        if (!parent) throw Error("FROZEN");
+        if (parent.host === player)
+          await sql`update game_tables set status='closed',revision=revision+1 where id=${table}`;
+        else {
+          await sql`delete from table_seats where table_id=${table} and player_id=${player}`;
+          await sql`update game_tables set revision=revision+1 where id=${table}`;
+        }
+      });
+    if (cmd.type === "link") {
+      if (row.host !== player || row.seats.length >= 3) throw Error("DENIED");
+      const token = randomBytes(32).toString("base64url");
+      await transaction(db, async (sql) => {
+        await sql`update invitations set revoked_at=now() where table_id=${table} and revoked_at is null`;
+        await sql`insert into invitations(issuer,digest,kind,table_id,expires_at,remaining) values(${player},${hash(token)},'table',${table},now()+interval '24 hours',${3 - row.seats.length})`;
+      });
+      return { tableId: table, token };
+    }
+    return {};
+  }
+  io.use(async (socket, next) => {
+    const input = clubAuth.safeParse(socket.handshake.auth);
+    const token = app.parseCookie(socket.handshake.headers.cookie ?? "")[cookieName];
+    if (!input.success || !token) return next(Error("DENIED"));
+    try {
+      const key = hash(token);
+      const user = await authorize(key);
+      if (!user) return next(Error("DENIED"));
+      const table = input.data.tableId;
+      if (
+        table &&
+        !(await rooms(db, user.id)).some((r) => r.id === table && r.status === "playing")
+      )
+        return next(Error("DENIED"));
+      socket.data.expires = Date.now() + user.ttl * 1000;
+      socket.data.client = { player: user.id, name: user.name, hash: key, table, socket };
+    } catch {
+      return next(Error("DENIED"));
+    }
+    next();
+  });
+  io.on("connection", (socket) => {
+    const c: Client = socket.data.client;
+    const { table, player } = c;
+    const wasOnline = online().has(player);
+    clients.set(socket.id, c);
+    if (!wasOnline) for (const [id, v] of votes) if (v.absent === player) votes.delete(id);
+    if (!table || !wasOnline) notify();
+    let timer: NodeJS.Timeout;
+    function expire() {
+      const wait = socket.data.expires - Date.now();
+      if (wait <= 0) socket.disconnect(true);
+      else timer = setTimeout(expire, Math.min(wait, 2147483647));
+    }
+    expire();
+    socket.on("disconnect", () => {
+      clearTimeout(timer);
+      clients.delete(socket.id);
+      if (!online().has(player))
+        for (const [id, v] of votes) if (v.members.includes(player)) votes.delete(id);
+      if (!table || !online().has(player)) notify();
+      if (table)
+        queue(table, async () => {
+          tables.get(table)?.disconnect(socket.id);
+          if (![...clients.values()].some((x) => x.table === table)) tables.delete(table);
+          else await publish(table);
+        });
+    });
+    let count = 0,
+      windowStart = Date.now();
+    socket.use((_, next) => {
+      if (Date.now() - windowStart > 60000) {
+        count = 0;
+        windowStart = Date.now();
+      }
+      if (++count > 100) {
+        socket.disconnect(true);
+        return;
+      }
+      next();
+    });
+    if (!table) {
+      socket.on("club:command", (input: unknown, reply: unknown) => {
+        if (typeof reply !== "function") return;
+        const parsed = command.safeParse(input);
+        if (!parsed.success) return reply({ ok: false });
+        const cmd = parsed.data;
+        queue(cmd.type === "create" ? player : cmd.tableId, async () => {
+          try {
+            if (!socket.connected || !(await authorize(c.hash))) throw Error("DENIED");
+            const data = await manage(player, cmd);
+            reply({ ok: true, data });
+          } catch {
+            reply({ ok: false });
+          }
+          notify();
+        });
+      });
+      return;
+    }
+    queue(table, async () => {
+      const data = await resume(db, table, player);
+      if (!data || !socket.connected) return;
+      const group = tables.get(table) ?? new Connections();
+      group.connect(socket.id, data.view.self);
+      tables.set(table, group);
+      await publish(table);
+    });
+    socket.on("table:sync", (input: unknown) => {
+      if (sync.safeParse(input).data?.tableId === table) queue(table, () => publish(table));
+    });
+    socket.on("table:control", (input: unknown) => {
+      if (control.safeParse(input).data?.tableId === table)
+        queue(table, async () => {
+          tables.get(table)?.take(socket.id);
+          await publish(table);
+        });
+    });
+    socket.on("game:act", (input: unknown, reply: unknown) => {
+      if (typeof reply !== "function") return;
+      queue(table, async () => {
+        const move = intent.safeParse(input);
+        if (
+          !socket.connected ||
+          !tables.get(table)?.controls(socket.id) ||
+          move.data?.tableId !== table ||
+          !(await authorize(c.hash))
+        )
+          return reply({ ok: false, error: "FORBIDDEN" });
+        const result = await commitMove(db, player, input);
+        if (result.ok) votes.delete(table);
+        await publish(table);
+        reply(result);
+        if (result.ok) notify(table);
+      });
+    });
+  });
+  app.addHook("preClose", async () => {
+    io.disconnectSockets(true);
+    io.engine.close();
+  });
+  return revoke;
+}

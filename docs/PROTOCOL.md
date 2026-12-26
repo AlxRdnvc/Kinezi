@@ -6,6 +6,8 @@
 - On connect, successful action, presence change or takeover, the server sends each socket `table:state` with tableId, matchId, version, control, three online flags and the individual engine view. Development players are display names. Sync accepts only tableId. Control also requires takeOver set to true. Both reply with state events.
 - `game:act` accepts the envelope below plus a third action type `next` for manual advancement. The first valid request advances the version. A stale competing request receives STALE. Responses are an accepted receipt or a safe error code. The client requests sync and retries a missing receipt after 2.5 seconds. It never changes the action ID or expected version on retry.
 
+The saved development variant on port 5192 uses the same messages. The server restores its open match from PostgreSQL. A replay after a server restart returns the original receipt and the current private projection. Development credentials remain scoped to the original browser tab and origin.
+
 ## Target club protocol
 
 Implement remaining messages as strict Zod schemas with inferred TypeScript in `packages/protocol`. REST uses JSON under `/api/v1`. Socket.IO uses same-origin `/socket.io` with `auth.protocol = 1` and the session cookie. Use secure transport in production, verify the exact origin on socket handshakes and mutating HTTP requests, and reject incompatible protocol versions. Every response carrying personal or live data uses `Cache-Control: no-store`.

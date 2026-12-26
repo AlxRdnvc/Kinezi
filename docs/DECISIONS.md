@@ -49,6 +49,8 @@ The demo does not persist hand order, authenticate, recover after restart, provi
 
 **Phase 3 trial, 2026-12-26.** One loopback process holds a match for three temporary identities. Use fresh tabs to simulate three players. A duplicate with the same session must explicitly take control. For this trial any controlling player may choose Next deal. The server accepts a single transition at the current version. Review this convention during the owner trial.
 
+**Phase 4 storage, 2026-12-26.** Use PostgreSQL 17.12 on a private Unix socket for the prepared Mac. The trial schema is separate from the club schema. Persist snapshots and receipt versions together. Test restart before and after commit with real processes. The existing memory-only development table stays available. No external database is required. The workspace TypeScript check skips library declaration internals because Drizzle references multiple optional database drivers. Project sources remain under strict checks and the engine has an independent platform-free check.
+
 ## Owner decisions
 
 | ID | Status | Recommendation and point of impact |

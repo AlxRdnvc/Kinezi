@@ -1,6 +1,6 @@
 # KINEZI product specification
 
-**Active scope · 2026-12-26 · Phase 3 development multiplayer.** [PLAN.md](PLAN.md) tracks delivered work. This document describes the target product. [RULES.md](docs/RULES.md) governs gameplay. [DECISIONS.md](docs/DECISIONS.md) separates confirmed requirements from proposals.
+**Active scope · 2026-12-26 · Phase 4 development persistence.** [PLAN.md](PLAN.md) tracks delivered work. This document describes the target product. [RULES.md](docs/RULES.md) governs gameplay. [DECISIONS.md](docs/DECISIONS.md) separates confirmed requirements from proposals.
 
 ## First usable outcome
 

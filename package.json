@@ -19,6 +19,10 @@
     "dev": "pnpm --filter @kinezi/web dev",
     "build:local": "pnpm --filter @kinezi/web build:local",
     "test:e2e": "playwright test",
+    "db:migrate": "node apps/server/src/migrate.ts",
+    "test:restart": "pnpm --filter @kinezi/web exec vite build --mode network-table && node --test tests/restart.integration.ts",
+    "test:db": "node --test apps/server/tests/database.integration.ts",
+    "dev:saved": "pnpm --filter @kinezi/web exec vite build --mode network-table && KINEZI_LOCAL_DB=1 KINEZI_SAVED_TRIAL=1 KINEZI_DEV_PORT=5192 node apps/server/src/dev.ts --local-table",
     "dev:table": "pnpm --filter @kinezi/web exec vite build --mode network-table && node apps/server/src/dev.ts --local-table"
   },
   "devDependencies": {

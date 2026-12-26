@@ -1,0 +1,19 @@
+import type { Seat } from "@kinezi/engine";
+export class Connections {
+  protected clients = new Map<string, Seat>();
+  protected controllers = new Map<Seat, string>();
+
+  connect(client: string, seat: Seat) {
+    this.clients.set(client, seat);
+    if (!this.controllers.has(seat)) this.controllers.set(seat, client);
+  }
+  disconnect(client: string) {
+    const seat = this.clients.get(client);
+    this.clients.delete(client);
+    if (seat !== undefined && this.controllers.get(seat) === client) this.controllers.delete(seat);
+  }
+  take(client: string) {
+    const seat = this.clients.get(client);
+    if (seat !== undefined) this.controllers.set(seat, client);
+  }
+}

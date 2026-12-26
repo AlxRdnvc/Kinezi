@@ -1,6 +1,6 @@
 # System design
 
-**2026-12-26 · Phase 3.** The engine, local game and single-table development server are implemented. Durable persistence and club identity are planned. Target one process, one database, one origin and one implementation of the rules.
+**2026-12-26 · Phase 4.** The engine, local UI and single-table server support in-memory and durable development games. Club identity is pending. Target one process, one database, one origin and one implementation of the rules.
 
 | Boundary | Responsibility |
 | --- | --- |
@@ -19,6 +19,14 @@ Create each module when it first has behavior. Use the same table component and 
 A single in-memory Table serializes mutations synchronously on the Node event loop. No operation yields between checking control, validating the envelope, applying the transition and recording the receipt. Check prior receipts by seat and action ID before version freshness. Validate the original fingerprint for retries. A new accepted move increments the version once. Connection changes and explicit takeover only update the per-seat controller map. Any controller may manually advance a completed deal. A lost connection leaves its seat reserved and never triggers a game action.
 
 Each connection gets a fresh strict projection. The client disables game submission while waiting, reconnects on transport failure and retries the same envelope after a missing acknowledgement. Only a state update changes the rendered game. Receipts, credentials and the sole match expire with the process. Adding asynchronous storage requires the explicit queue and transaction scheme below.
+
+### Saved trial and recovery
+
+`pnpm dev:saved` uses an isolated PostgreSQL schema on the private development socket. Drizzle applies checked-in SQL migrations. The server creates three fixture players and a single match, or restores the open match after a process restart. The stable actor is a player UUID. Only display names leave the server in a projected view. The browser retains the trial token in session storage and the database stores a digest. This does not implement club authentication.
+
+The socket queue orders connect, control, disconnect, sync and action handling. For a move, PostgreSQL locks the match row, checks the seated actor and snapshot, compares the action fingerprint against any receipt and checks version and deal. Both storage modes call the same transition function. One transaction updates the private snapshot and version, records the accepted action and writes any three result rows. Finishing checks the 27 result rows and closes the table. A retry reconstructs the receipt using the original accepted version. A failed transaction never publishes a view. The client reconnects on processing failure.
+
+The development repository uses row locks on the parent table for seat assignment, readiness and starting. Unique indexes protect seat occupancy and open matches even under competing requests. See [migration](../apps/server/drizzle/0000_club.sql) for implemented columns. Invitations and recovery fields are reserved for P4.2.
 
 ### Local table
 

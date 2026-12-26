@@ -1,6 +1,41 @@
 # KINEZI
 
-A private three-player card game for friends. **Phase 3 supports a private development match in three browser sessions on one computer.** Practice and Pass & play remain available. Accounts, durable matches and external access are future work.
+A private three-player card game for friends. **Phase 4 adds a PostgreSQL-backed trial on one computer.** Practice, Pass & play and the temporary three-tab trial remain available. Real club profiles and external access are future work.
+
+## Try a saved match
+
+With the prepared local database running, use `pnpm dev:saved` and open [the saved table](http://127.0.0.1:5192/) in three independently opened tabs. Join once per tab. Play a card and refresh the page. To rehearse a server interruption, stop the application with Ctrl+C in its terminal and run `pnpm dev:saved` again. Leave the tabs and database open. The server resumes the unfinished match. The clients reconnect and recover their seats, cards and scores. A finished match stays in the database. Restart after finishing to begin a fresh match.
+
+This loopback trial uses temporary identities in an isolated `trial` schema. Each tab holds a separate credential in session storage. Keep the original tabs open. Losing a credential can strand a seat until expiry, seven days from issuance. Development seats with expired credentials can be claimed again. Only use this on a trusted computer.
+
+### Local PostgreSQL on the prepared Intel Mac
+
+Use the project toolchain described below. The following commands run from the repository root. The project-local PostgreSQL 17.12 data directory is already initialized on the prepared Mac. On another Intel Mac, run this **once** in a fresh checkout.
+
+```sh
+npm install --prefix .tools/pg --ignore-scripts --no-audit --no-fund @embedded-postgres/darwin-x64@17.12.0-beta.19
+mkdir -p .tools/pg/run
+chmod 700 .tools/pg/run
+.tools/pg/node_modules/@embedded-postgres/darwin-x64/native/bin/initdb -U kinezi -D .tools/pg/data --auth-local=trust --auth-host=reject --encoding=UTF8 --locale=C
+```
+
+Start the database only if stopped. The private socket directory must remain accessible only to the current OS user. TCP is disabled. Leave this terminal open.
+
+```sh
+.tools/pg/node_modules/@embedded-postgres/darwin-x64/native/bin/postgres -D .tools/pg/data -h '' -k "$PWD/.tools/pg/run" -c log_statement=none -c log_min_error_statement=panic -c log_error_verbosity=terse
+```
+
+In a second terminal, run the checks or start the saved trial. The integration tests create and remove their own random schemas.
+
+```sh
+export PATH="$PWD/.tools/node/bin:$PWD/.tools/node_modules/.bin:$PATH"
+KINEZI_LOCAL_DB=1 pnpm db:migrate
+KINEZI_LOCAL_DB=1 pnpm test:db
+pnpm test:restart
+pnpm dev:saved
+```
+
+The restart test uses installed Chrome and port 5193. To stop the prepared database after stopping its clients, run `.tools/pg/node_modules/@embedded-postgres/darwin-x64/native/bin/pg_ctl -D .tools/pg/data stop -m fast`. Keep all runtime data under ignored `.tools/`. For a separate development database, the migration command accepts a PostgreSQL connection URL from `DATABASE_URL` with no query or fragment. Set only one database mode.
 
 ## Run the three-player trial
 
@@ -13,7 +48,7 @@ pnpm dev:table
 
 1. Open [the multiplayer table](http://127.0.0.1:5190/) in three fresh tabs or separate browser profiles on this computer. Enter the address separately in each tab. Choose **Join table** once per tab. The server assigns Cole, Nikola and Ana in that order. The fourth join is refused.
 2. Check that each tab shows a different hand. Start with the player holding 4♥. Refresh the same tab to check recovery. A duplicate tab sharing the session starts read-only and can request **Take control**.
-3. After everyone sees the score, one player chooses **Next deal**. Verify all three totals after nine deals. Stop the trial server with Ctrl+C and restart it for a fresh match. The command builds the client at startup.
+3. After everyone sees the score, one player chooses **Next deal**. Verify all three totals after nine deals. Stop the trial server with Ctrl+C and restart it for a fresh match. The command builds the client at startup. This port uses the temporary in-memory mode.
 
 The trial runs on loopback only. Anyone with local access can claim an unused seat. Keep the three tabs open. Losing a tab's session storage can strand its seat. Restarting the server clears sessions and the match. Use separate trusted browser sessions for the trial. Do not expose this server to a network.
 
@@ -109,4 +144,4 @@ For a short local trial run `pnpm sim --matches 1 --seed 12345`. The CLI reports
 - `packages/engine/src` contains the rules. `packages/engine/tests` contains the independent classification and move reference. `packages/engine/tools` contains the deterministic simulator. `tests/archive.test.ts` protects the read-only originals.
 - `packages/protocol` validates development messages. `apps/server/src/dev.ts` starts Fastify and Socket.IO. `apps/server/src/table.ts` owns the match. `apps/web/src/network` is the network client.
 - `apps/web/src/table` contains the shared table UI. `apps/web/src/local` holds the development controller. `apps/web/src/i18n/en.ts` holds English copy. `tests/e2e` exercises browser behavior.
-- `.env.example` lists future server settings only. Keep all real credentials outside Git.
+- `.env.example` lists server settings. Keep all real credentials outside Git.

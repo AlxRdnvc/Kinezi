@@ -1,0 +1,166 @@
+import { randomInt } from "node:crypto";
+import {
+  type Match,
+  type Seat,
+  SEATS,
+  restore,
+  serialize,
+  startMatch,
+  viewFor,
+} from "@kinezi/engine";
+import { type Ack, intent } from "@kinezi/protocol";
+import { transaction, type Database } from "./db.ts";
+import { secureDeal } from "./deal.ts";
+import { fingerprintOf, transition } from "./transition.ts";
+
+type Row = { id: string; version: number; status: string; snapshot: unknown };
+function decode(row: Row) {
+  const game = restore(JSON.stringify(row.snapshot));
+  if (
+    !game ||
+    row.status !==
+      (game.phase === "finished" || game.phase === "abandoned" ? game.phase : "playing")
+  )
+    throw Error("INVALID_SNAPSHOT");
+  return game;
+}
+
+export async function createTable(db: Database, host: string, request: string) {
+  return transaction(db, async (sql) => {
+    const [table] = await sql<
+      { id: string }[]
+    >`insert into game_tables(host,request_id) values(${host},${request})
+ on conflict(host,request_id) do update set host=excluded.host returning id`;
+    if (!table) throw Error("CREATE_FAILED");
+    await sql`insert into table_seats(table_id,seat,player_id) values(${table.id},0,${host}) on conflict do nothing`;
+    return table.id;
+  });
+}
+
+// Call after invitation authorization. Lock the same parent row as start.
+export async function reserveSeat(db: Database, table: string, player: string) {
+  return transaction(db, async (sql) => {
+    const [parent] = await sql`select status from game_tables where id=${table} for update`;
+    const seats = await sql<
+      { seat: Seat; player_id: string }[]
+    >`select seat,player_id from table_seats where table_id=${table}`;
+    const existing = seats.find((s) => s.player_id === player);
+    if (existing) return existing.seat;
+    if (parent?.status !== "waiting") throw Error("FROZEN");
+    const seat = SEATS.find((i) => !seats.some((s) => s.seat === i));
+    if (seat === undefined) throw Error("FULL");
+    await sql`insert into table_seats(table_id,seat,player_id) values(${table},${seat},${player})`;
+    await sql`update game_tables set revision=revision+1 where id=${table}`;
+    return seat;
+  });
+}
+export async function ready(db: Database, table: string, player: string, value: boolean) {
+  await transaction(db, async (sql) => {
+    const [parent] = await sql`select status from game_tables where id=${table} for update`;
+    if (parent?.status !== "waiting") throw Error("FROZEN");
+    const changed =
+      await sql`update table_seats set ready=${value} where table_id=${table} and player_id=${player} and ready<>${value}`;
+    if (changed.count) await sql`update game_tables set revision=revision+1 where id=${table}`;
+  });
+}
+export async function start(db: Database, table: string, host: string, request: string) {
+  return transaction(db, async (sql) => {
+    const [parent] =
+      await sql`select status from game_tables where id=${table} and host=${host} for update`;
+    if (!parent) throw Error("FORBIDDEN");
+    const [prior] = await sql<
+      { id: string }[]
+    >`select id from matches where table_id=${table} and request_id=${request}`;
+    if (prior) return prior.id;
+    if (parent.status !== "waiting") throw Error("FROZEN");
+    const seats = await sql<
+      { player_id: string }[]
+    >`select player_id from table_seats where table_id=${table} and ready order by seat`;
+    const [a, b, c] = seats;
+    if (!a || !b || !c) throw Error("NOT_READY");
+    const game = startMatch(
+      [a.player_id, b.player_id, c.player_id],
+      randomInt(3) as Seat,
+      secureDeal(),
+    );
+    const [match] = await sql<
+      { id: string }[]
+    >`insert into matches(table_id,request_id,snapshot) values(${table},${request},${serialize(game)}::text::jsonb) returning id`;
+    if (!match) throw Error("START_FAILED");
+    await sql`update game_tables set status='playing', revision=revision+1 where id=${table}`;
+    return match.id;
+  });
+}
+
+export async function resume(db: Database, table: string, player: string) {
+  const [row] = await db<
+    Row[]
+  >`select m.id,m.version,m.status,m.snapshot from matches m join table_seats s on s.table_id=m.table_id where m.table_id=${table} and s.player_id=${player} order by m.created_at desc limit 1`;
+  if (!row) return null;
+  const game = decode(row);
+  const view = viewFor(game, player);
+  if (!view) return null;
+  const names = await db<
+    { id: string; name: string }[]
+  >`select id,name from players where id in ${db([...game.players])}`;
+  view.players = game.players.map((id) => names.find((p) => p.id === id)?.name ?? "");
+  return { tableId: table, matchId: row.id, version: row.version, view };
+}
+
+function failure(error: Extract<Ack, { ok: false }>["error"]): Ack {
+  return { ok: false, error };
+}
+function receipt(matchId: string, actionId: string, acceptedVersion: number): Ack {
+  return { ok: true, data: { matchId, actionId, acceptedVersion } };
+}
+
+// The caller binds player to the controlling session. Publish only after this promise resolves.
+export async function commitMove(db: Database, player: string, input: unknown): Promise<Ack> {
+  const parsed = intent.safeParse(input);
+  if (!parsed.success) return failure("INVALID");
+  const move = parsed.data;
+  const { matchId, actionId, tableId } = move;
+  return transaction(db, async (sql) => {
+    const [row] = await sql<
+      (Row & { seat: Seat })[]
+    >`select m.id,m.status,m.snapshot,m.version,s.seat from matches m join table_seats s on s.table_id=m.table_id
+ where m.id=${matchId} and m.table_id=${tableId} and s.player_id=${player} for update of m`;
+    if (!row) return failure("FORBIDDEN");
+    const game = decode(row);
+    if (game.players[row.seat] !== player) return failure("FORBIDDEN");
+    const fingerprint = fingerprintOf(move);
+    const [prior] = await sql<
+      { actor: string; fingerprint: string; version: number }[]
+    >`select actor,fingerprint,version from match_actions where match_id=${matchId} and action_id=${actionId}`;
+    if (prior)
+      return prior.actor === player && prior.fingerprint === fingerprint
+        ? receipt(matchId, actionId, prior.version)
+        : failure("ACTION_ID_CONFLICT");
+    if (row.version !== move.expectedVersion || game.deal !== move.dealId) return failure("STALE");
+    const next: Match | null = transition(game, row.seat, move);
+    if (!next) return failure("ILLEGAL");
+    const version = row.version + 1;
+    const done = next.phase === "finished";
+    await sql`update matches set version=${version},snapshot=${serialize(next)}::text::jsonb,status=${done ? "finished" : "playing"},closed_at=case when ${done} then now() end where id=${matchId}`;
+    await sql`insert into match_actions(match_id,action_id,actor,version,deal,fingerprint) values(${matchId},${actionId},${player},${version},${game.deal},${fingerprint})`;
+    if (next.scores.length > game.scores.length) {
+      const score = next.scores.at(-1);
+      if (!score) throw Error("MISSING_SCORE");
+      const rows = SEATS.map((seat) => ({
+        match_id: matchId,
+        seat,
+        player_id: game.players[seat],
+        points: score.points[seat],
+        deal: game.deal,
+      }));
+      await sql`insert into deal_results ${sql(rows)}`;
+    }
+    if (done) {
+      const [count] =
+        await sql`select count(*)::int as n from deal_results where match_id=${matchId}`;
+      if (count?.n !== 27) throw Error("INCOMPLETE_MATCH");
+      await sql`update game_tables set status='closed',revision=revision+1 where id=${tableId}`;
+    }
+    return receipt(matchId, actionId, version);
+  });
+}

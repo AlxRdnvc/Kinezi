@@ -1,8 +1,8 @@
 # KINEZI development plan
 
-**2026-12-26 · Phase 3 in progress · 18 of 40 tasks completed.** Awaiting the owner trial. Phase 0 CI passed on `298d486`. Phase 1 and Phase 2 are verified locally. No known blocker to local play.
+**2026-12-26 · Phase 4 in progress · 20 of 40 tasks completed.** The engine, local game and in-memory multiplayer are on origin/main at `5325b39`. The owner requested continued development. Phase 4 storage changes are local.
 
-**P3.4** — The automated three-client match passed. Regression checks passed. Run the [owner trial](README.md) before Phase 4. Server tests passed for versioning, authority, receipts and offline seats. Q3 on abandonment remains open before Phase 4.
+**Next task P4.2** — Add invitation redemption, real profiles, secure sessions and rotating recovery. The human trial in P3.4 is still outstanding. Q3 remains open before implementing abandonment in P4.3.
 
 The shortest route to three people playing is through a verified engine, one reusable table and a restricted development server. Prove the network game in Phase 3. Introduce durable storage and real identity before any external trial. Keep voice and PWA work independent from basic play.
 
@@ -84,13 +84,25 @@ The local test server uses port 5191. Three isolated browser contexts play singl
 
 **Owner trial pending.** Use [the three-player instructions](README.md) on one computer. Review the manual transition and hand arrangement during a real game. The loopback trial has fixed names and one in-memory match. Loss of the tab session or server restart requires a new trial. No public access, cross-device recovery or real phone testing in this phase.
 
-## Phase 4 · Private club and durable recovery · PLANNED
+## Phase 4 · Private club and durable recovery · IN PROGRESS
 
-- [ ] P4.1 Add local PostgreSQL, Drizzle migrations, environment validation and constraints. Verify migration from empty storage and concurrent seat/start protection.
+- [x] P4.1 Add local PostgreSQL, Drizzle migrations, environment validation and constraints. Verify migration from empty storage and concurrent seat/start protection.
 - [ ] P4.2 Implement revocable invitations, unique profiles, secure cookies and one-use rotating recovery. Test replay, expiry, origin, authorization, rate limits and device recovery.
 - [ ] P4.3 Deliver lobby, online friends, table creation, links, readiness, resumption and agreed abandonment policy. Verify access isolation and frozen seats.
-- [ ] P4.4 Commit snapshots, receipts and scores transactionally. Inject failed writes and crashes before and after commit. Verify exactly one outcome after retry and restart.
+- [x] P4.4 Commit snapshots, receipts and scores transactionally. Inject failed writes and crashes before and after commit. Verify exactly one outcome after retry and restart.
 - [ ] P4.5 Rehearse refresh, tab closure, network switching and competing devices with persistent identity. Resume the correct hand and version without revealing private order or applying a move twice.
+
+### Phase 4 storage checkpoint on 2026-12-26
+
+P4.4 followed P4.1 to verify the database using the working three-client table. The [saved trial](README.md) is isolated from future club identities. No user trial was inferred from authorization to continue.
+
+| Check | Local evidence |
+| --- | --- |
+| `pnpm install --offline --frozen-lockfile` and `pnpm check` | Installation succeeded. Lint, format, four TypeScript checks and 45 tests passed in 10.80 s. |
+| `pnpm test:e2e` | 15 passed in 1.4 min, including the temporary multiplayer table in 24.9 s and shared-device match in 23.8 s. |
+| `KINEZI_LOCAL_DB=1 pnpm db:migrate` and `KINEZI_LOCAL_DB=1 pnpm test:db` | PostgreSQL 17.12 on a private socket. Fresh and repeated migrations, competing joins and starts, failed receipt and score writes, duplicate retries, client pool reopen and nine deals passed. Exactly 422 accepted versions and 27 result rows. Test command took 4.14 s. |
+| `pnpm test:restart` | Three isolated Chrome contexts and two forced application process stops on port 5193. Suppressed the first receipt after commit, then stopped the server during a blocked insert before commit. Clients recovered the same hands and seats. Two actions produced two rows after retries. Node test runner took 14.51 s excluding client build. |
+| Trial availability | Saved table on loopback port 5192 responded HTTP 200. No physical phone, external server, database crash, backup restoration or permanent identity tested. |
 
 ## Phase 5 · Mobile experience and PWA · PLANNED
 

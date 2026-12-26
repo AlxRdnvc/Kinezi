@@ -120,7 +120,7 @@ export function Card({ id }: { id: number }) {
 }
 
 export function Backs({ count }: { count: number }) {
-  const n = Math.min(count, 7);
+  const n = count;
   return (
     <div aria-hidden="true" className="backs">
       {Array.from({ length: n }, (_, i) => {
@@ -129,7 +129,7 @@ export function Backs({ count }: { count: number }) {
           <span
             key={offset}
             style={{
-              transform: `translateX(${offset * 33}%) translateY(${offset * offset * 1.7}%) rotate(${offset * 5}deg)`,
+              transform: `translateX(${offset * 54}%) translateY(${offset * offset * 0.23}%) rotate(${offset * 1.5}deg)`,
             }}
           >
             <Suit index={3} />

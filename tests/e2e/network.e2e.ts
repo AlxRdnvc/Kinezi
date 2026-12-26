@@ -98,6 +98,13 @@ test("three private clients survive takeover, a lost receipt and reconnect throu
       if (!current || current.version !== version) throw Error("Missing update");
       const { turn, deal, phase } = current.view;
       if (current.view.mustInclude4H) throw Error("Opening repeated");
+      if (turn === null && (deal === 1 || phase === "finished")) {
+        for (const tab of pages) {
+          await expect(tab.locator(".center-play h1")).toContainText("finished!");
+          await expect(tab.locator(".pile > div")).toHaveCount(1);
+          await expect(tab.locator("dialog")).toHaveCount(0);
+        }
+      }
       if (phase === "finished") break;
       const actor = pages[turn ?? starter] as Page;
       const selector = turn === null ? "dialog .primary" : turn === starter ? ".play" : ".pass";
@@ -138,6 +145,7 @@ test("three private clients survive takeover, a lost receipt and reconnect throu
     expect(invalid).toBe(false);
     expect(version).toBe(422);
     for (const page of pages) {
+      await expect(page.locator("dialog")).toBeVisible({ timeout: 8500 });
       await expect(page.locator("dialog tfoot td")).toHaveText(
         [0, 1, 2].map((s) => (s === starter ? "0" : "144")),
       );
@@ -146,4 +154,60 @@ test("three private clients survive takeover, a lost receipt and reconnect throu
   } finally {
     await Promise.all(pages.map((p) => p.close()));
   }
+});
+
+test("both opponents see the full house before scoring", async ({ browser }) => {
+  const tableId = crypto.randomUUID(),
+    matchId = crypto.randomUUID();
+  await Promise.all(
+    ([1, 2] as const).map(async (self) => {
+      const page = await browser.newPage({
+        viewport: self === 1 ? { width: 375, height: 667 } : { width: 1366, height: 768 },
+      });
+      try {
+        const finish = state.parse({
+          tableId,
+          matchId,
+          version: 42,
+          control: true,
+          online: [true, true, true],
+          view: {
+            players: ["Ana", "Cole", "Petar"],
+            self,
+            hand: self === 1 ? [10, 11] : [12],
+            counts: [0, 2, 1],
+            deal: 1,
+            dealer: 1,
+            phase: "betweenDeals",
+            turn: null,
+            passed: null,
+            mustInclude4H: false,
+            top: { seat: 0, kind: "full", cardIds: [0, 1, 2, 4, 5] },
+            scores: [{ deal: 1, points: [0, 2, 1] }],
+            totals: [0, 2, 1],
+            lowest: null,
+          },
+        });
+        await page.addInitScript(() => sessionStorage.setItem("kinezi:trial", crypto.randomUUID()));
+        await page.routeWebSocket(/socket.io/, (socket) => {
+          socket.onMessage((frame) => {
+            if (typeof frame === "string" && frame.startsWith("40")) {
+              socket.send('40{"sid":"fixture"}');
+              socket.send(`42${JSON.stringify(["table:state", finish])}`);
+            }
+          });
+          socket.send('0{"sid":"fixture","upgrades":[],"pingInterval":25000,"pingTimeout":20000}');
+        });
+        await page.goto(url);
+        await expect(page.locator(".center-play h1")).toHaveText("Ana finished!");
+        await expect(page.locator(".played")).toContainText("Full house");
+        await expect(page.locator(".pile > div")).toHaveCount(5);
+        await expect(page.locator(".backs span")).toHaveCount(self === 1 ? 1 : 2);
+        await expect(page.locator("dialog")).toHaveCount(0);
+        await expect(page.locator("dialog")).toBeVisible({ timeout: 8500 });
+      } finally {
+        await page.close();
+      }
+    }),
+  );
 });

@@ -32,12 +32,18 @@ for (const [width, height, rows] of [
   test(`all controls and cards fit at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await openShared(page);
+    await expect(page.locator(".backs span")).toHaveCount(32);
+    await expect(page.locator(".player.active")).toHaveCount(1);
     const geometry = await page.evaluate(() => {
+      const backs = [...document.querySelectorAll(".backs")].map((row) =>
+        [...row.children].map((card) => card.getBoundingClientRect().left),
+      );
       const slots = [...document.querySelectorAll<HTMLElement>(".slot")];
       const buttons = [...document.querySelectorAll("button")].map((el) =>
         el.getBoundingClientRect(),
       );
       return {
+        separated: backs.every((row) => row.every((x, i) => i === 0 || x - (row[i - 1] ?? x) > 4)),
         width: document.documentElement.scrollWidth,
         height: Math.max(...buttons.map((b) => b.bottom)),
         rows: [...new Set(slots.map((el) => el.offsetTop))].map(
@@ -49,6 +55,7 @@ for (const [width, height, rows] of [
         }),
       };
     });
+    expect(geometry.separated).toBe(true);
     expect(geometry.width).toBeLessThanOrEqual(width);
     expect(geometry.height).toBeLessThanOrEqual(height + 1);
     expect(geometry.rows).toEqual(rows === 1 ? [16] : [8, 8]);
@@ -299,7 +306,12 @@ test("a full shared match hides hands on every transition, scores nine deals and
       }
     }, deal);
     const scores = page.getByRole("dialog");
-    await expect(scores).toBeVisible();
+    const ended = Date.now();
+    await expect(page.locator(".center-play h1")).toContainText("finished!");
+    await expect(page.locator(".pile > div")).toHaveCount(1);
+    await expect(scores).toBeHidden();
+    await expect(scores).toBeVisible({ timeout: 8500 });
+    expect(Date.now() - ended).toBeGreaterThanOrEqual(5000);
     const totals = [0, 1, 2].map((i) => String(i === starter ? 0 : 16 * deal));
     await expect(scores.locator("tfoot td")).toHaveText(totals);
     if (deal < 9) await scores.getByRole("button", { name: "Next deal" }).click();

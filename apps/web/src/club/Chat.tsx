@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useLayoutEffect, useEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { Socket } from "socket.io-client";
 import { MessageCircle, Send, X } from "lucide-react";
@@ -22,6 +22,7 @@ export function Chat({
   const log = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [preview, setPreview] = useState<ChatMessage | null>(null);
   const [unread, setUnread] = useState(0);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
@@ -36,7 +37,10 @@ export function Chat({
       const result = chatMessage.safeParse(raw);
       if (!result.success) return;
       setMessages((old) => [...old, result.data].slice(-50));
-      if (!dialog.current?.open) setUnread((n) => Math.min(n + 1, 50));
+      if (!dialog.current?.open) {
+        setPreview(result.data);
+        setUnread((n) => Math.min(n + 1, 50));
+      }
     };
     client.on("chat:message", receive);
     client.timeout(5000).emit("chat:sync", (error: unknown, raw: unknown) => {
@@ -50,21 +54,29 @@ export function Chat({
     };
   }, [socket, connected]);
   useEffect(() => {
+    if (!preview) return;
+    const timer = window.setTimeout(() => setPreview(null), 3500);
+    return () => window.clearTimeout(timer);
+  }, [preview]);
+  useLayoutEffect(() => {
     if (!open) return;
     dialog.current?.showModal();
+    setPreview(null);
     setUnread(0);
     bottom.current = true;
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [open]);
   const last = messages.at(-1)?.id;
-  useEffect(() => {
-    if (last && bottom.current && log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [last]);
+  useLayoutEffect(() => {
+    if ((last || pending) && bottom.current && log.current)
+      log.current.scrollTop = log.current.scrollHeight;
+  }, [last, pending]);
   async function submit() {
     const client = socket.current;
     const text = draft.trim();
     if (!client?.connected || pending || !text) return;
     if (retry.current?.text !== text) retry.current = { clientId: crypto.randomUUID(), text };
+    bottom.current = true;
     setPending(true);
     setFailed(false);
     try {
@@ -82,6 +94,14 @@ export function Chat({
   }
   return (
     <>
+      {preview &&
+        !open &&
+        createPortal(
+          <div className="chat-preview" role="status">
+            <strong>{preview.author.name}</strong> {preview.text}
+          </div>,
+          document.body,
+        )}
       <button
         className="chat-toggle"
         type="button"
@@ -117,7 +137,7 @@ export function Chat({
                 bottom.current = el.scrollHeight - el.clientHeight - el.scrollTop < 36;
               }}
             >
-              {!messages.length && <p>{t.empty}</p>}
+              {!pending && !messages.length && <p>{t.empty}</p>}
               {messages.map((m) => (
                 <div key={m.id}>
                   <strong>{m.author.name}</strong>{" "}
@@ -125,6 +145,12 @@ export function Chat({
                   <p dir="auto">{m.text}</p>
                 </div>
               ))}
+              {pending && (
+                <div aria-busy="true">
+                  <strong>{en.pending}</strong>
+                  <p dir="auto">{draft.trim()}</p>
+                </div>
+              )}
             </div>
             <form
               onSubmit={(event) => {

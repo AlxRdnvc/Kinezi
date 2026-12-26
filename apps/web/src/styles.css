@@ -602,3 +602,51 @@
     border-radius: 8px;
   }
 }
+
+.game .opponent .backs {
+  height: clamp(17px, min(4.3vw, 5dvh), 38px);
+}
+.game .opponent .backs span {
+  border: 1px solid #ffe8b7;
+  border-radius: 3px;
+  box-shadow:
+    -1px 1px 2px #001711aa,
+    inset 0 0 0 1px #102d3c;
+}
+.game .player.active {
+  background: #ffe39521;
+  border-radius: 32px 10px 10px 32px;
+  box-shadow:
+    0 0 0 5px #ffd67825,
+    0 0 24px #ffbc3545;
+}
+.game .player.active .portrait {
+  transform: scale(1.25);
+  box-shadow:
+    0 0 0 2px #15362b,
+    0 0 0 5px #ffdc78,
+    0 0 20px #ffce57aa;
+}
+.game .active .avatar::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(-12% - 14px);
+  border: 9px solid transparent;
+  border-top: 11px solid #ffdc78;
+  border-bottom: 0;
+}
+.game .player.active .player-info {
+  padding-left: 5px;
+}
+@media (max-width: 700px), (max-height: 500px) {
+  .game .player.active .portrait {
+    transform: scale(1.12);
+  }
+  .game .active .avatar::before {
+    top: -12px;
+    border-width: 7px 7px 0;
+  }
+}

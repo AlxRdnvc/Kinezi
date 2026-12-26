@@ -1,5 +1,6 @@
+import { useFinish } from "../table/useFinish.ts";
 import { type Action, type Players, SEATS } from "@kinezi/engine";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ChartNoAxesColumn, ChevronDown, BookOpen, Users, Eye, ArrowRight } from "lucide-react";
 import { en, localText } from "../i18n/en.ts";
 import { Suit } from "../table/Card.tsx";
@@ -21,6 +22,8 @@ export function LocalTable() {
   const { match, mode, covered } = game;
   const view = project(game);
   const done = match.turn === null;
+  const showScores = useCallback(() => setPanel("scores"), []);
+  const held = useFinish(view, done, showScores);
   const key = `kinezi:order:${game.id}:${match.deal}:`;
   function restart(nextMode: Mode, names: Players) {
     clearOrders(key);
@@ -51,7 +54,7 @@ export function LocalTable() {
   useEffect(() => {
     if (!done) return;
     clearOrders(key);
-    setPanel("scores");
+    setPanel(null);
   }, [done, key]);
 
   useEffect(() => {
@@ -103,11 +106,21 @@ export function LocalTable() {
           </div>
         </div>
         <div className="nav-buttons flex items-center">
-          <button type="button" aria-label={en.scores} onClick={() => setPanel("scores")}>
+          <button
+            type="button"
+            disabled={!!held}
+            aria-label={en.scores}
+            onClick={() => setPanel("scores")}
+          >
             <ChartNoAxesColumn />
             <span>{en.scores}</span>
           </button>
-          <button type="button" aria-label={en.rules} onClick={() => setPanel("rules")}>
+          <button
+            type="button"
+            disabled={!!held}
+            aria-label={en.rules}
+            onClick={() => setPanel("rules")}
+          >
             <BookOpen />
             <span>{en.rules}</span>
           </button>
@@ -115,7 +128,11 @@ export function LocalTable() {
       </header>
       <Felt view={view} covered={covered} />
       {done ? (
-        <section className="handoff">
+        <section
+          className="handoff"
+          inert={!!held}
+          style={held ? { visibility: "hidden" } : undefined}
+        >
           <button type="button" onClick={() => setPanel("scores")}>
             {en.scoreboard}
           </button>
@@ -146,7 +163,7 @@ export function LocalTable() {
           hide={mode === "shared" ? () => setGame({ ...game, covered: true }) : undefined}
         />
       )}
-      {panel && (
+      {panel && !held && (
         <Dialog
           close={() => setPanel(null)}
           title={

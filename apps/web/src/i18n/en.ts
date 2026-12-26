@@ -39,7 +39,7 @@ export const en = {
     deaf: "Speakers off",
     speaking: "Speaking",
     notice:
-      "Direct audio with players at this table. They may see your network address. Your microphone stays on in the lobby until you leave the call, open your profile or switch tables.",
+      "Direct audio with players at this table. Cloudflare STUN sees your public IP to help connect you. They may see your network address. Your microphone stays on in the lobby until you leave the call, open your profile or switch tables.",
     error: "Call unavailable. Check microphone access and your connection, then try again.",
     wait: "Waiting for microphone access…",
   },
@@ -191,6 +191,7 @@ export const en = {
   and: " & ",
   next: "Next deal",
   rematch: "Play again",
+  finished: (name: string) => `${name} finished!`,
   yourTurn: "Your turn",
   yourLead: "Your lead",
   lead: "New trick",

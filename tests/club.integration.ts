@@ -290,6 +290,10 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await context.grantPermissions(["microphone"], { origin });
     await context.addInitScript(`window.testTracks=[];
       window.testPeers=[];
+      window.speakers=[];
+      window.Audio=class extends Audio {
+        constructor(){super();window.speakers.push(this);}
+      };
       window.RTCPeerConnection=class extends RTCPeerConnection {
         constructor(...args){super(...args);window.testPeers.push(this);}
       };
@@ -538,6 +542,14 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
         { timeout: 10000 },
       );
     }
+    for (const tab of [owner, b, c]) {
+      await tab.waitForFunction(
+        `()=>speakers.length===2 && speakers.every(a=>!a.paused && !a.muted && a.currentTime>0) &&
+        testPeers.every(pc=>pc.getConfiguration().iceServers[0].urls.includes("stun:stun.cloudflare.com:3478"))`,
+        undefined,
+        { timeout: 10000 },
+      );
+    }
     // Trigger the offerer's failure handler and require a new ICE generation.
     let restarted = false;
     for (const tab of [owner, b, c]) {
@@ -568,6 +580,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await expect(b.locator(".voice-person").filter({ hasText: "Cole" })).toContainText("Muted");
     assert(await owner.evaluate<boolean>("!testTracks[0].enabled"));
     await b.getByText("Silence speakers").click();
+    assert(await b.evaluate<boolean>("speakers.every(a=>a.muted)"));
     await expect(c.locator(".voice-person").filter({ hasText: "Nikola" })).toContainText(
       "Speakers off",
     );
@@ -601,6 +614,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await first.mouse.move(target.x + 9, target.y + 12, { steps: 12 });
     const sample = "<img src=x onerror=alert(1)> 🎴";
     await write(sender, sample);
+    await expect(first.locator(".chat-preview")).toContainText(sample);
     await expect(first.locator(".chat-toggle b")).toHaveText("1");
     await first.mouse.up();
     await expect(cards.nth(12)).toHaveAttribute("aria-label", String(moved));

@@ -94,9 +94,11 @@ export function Felt({
   const self = turn === view.self;
   const end = turn === null;
   const status = end
-    ? view.phase === "finished"
-      ? en.errors.MATCH_FINISHED
-      : en.errors.DEAL_NOT_ACTIVE
+    ? top
+      ? en.finished(view.players[top.seat] as string)
+      : view.phase === "finished"
+        ? en.errors.MATCH_FINISHED
+        : en.errors.DEAL_NOT_ACTIVE
     : self && !covered
       ? top
         ? en.yourTurn

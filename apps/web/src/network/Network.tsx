@@ -1,5 +1,6 @@
+import { useFinish } from "../table/useFinish.ts";
 import { Chat } from "../club/Chat.tsx";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import { io, type Socket } from "socket.io-client";
 import { ack, state, type State, type Intent } from "@kinezi/protocol";
@@ -26,10 +27,13 @@ export function Network({
   back?: () => void;
 }) {
   const [message, setMessage] = useState("");
-  const [snapshot, setSnapshot] = useState<State>();
+  const [latest, setSnapshot] = useState<State>();
   const [connected, setConnected] = useState(false);
   const [pending, setPending] = useState<Intent | null>(null);
   const [panel, setPanel] = useState<"rules" | "scores" | null>(null);
+  const showScores = useCallback(() => setPanel("scores"), []);
+  const held = useFinish(latest, latest?.view.turn === null, showScores);
+  const snapshot = held?.value ?? latest;
   const client = useRef<Socket | null>(null);
   const last = useRef<State | undefined>(undefined);
   const busy = useRef(false);
@@ -68,7 +72,7 @@ export function Network({
       last.current = next;
       setSnapshot(next);
       setConnected(true);
-      if (next.view.turn === null && prev?.view.turn !== null) setPanel("scores");
+      if (next.view.turn === null && prev?.view.turn !== null) setPanel(null);
       if (prev && prev.view.deal !== next.view.deal) setPanel(null);
       if (prev && (prev.view.deal !== next.view.deal || next.view.turn === null))
         saveOrder(orderKey(prev), null);
@@ -127,7 +131,7 @@ export function Network({
       </main>
     );
   const { view, control, online, matchId, tableId: activeId, version } = snapshot;
-  const locked = !connected || !control || !!pending;
+  const locked = !!held || !connected || !control || !!pending;
   function submit(move: Action | { type: "next" }) {
     if (locked || busy.current || !client.current?.connected || snapshot !== last.current) return;
     busy.current = true;
@@ -189,11 +193,21 @@ export function Network({
           )}
           {voice}
           {tableId && <Chat socket={client} connected={connected} table />}
-          <button type="button" aria-label={en.scores} onClick={() => setPanel("scores")}>
+          <button
+            type="button"
+            disabled={!!held}
+            aria-label={en.scores}
+            onClick={() => setPanel("scores")}
+          >
             <ChartNoAxesColumn />
             <span>{en.scores}</span>
           </button>
-          <button type="button" aria-label={en.rules} onClick={() => setPanel("rules")}>
+          <button
+            type="button"
+            disabled={!!held}
+            aria-label={en.rules}
+            onClick={() => setPanel("rules")}
+          >
             <BookOpen />
             <span>{en.rules}</span>
           </button>
@@ -201,7 +215,11 @@ export function Network({
       </header>
       <Felt view={view} covered={false} online={online} />
       {view.turn === null ? (
-        <section className="handoff">
+        <section
+          className="handoff"
+          inert={!!held}
+          style={held ? { visibility: "hidden" } : undefined}
+        >
           <button type="button" onClick={() => setPanel("scores")}>
             {en.scoreboard}
           </button>
@@ -220,7 +238,7 @@ export function Network({
           locked={locked}
         />
       )}
-      {panel && (
+      {panel && !held && (
         <Dialog
           title={panel === "scores" ? en.scoreboard : en.ruleTitle}
           close={() => setPanel(null)}

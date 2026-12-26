@@ -327,13 +327,13 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
     socket.on("chat:send", (input: unknown, reply: unknown) => {
       if (typeof reply !== "function" || !socket.connected) return;
       const result = chat.send(channel, { id: player, name: c.name }, input);
+      reply(result.ok);
       if (result.ok && !result.duplicate) {
         for (const recipient of clients.values()) {
           if (recipient.table === table && recipient.socket.connected)
             recipient.socket.emit("chat:message", result.message);
         }
       }
-      reply(result.ok);
     });
     if (!table) {
       calls.attach(socket, player, c.name, async (id) => {

@@ -81,3 +81,9 @@ None of these changes classification, turn rules or scoring. In the engine, keep
 - [Node 24 build targets](https://github.com/nodejs/node/blob/v24.x/BUILDING.md), [pnpm compatibility](https://pnpm.io/installation), [Vitest prerequisites](https://vitest.dev/guide/) and [Playwright system requirements](https://playwright.dev/docs/intro#system-requirements).
 - [OWASP session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [WebSocket security](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html) inform the planned identity and origin controls.
 - [Node randomInt](https://nodejs.org/docs/latest-v24.x/api/crypto.html#cryptorandomintmin-max-callback) and [Cloudflare short-lived TURN credentials](https://developers.cloudflare.com/realtime/turn/generate-credentials/) inform the server adapters.
+
+### Hosted trial feedback
+
+The owner approved [Cloudflare public STUN](https://developers.cloudflare.com/realtime/turn/faq/) for direct voice connections. Cloudflare describes STUN as free and unlimited. The endpoint can see public network addresses. TURN is outside this approval. Restrictive NAT or firewall rules can still block calls.
+
+After scoring, each client displays the last public combination and finisher for 5.2 seconds before opening scores. The delay is local and leaves server commits unchanged. Show one card back per remaining opponent card from public counts. Keep the active seat visible using a larger portrait, a gold pointer and a highlighted name area sized for the viewport.

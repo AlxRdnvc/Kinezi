@@ -1,8 +1,8 @@
 # KINEZI development plan
 
-**2026-12-26 · Phase 8 local validation · 32 of 40 tasks completed.** PWA, mobile and saved scores pushed to origin/main at `bbd60fe`. Club statistics, rematches, chat, direct voice calls, release and recovery work are local.
+**2026-12-26 · Phase 8 hosted trial · 32 of 40 tasks completed.** Render Free is serving main at `f9492ad` with Neon Free in Frankfurt.
 
-**Next action** — Extend P8.3 to sustained load and network loss trials. P7.4 needs three people on physical devices and separate networks. The current loopback build cannot serve remote devices. The owner requested continued development. P3.4 still needs a human trial and physical phone checks remain open.
+**Next action** — Verify a cold wake and invite two players for a private trial. Continue sustained load, network loss, physical device and three-player trials.
 
 The shortest route to three people playing is through a verified engine, one reusable table and a restricted development server. Prove the network game in Phase 3. Introduce durable storage and real identity before any external trial. Keep voice and PWA work independent from basic play.
 
@@ -188,7 +188,7 @@ Club lobby and table chat use separate authenticated sockets. Messages are plain
 
 ### P7.2 and P7.3 checkpoint on 2026-12-26
 
-The authenticated lobby connection carries table-scoped signaling across rematches. Direct audio is optional. Each browser has two peer connections in a full call. The caller can mute capture, silence incoming audio or leave. Speech indication uses local audio analysis. No external ICE service or relay credentials are configured. Relay support remains conditional on cost verification and authorization.
+The authenticated lobby connection carries table-scoped signaling across rematches. Direct audio is optional. Each browser has two peer connections in a full call. The caller can mute capture, silence incoming audio or leave. Speech indication uses local audio analysis. The hosted trial now uses owner-approved Cloudflare STUN. No relay credentials are configured. Relay support remains conditional on cost verification and authorization.
 
 - `pnpm check` passed all 48 tests and type checks. `pnpm test:club` passed both integration tests in 28.82 s. Chrome used simulated audio devices. Verified six inbound audio streams via WebRTC packet counters across three profiles, outsider denial, simulated permission denial and retry, two participants retaining their calls across a rematch, mute, deafen, closed peer connections and stopped tracks. Card play and recovery continued after leaving voice.
 - Injecting a failed connection event caused the offerer to negotiate a new ICE generation and return to connected state. This is a browser test on one machine. It does not establish cross-network reliability, real speech quality, mobile background behavior or relay operation.
@@ -206,7 +206,14 @@ Temporary HTTPS trial verified in desktop Chrome at 375 and 1366 px with active 
 
 ### P8.4 public trial on 2026-12-26
 
-- Private GitHub CI passed on 9c61395. The owner approved Render Free and Neon Free. Provider account connections remain pending.
+- Hosted feedback update: direct STUN and per-peer playback, pending chat and live previews, 5.2-second final play, active player pointer and exact card backs. `pnpm check` passed 50 tests in 19.59 s. `pnpm test:club` passed two cases in 52.28 s including simulated inbound playback, speaker mute and chat during drag. `pnpm test:e2e` passed 18 cases in 3 min 33 s. After correcting card spacing, `pnpm test:e2e --grep 'full house|all controls'` passed 13 cases in 50.92 s including two simulated opponent views of a final full house. Verify audible speech and chat latency across real networks next.
+
+- Deployed f9492ad to clarify club enrollment from private table links. After starting local PostgreSQL, `pnpm test:club` passed both cases in 33.66 s including wrong-link feedback and joining readiness after signup. `pnpm check` passed 50 tests in 15.74 s. Hosted Chrome verified the new guest message at 375 px with a dummy fragment and `pnpm test:host` passed in 5.86 s. Next verify real friend onboarding on phones.
+
+- Private GitHub CI passed on 9c61395. Local main and origin/main point to 1e4c5e2. `pnpm build` passed in 7.09 s and `pnpm check` passed 50 tests in 12.87 s with Node 24.24.0 and pnpm 11.29.1.
+- Both accounts connected. The existing Neon Free Kinezi project in Frankfurt had zero user tables before deployment. The owner selected My Workspace for Render Free. No services or Blueprints were listed. Payment method status is unavailable through the connector.
+- Manual deploy to https://kinezi-club.onrender.com is live with automatic deploys disabled. Neon reported eight public tables and one migration table. After sandboxed Chrome failed to launch, `APP_ORIGIN=https://kinezi-club.onrender.com pnpm test:host` passed outside the sandbox in 7.37 s (4.73 s test). Provider sleep, account usage, latest remote CI and physical play remain unverified.
+- Neon confirmed one owner before and after redeployment with no active games at rollout. Render reported live without KINEZI_OWNER_TOKEN. The same hosted Chrome check passed again in 6.73 s (4.10 s test). Authenticated device continuity remains untested.
 - Both club integration cases passed in 25.89 s with simulated native sharing of invitation and table links. Physical share sheets remain unverified. Recovery codes retain copy only.
 - The temporary HTTPS endpoint passed `pnpm test:host` in 3.58 s in desktop Chrome including anonymous HTTP and socket denial, PWA activation, offline notice and two viewport widths. Repeat on the assigned Render origin before sharing. Confirm cold start, owner enrollment and real mobile play separately.
 

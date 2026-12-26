@@ -3,6 +3,7 @@ import { incoming, voiceMembers, type VoiceMember, type VoiceSignal } from "@kin
 
 type Peer = {
   pc: RTCPeerConnection;
+  audio: HTMLAudioElement;
   pending: Promise<void>;
   ice: RTCIceCandidateInit[];
   restarts: number;
@@ -62,7 +63,7 @@ export class Call {
     const node = this.context.createAnalyser();
     node.fftSize = 512;
     this.context.createMediaStreamSource(stream).connect(node);
-    if (id !== this.id) node.connect(this.output);
+
     this.meters.set(id, node);
   }
   private samples = new Float32Array(512);
@@ -90,7 +91,7 @@ export class Call {
     for (const [id, p] of this.peers)
       if (!this.members.some((m) => m.id === id)) {
         this.peers.delete(id);
-        p.pc.close();
+        this.release(p);
         this.meters.get(id)?.disconnect();
         this.meters.delete(id);
       }
@@ -114,9 +115,14 @@ export class Call {
         if (this.peers.get(id) === p) this.error();
       });
   }
+  private release(peer: Peer) {
+    peer.audio.pause();
+    peer.audio.srcObject = null;
+    peer.pc.close();
+  }
   private connect(id: string) {
-    const pc = new RTCPeerConnection();
-    const peer: Peer = { pc, pending: Promise.resolve(), ice: [], restarts: 0 };
+    const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }] });
+    const peer: Peer = { pc, audio: new Audio(), pending: Promise.resolve(), ice: [], restarts: 0 };
     this.peers.set(id, peer);
     const offer = () =>
       this.enqueue(id, peer, async () => {
@@ -134,7 +140,18 @@ export class Call {
         });
     };
     pc.ontrack = ({ track }) => {
-      if (this.peers.get(id) === peer) this.meter(id, new MediaStream([track]));
+      if (this.peers.get(id) !== peer || track.kind !== "audio") return;
+      const stream = new MediaStream([track]);
+      this.meter(id, stream);
+      peer.audio.muted = this.output.gain.value === 0;
+      peer.audio.srcObject = stream;
+      void peer.audio.play().catch(() => {
+        if (this.peers.get(id) !== peer || peer.audio.srcObject !== stream) return;
+        // Use the gesture-unlocked context if media autoplay is blocked.
+        peer.audio.srcObject = null;
+        this.meters.get(id)?.connect(this.output);
+        void this.context.resume().catch(this.error);
+      });
     };
     pc.onconnectionstatechange = () => {
       if (this.peers.get(id) !== peer) return;
@@ -188,6 +205,7 @@ export class Call {
   };
   status(muted: boolean, deafened: boolean) {
     for (const track of this.stream?.getAudioTracks() ?? []) track.enabled = !muted;
+    for (const peer of this.peers.values()) peer.audio.muted = deafened;
     this.output.gain.value = deafened ? 0 : 1;
     this.socket.emit("voice:status", { muted, deafened });
   }
@@ -202,7 +220,7 @@ export class Call {
       .off("disconnect", this.error);
     if (this.joined && this.socket.connected) this.socket.emit("voice:leave");
     for (const track of this.stream?.getTracks() ?? []) track.stop();
-    for (const p of this.peers.values()) p.pc.close();
+    for (const p of this.peers.values()) this.release(p);
     this.peers.clear();
     void this.context.close();
   }

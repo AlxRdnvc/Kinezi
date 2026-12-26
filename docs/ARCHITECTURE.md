@@ -125,7 +125,7 @@ The historical player IDs in results survive changes to table seating. Enforce t
 
 ## Communication and operation
 
-Chat and call membership live in the server process. Each player can join one table call from one authenticated lobby socket. The server checks the active seat and forwards signaling only within that call. WebRTC connects each browser directly to its two peers. The lower player UUID initiates offers and up to two ICE restarts. Browser audio analysis drives the speaking indicator. No recordings or external ICE servers are configured. Direct peers may learn network addresses.
+Chat and call membership live in the server process. Each player can join one table call from one authenticated lobby socket. The server checks the active seat and forwards signaling only within that call. WebRTC connects each browser directly to its two peers. The lower player UUID initiates offers and up to two ICE restarts. Browser audio analysis drives the speaking indicator. Remote tracks play through per-peer audio elements with a Web Audio fallback when autoplay is blocked. Owner-approved Cloudflare STUN helps discover public addresses. No audio is recorded or relayed. Direct peers may learn network addresses.
 
 Leaving the call, opening the profile, switching tables, leaving the page or disconnecting the lobby socket releases media. The lobby socket stays connected during a rematch. A failed call does not block card play. Cross-network trials and any relay require separate verification. No TURN credentials are issued.
 

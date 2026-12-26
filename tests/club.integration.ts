@@ -376,6 +376,19 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await owner.getByRole("button", { name: "Share table link" }).click();
     assert.deepEqual(await owner.evaluate("window.shared"), { url: link });
     assert(await owner.evaluate<boolean>("document.documentElement.scrollWidth <= innerWidth"));
+    const guest = await page();
+    await guest.goto(link);
+    await expect(guest.getByText("You opened a table link")).toBeVisible();
+    await expect(guest.getByText(/Ask the club owner/)).toBeVisible();
+    await guest.getByLabel("Invitation link").fill(link);
+    await guest.getByLabel("Display name").fill("Petar");
+    await guest.getByRole("button", { name: "Create profile" }).click();
+    await expect(guest.getByText(/Paste your personal club invitation/)).toBeVisible();
+    await guest.getByLabel("Invitation link").fill(`${origin}/#invite=${await invite()}`);
+    await guest.getByRole("button", { name: "Create profile" }).click();
+    await guest.getByText("I saved my code").click({ timeout: 5000 });
+    await expect(guest.getByRole("button", { name: "Join table" })).toBeEnabled();
+    await guest.close();
     for (const tab of [b, c]) {
       await tab.goto(link);
       await tab.getByRole("button", { name: "Join table" }).click();

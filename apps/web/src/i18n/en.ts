@@ -95,7 +95,8 @@ export const en = {
     account: "My profile",
     titleFor: (host: string) => `${host}’s table`,
     hint: "Create a table or join one with a private link.",
-    share: "Share this link with club members only. Replacing it cancels the previous link.",
+    share:
+      "For members only. For each new player, first go to My profile → Create invitation. Replacing this table link cancels the previous one.",
     failed: "Couldn’t complete this action. Check the link and table status.",
     closed: "Both players agreed to end the match. No winner was recorded.",
     offline: "Offline",
@@ -117,6 +118,10 @@ export const en = {
     label: "Private club",
     welcome: "Welcome to the club",
     join: "Join the club",
+    tableGuest: "You opened a table link",
+    tableGuestHelp:
+      "New here? Ask the club owner for a personal invitation. Paste it below to create your profile and continue to this table.",
+    tableInviteError: "This is a table link. Paste your personal club invitation instead.",
     create: "Create profile",
     name: "Display name",
     mark: "Choose your suit",

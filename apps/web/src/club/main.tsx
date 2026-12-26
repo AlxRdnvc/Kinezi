@@ -157,6 +157,7 @@ function Club() {
     const form = new FormData(event.currentTarget);
     const input = String(form.get("credential") ?? "");
     await run(async () => {
+      if (!recover && input.includes("#table=")) throw Error(t.tableInviteError);
       const display = name.safeParse(form.get("name"));
       if (!recover && !display.success) throw Error(t.invalid);
       const data = recover
@@ -334,8 +335,9 @@ function Club() {
                 </section>
               ) : (
                 <form key={String(recover)} onSubmit={submit}>
-                  <h1>{recover ? t.recover : t.join}</h1>
+                  <h1>{recover ? t.recover : initialTable ? t.tableGuest : t.join}</h1>
                   {recover && <p>{t.recoverHelp}</p>}
+                  {!recover && initialTable && <p>{t.tableGuestHelp}</p>}
                   <label>
                     {recover ? t.code : t.invite}
                     <input

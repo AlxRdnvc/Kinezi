@@ -104,7 +104,7 @@ export async function clubApp(db: Database, origin: string, setup?: string) {
       } else {
         const taken =
           await sql`update invitations i set remaining=remaining-1 where i.digest=${hash} and kind='club' and remaining>0 and revoked_at is null and expires_at>now()
- and exists(select 1 from players where id=i.issuer and owner and disabled_at is null) returning id`;
+ and exists(select 1 from players where id=i.issuer and disabled_at is null) returning id`;
         if (!taken.count) throw new Denied();
       }
       const [player] =
@@ -152,11 +152,9 @@ export async function clubApp(db: Database, origin: string, setup?: string) {
   app.get("/api/v1/me", async (req, res) => {
     const player = await current(db, req);
     if (!player) return fail(res, 401, "UNAUTHORIZED");
-    const rows = player.owner
-      ? await db<
-          { id: string; expires_at: string | Date }[]
-        >`select id,expires_at from invitations where kind='club' and issuer=${player.id} and remaining>0 and revoked_at is null and expires_at>now() order by expires_at desc`
-      : [];
+    const rows = await db<
+      { id: string; expires_at: string | Date }[]
+    >`select id,expires_at from invitations where kind='club' and issuer=${player.id} and remaining>0 and revoked_at is null and expires_at>now() order by expires_at desc`;
     return ok(
       account.parse({
         player,
@@ -172,7 +170,7 @@ export async function clubApp(db: Database, origin: string, setup?: string) {
     const token = secret();
     return transaction(db, async (sql) => {
       const player = await current(sql, req);
-      if (!player?.owner) throw new Denied();
+      if (!player) throw new Denied();
       const [row] = await sql<
         { id: string; expires_at: string | Date }[]
       >`insert into invitations(issuer,digest,kind,remaining,expires_at) values(${player.id},${digest(token)},'club',1,now()+interval '24 hours') returning id,expires_at`;
@@ -190,8 +188,8 @@ export async function clubApp(db: Database, origin: string, setup?: string) {
     if (!parsed.success) return fail(res, 400, "INVALID");
     return transaction(db, async (sql) => {
       const player = await current(sql, req);
-      if (!player?.owner) throw new Denied();
-      await sql`update invitations set revoked_at=now() where id=${parsed.data.id} and kind='club' and revoked_at is null`;
+      if (!player) throw new Denied();
+      await sql`update invitations set revoked_at=now() where id=${parsed.data.id} and issuer=${player.id} and kind='club' and revoked_at is null`;
       return ok({ revoked: true });
     });
   });

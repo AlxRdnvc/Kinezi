@@ -1,4 +1,11 @@
-import { type Command, type LobbyView, lobby, seatLink } from "@kinezi/protocol/lobby";
+import {
+  type Command,
+  type Directory,
+  directory,
+  type LobbyView,
+  lobby,
+  seatLink,
+} from "@kinezi/protocol/lobby";
 import { ArrowRight, Check, Copy, Plus, UserRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
@@ -29,6 +36,7 @@ export function Lobby({
   expired: () => void;
   initial: string;
 }) {
+  const [listings, setListings] = useState<Directory>([]);
   const [data, setData] = useState<LobbyView>();
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -61,6 +69,11 @@ export function Lobby({
       setData(result.data);
       setConnected(true);
     });
+    client.on("club:tables", (raw: unknown) => {
+      const parsed = directory.safeParse(raw);
+      if (parsed.success) setListings(parsed.data);
+    });
+    client.on("club:removed", () => setNotice(t.removed));
     client.on("club:abandoned", () => setNotice(t.closed));
     client.on("connect_error", (e) => {
       if (e.message === "DENIED") expired();
@@ -92,7 +105,7 @@ export function Lobby({
         }));
         setCopied("");
       }
-      if (cmd.type === "join") setInput("");
+      if (cmd.type === "join" || cmd.type === "sit") setInput("");
       if (cmd.type === "create") createRequest.current = crypto.randomUUID();
       setConfirm("");
     } catch {
@@ -104,6 +117,7 @@ export function Lobby({
   const voice = useVoice(socket, player, game, connected);
   if (game) return <Network tableId={game} back={back} voice={voice.button} />;
   const online = new Set(data?.online.map((p) => p.id));
+  const others = listings.filter((row) => !data?.tables.some((table) => table.id === row.id));
   const disabled = !connected || busy;
   return (
     <main className="lobby">
@@ -186,7 +200,7 @@ export function Lobby({
             <h2>{t.myTables}</h2>
             {notice && <p role="status">{notice}</p>}
             {error && <p role="alert">{error}</p>}
-            {!data?.tables.length && (
+            {connected && !others.length && !data?.tables.length && (
               <div className="empty-table">
                 <Suit index={3} />
                 <p>{t.hint}</p>
@@ -201,6 +215,9 @@ export function Lobby({
               const allReady = table.seats.length === 3 && table.seats.every((s) => s.ready);
               const id = table.id;
               const link = links[id];
+              const target = table.seats.find(
+                (seat) => confirm === `${id}:${table.revision}:${seat.id}`,
+              );
               const voted = table.votes.includes(player);
               return (
                 <article key={id}>
@@ -225,9 +242,42 @@ export function Lobby({
                                   : t.waiting}
                           </span>
                         )}
+                        {own && table.status === "waiting" && seat && seat.id !== player && (
+                          <button
+                            className="plain remove-seat"
+                            type="button"
+                            disabled={disabled}
+                            aria-label={t.remove(seat.name)}
+                            onClick={() => setConfirm(`${id}:${table.revision}:${seat.id}`)}
+                          >
+                            {t.removeLabel}
+                          </button>
+                        )}
                       </div>
                     );
                   })}
+                  {target && own && table.status === "waiting" && (
+                    <div className="lobby-actions removal">
+                      <p>{t.confirmRemoval(target.name)}</p>
+                      <button type="button" onClick={() => setConfirm("")}>
+                        {t.hide}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        onClick={() =>
+                          send({
+                            type: "remove",
+                            tableId: id,
+                            target: target.id,
+                            revision: table.revision,
+                          })
+                        }
+                      >
+                        {t.freeSeat}
+                      </button>
+                    </div>
+                  )}
                   {table.status === "finished" && table.matchId ? (
                     <div className="lobby-actions">
                       <span>{t.rematchCount(table.seats.filter((s) => s.ready).length)}</span>
@@ -395,6 +445,40 @@ export function Lobby({
                       )}
                     </>
                   )}
+                </article>
+              );
+            })}
+            {others.map(({ id, names, status }) => {
+              const host = names[0] ?? "";
+              const open = status === "waiting" && names.length < 3;
+              return (
+                <article key={id} className="directory-table">
+                  <h3>
+                    {t.titleFor(host)}
+                    <small>{names.length}/3</small>
+                  </h3>
+                  {[0, 1, 2].map((index) => (
+                    <div key={index} className="seat-row">
+                      <Suit index={index + 1} />
+                      <strong>{names[index] ?? t.open}</strong>
+                    </div>
+                  ))}
+                  <div className="lobby-actions">
+                    {open ? (
+                      <button
+                        type="button"
+                        className="primary sit"
+                        aria-label={t.sit(host)}
+                        disabled={disabled}
+                        onClick={() => send({ type: "sit", tableId: id })}
+                      >
+                        {t.join}
+                        <ArrowRight />
+                      </button>
+                    ) : (
+                      <small>{status === "playing" ? t.playing : t.full}</small>
+                    )}
+                  </div>
                 </article>
               );
             })}

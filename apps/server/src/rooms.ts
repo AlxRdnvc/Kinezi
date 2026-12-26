@@ -5,7 +5,7 @@ import type { FastifyInstance } from "fastify";
 import { Server, type Socket } from "socket.io";
 import { type Seat, abandon, restore, serialize } from "@kinezi/engine";
 import { control, intent, state, sync } from "@kinezi/protocol";
-import { type Command, clubAuth, command, lobby } from "@kinezi/protocol/lobby";
+import { type Command, clubAuth, command, lobby, directory } from "@kinezi/protocol/lobby";
 import { type Database, transaction } from "./db.ts";
 import { Connections } from "./connections.ts";
 import { commitMove, createTable, ready, rematch, reserveSeat, resume, start } from "./store.ts";
@@ -96,6 +96,15 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
           ).map((row) => row.player_id),
         )
       : undefined;
+    // Keep discovery separate from membership checks and private lobby projections.
+    const listings = tableId
+      ? undefined
+      : directory.parse(
+          await db`
+      select t.id,t.status,json_agg(p.name order by s.seat) as names
+      from game_tables t join table_seats s on t.id=s.table_id join players p on p.id=s.player_id
+      where t.status in ('waiting','playing') group by t.id order by t.created_at desc,t.id`,
+        );
     const friends = online();
     await Promise.all(
       [...clients.values()]
@@ -110,7 +119,10 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
               votes: [...(votes.get(row.id)?.voters ?? [])],
             })),
           });
-          if (c.socket.connected) c.socket.emit("club:lobby", data);
+          if (c.socket.connected) {
+            c.socket.emit("club:lobby", data);
+            if (listings) c.socket.emit("club:tables", listings);
+          }
         }),
     );
   }
@@ -162,6 +174,7 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
           }),
         );
     }
+    return views.some(({ data }) => data?.view.phase === "finished");
   }
   async function authorize(key: string) {
     const [user] = await db<
@@ -172,6 +185,10 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
   async function manage(player: string, cmd: Command) {
     if (cmd.type === "create") return { tableId: await createTable(db, player, cmd.requestId) };
     const table = cmd.tableId;
+    if (cmd.type === "sit") {
+      await reserveSeat(db, table, player);
+      return { tableId: table };
+    }
     if (cmd.type === "join") {
       await reserveSeat(db, table, player, hash(cmd.token));
       return { tableId: table };
@@ -227,6 +244,19 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
       return {};
     }
     if (row.status !== "waiting") throw Error("FROZEN");
+    if (cmd.type === "remove") {
+      if (row.host !== player || cmd.target === player) throw Error("DENIED");
+      await transaction(db, async (sql) => {
+        const changed = await sql`update game_tables set revision=revision+1
+          where id=${table} and status='waiting' and host=${player} and revision=${cmd.revision}`;
+        if (!changed.count) throw Error("STALE");
+        const removed =
+          await sql`delete from table_seats where table_id=${table} and player_id=${cmd.target} and seat<>0`;
+        if (!removed.count) throw Error("STALE");
+      });
+      for (const c of clients.values())
+        if (!c.table && c.player === cmd.target) c.socket.emit("club:removed", table);
+    }
     if (cmd.type === "ready") await ready(db, table, player, cmd.ready);
     if (cmd.type === "start") await start(db, table, player, cmd.requestId, cmd.revision);
     if (cmd.type === "leave")
@@ -367,7 +397,10 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
       await publish(table);
     });
     socket.on("table:sync", (input: unknown) => {
-      if (sync.safeParse(input).data?.tableId === table) queue(table, () => publish(table));
+      if (sync.safeParse(input).data?.tableId === table)
+        queue(table, async () => {
+          await publish(table);
+        });
     });
     socket.on("table:control", (input: unknown) => {
       if (control.safeParse(input).data?.tableId === table)
@@ -389,9 +422,9 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
           return reply({ ok: false, error: "FORBIDDEN" });
         const result = await commitMove(db, player, input);
         if (result.ok) votes.delete(table);
-        await publish(table);
+        const finished = await publish(table);
         reply(result);
-        if (result.ok) notify(table);
+        if (result.ok) notify(finished ? undefined : table);
       });
     });
   });

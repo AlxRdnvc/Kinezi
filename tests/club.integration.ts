@@ -183,7 +183,17 @@ test("private profiles and rotating recovery on independent browser sessions", {
     const prior = `kinezi_club=${accepted.cookies[0]?.value}`;
     const issue = async () =>
       issued.parse((await post("invitations", { kind: "club" }, session)).json().data);
-    assert.equal((await post("invitations", { kind: "club" }, prior)).statusCode, 403);
+    const shared = issued.parse((await post("invitations", { kind: "club" }, prior)).json().data);
+    await app.inject({
+      method: "DELETE",
+      url: `/api/v1/invitations/${shared.id}`,
+      headers: { host, origin, cookie: session },
+    });
+    assert.equal(
+      (await post("profiles", { name: "Invited", invite: shared.token })).statusCode,
+      200,
+    );
+    assert.equal((await post("profiles", { name: "Again", invite: shared.token })).statusCode, 403);
     const revoked = await issue();
     const remove = await app.inject({
       method: "DELETE",
@@ -383,7 +393,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     const guest = await page();
     await guest.goto(link);
     await expect(guest.getByText("You opened a table link")).toBeVisible();
-    await expect(guest.getByText(/Ask the club owner/)).toBeVisible();
+    await expect(guest.getByText(/Ask any club member/)).toBeVisible();
     await guest.getByLabel("Invitation link").fill(link);
     await guest.getByLabel("Display name").fill("Petar");
     await guest.getByRole("button", { name: "Create profile" }).click();
@@ -393,12 +403,65 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await guest.getByText("I saved my code").click({ timeout: 5000 });
     await expect(guest.getByRole("button", { name: "Join table" })).toBeEnabled();
     await guest.close();
-    for (const tab of [b, c]) {
-      await tab.goto(link);
-      await tab.getByRole("button", { name: "Join table" }).click();
-      await expect(tab.locator(".lobby article")).toHaveCount(1);
-    }
-    await expect(outsider.locator(".lobby article")).toHaveCount(0);
+    await outsider.getByRole("button", { name: "Join Cole’s table" }).click();
+    await expect(owner.getByText("Guest", { exact: true }).last()).toBeVisible();
+    await expect(outsider.getByRole("button", { name: "Remove Cole" })).toHaveCount(0);
+    await b.getByText("Create table", { exact: true }).click();
+    await expect(c.locator(".directory-table")).toHaveCount(2);
+    await b.getByRole("button", { name: "Close table" }).click();
+    await b.getByRole("button", { name: /Close table ·/ }).click();
+    await expect(c.locator(".directory-table")).toHaveCount(1);
+    const [waiting] = await db<
+      { id: string; revision: number; target: string }[]
+    >`select t.id,t.revision,s.player_id as target from game_tables t join table_seats s on t.id=s.table_id where t.status='waiting' and s.seat=1`;
+    assert(waiting);
+    const attempt = async (tab: typeof owner, cmd: Record<string, unknown>) =>
+      tab.evaluate(
+        (command) =>
+          new Promise<boolean>((resolve, reject) => {
+            const socket = new WebSocket(
+              "ws://127.0.0.1:5195/api/v1/socket.io/?EIO=4&transport=websocket",
+            );
+            const timeout = setTimeout(() => {
+              socket.close();
+              reject(Error("Missing reply"));
+            }, 5000);
+            socket.onmessage = ({ data }) => {
+              if (data.startsWith("0")) socket.send('40{"protocol":1}');
+              if (data.startsWith("40"))
+                socket.send(`421${JSON.stringify(["club:command", command])}`);
+              if (data.startsWith("431")) {
+                clearTimeout(timeout);
+                resolve(JSON.parse(data.slice(3))[0].ok);
+                socket.close();
+              }
+            };
+          }),
+        cmd,
+      );
+    const remove = {
+      type: "remove",
+      tableId: waiting.id,
+      target: waiting.target,
+      revision: waiting.revision,
+    };
+    assert.equal(await attempt(b, remove), false);
+    assert.equal(await attempt(owner, { ...remove, revision: waiting.revision + 1 }), false);
+    await owner.getByRole("button", { name: "Remove Guest" }).click();
+    await owner.getByRole("button", { name: "Free seat" }).click();
+    await expect(outsider.getByText(/The host removed you/)).toBeVisible();
+    const title = b.locator(".directory-table h3");
+    await title.scrollIntoViewIfNeeded();
+    const box = await title.boundingBox();
+    assert(box);
+    await b.mouse.click(box.x + 15, box.y + 10);
+    await expect(b.getByRole("button", { name: "Ready", exact: true })).toBeVisible();
+    await c.goto(link);
+    await c.getByRole("button", { name: "Join table", exact: true }).click();
+    await expect(c.getByRole("button", { name: "Ready", exact: true })).toBeVisible();
+    await expect(outsider.locator(".directory-table")).toHaveCount(1);
+    await expect(outsider.locator(".directory-table .sit")).toHaveCount(0);
+    assert.equal(await attempt(outsider, { type: "sit", tableId: waiting.id }), false);
     const start = owner.getByRole("button", { name: "Start match" });
     await expect(start).toBeDisabled();
     for (const tab of [owner, b, c])
@@ -406,6 +469,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await expect(start).toBeEnabled();
     await start.click();
     await expect(owner.getByText("Open match")).toBeVisible();
+    await expect(owner.getByRole("button", { name: /Remove / })).toHaveCount(0);
     const voice = async (tab: typeof owner) =>
       tab.getByRole("button", { name: "Table voice" }).click();
     const joinVoice = async (tab: typeof owner) => {
@@ -431,7 +495,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     assert(original);
     const seats = await db<
       { player_id: string }[]
-    >`select player_id from table_seats order by seat`;
+    >`select player_id from table_seats where table_id=${original.table_id} order by seat`;
     const hostId = seats[0]?.player_id;
     assert(hostId);
     const leader = (await resume(db, original.table_id, hostId))?.view.turn;
@@ -475,7 +539,8 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await expect(owner.getByText("Open match")).toBeVisible();
     const fresh = await resume(db, original.table_id, firstId);
     assert(fresh && fresh.matchId !== original.id && fresh.version === 0);
-    await expect(outsider.locator(".lobby article")).toHaveCount(0);
+    await expect(outsider.locator(".directory-table")).toContainText("In play");
+    await expect(outsider.locator(".directory-table")).toContainText("Nikola");
     for (const tab of [owner, b, c]) {
       await tab.getByText("Open match").click();
       await expect(tab.locator(".card-button")).toHaveCount(16);

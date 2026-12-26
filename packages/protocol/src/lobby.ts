@@ -4,9 +4,19 @@ const version = z.int().nonnegative();
 const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const clubAuth = z.strictObject({ protocol: z.literal(1), tableId: id.optional() });
 export const seatLink = z.strictObject({ tableId: id, token });
+export const directory = z.array(
+  z.strictObject({
+    id,
+    status: z.enum(["waiting", "playing"]),
+    names: z.array(z.string()).min(1).max(3),
+  }),
+);
+export type Directory = z.infer<typeof directory>;
 export const command = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("create"), requestId: id }),
   z.strictObject({ type: z.literal("join"), tableId: id, token }),
+  z.strictObject({ type: z.literal("sit"), tableId: id }),
+  z.strictObject({ type: z.literal("remove"), tableId: id, target: id, revision: version }),
   z.strictObject({ type: z.literal("link"), tableId: id }),
   z.strictObject({ type: z.literal("leave"), tableId: id }),
   z.strictObject({ type: z.literal("ready"), tableId: id, ready: z.boolean() }),

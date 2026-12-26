@@ -40,7 +40,7 @@ export async function createTable(db: Database, host: string, request: string) {
   });
 }
 
-// Call after invitation authorization. Lock the same parent row as start.
+// Club members may also sit directly without a table link. Lock the same parent row as start.
 export async function reserveSeat(
   db: Database,
   table: string,

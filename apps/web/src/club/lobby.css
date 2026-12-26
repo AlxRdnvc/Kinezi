@@ -223,3 +223,42 @@
 .history-list svg {
   flex: none;
 }
+
+.directory-table {
+  position: relative;
+}
+.directory-table .sit:active {
+  transform: none;
+}
+.directory-table .sit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+}
+.directory-table:has(.sit:focus-visible),
+.directory-table:has(.sit:enabled:hover) {
+  outline: 2px solid var(--gold);
+}
+.lobby .remove-seat {
+  color: #ffc5ac;
+  font-size: 13px;
+  padding-inline: 6px;
+}
+.removal {
+  border: 1px solid #ffc5ac77;
+  border-radius: 12px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.removal p {
+  margin-right: auto;
+}
+@media (max-width: 720px) {
+  .lobby-grid > section {
+    order: -1;
+  }
+  .lobby-grid:has(form input:not(:placeholder-shown)) > section {
+    order: 0;
+  }
+}

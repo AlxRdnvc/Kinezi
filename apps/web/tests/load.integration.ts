@@ -4,7 +4,7 @@ import test from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { io, type Socket } from "socket.io-client";
 import { state, ack, type State } from "@kinezi/protocol";
-import { lobby } from "@kinezi/protocol/lobby";
+import { directory, lobby } from "@kinezi/protocol/lobby";
 import { openDatabase, migrateDatabase } from "../../server/src/db.ts";
 import { clubApp, secret } from "../../server/src/identity.ts";
 import { createTable, reserveSeat, ready, start } from "../../server/src/store.ts";
@@ -65,6 +65,24 @@ test("six independent club tables, retry and restart", { timeout: 240000 }, asyn
       return client;
     };
     const home = socket(false);
+    let listed = false;
+    home.on("club:tables", (raw) => {
+      const result = directory.safeParse(raw);
+      if (!result.success) {
+        violations++;
+        return;
+      }
+      if (result.data.length === 6)
+        listed = tables.every((t, i) =>
+          result.data.some(
+            (row) =>
+              row.id === t.id &&
+              row.status === "playing" &&
+              row.names.length === 3 &&
+              row.names.every((name, j) => name === `Member-${i}-${j}`),
+          ),
+        );
+    });
     let online = false;
     home.on("club:lobby", (raw) => {
       const data = lobby.safeParse(raw);
@@ -103,7 +121,7 @@ test("six independent club tables, retry and restart", { timeout: 240000 }, asyn
     });
     home.connect();
     game.connect();
-    await waitFor(() => online && loaded);
+    await waitFor(() => online && loaded && listed);
   };
   async function play(table: Table, end: number) {
     const players = table.players;

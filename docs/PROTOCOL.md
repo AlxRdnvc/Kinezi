@@ -16,10 +16,10 @@ The standalone club uses the `/api/v1` prefix. [Identity schemas](../packages/pr
 | --- | --- |
 | POST /profiles | `{player,recoveryCode}` plus a session cookie. Requires an unused club invite, name and optional suit. |
 | POST /sessions/recover | Same response with a replacement code. Revokes all older sessions for that player. |
-| GET /me | `{player,invitations}`. A player has id, name, nullable avatar and owner flag. Only owners receive active invitation IDs and expiration times. |
+| GET /me | `{player,invitations}`. A player has id, name, nullable avatar and owner flag. Members receive only their own active invitation IDs and expiration times. |
 | DELETE /sessions/current | `{revoked:true}`. Also expires the browser cookie. |
-| POST /invitations | `{id,token,expiresAt}`. Owner only, club kind only. The token is returned once. |
-| DELETE /invitations/:id | `{revoked:true}`. Idempotent owner revocation. |
+| POST /invitations | `{id,token,expiresAt}`. Any active member, club kind only. The token is returned once. |
+| DELETE /invitations/:id | `{revoked:true}`. Idempotent revocation scoped to the issuing member. |
 
 The club client strips the invitation fragment before fetching account data. API responses use no-store. Sessions last 30 days with HttpOnly and SameSite=Lax. Local HTTP on 127.0.0.1 restricts the path to `/api/v1`. HTTPS configuration sets Secure and Path=/. Errors use INVALID, DENIED, UNAUTHORIZED, CONFLICT, LIMIT or UNAVAILABLE. A limited route allows ten attempts per source IP per minute per server process.
 ## Completed matches
@@ -34,6 +34,8 @@ Authenticated `GET /api/v1/standings` returns `{ok:true,data}` with one row per 
 
 The [club schemas](../packages/protocol/src/lobby.ts) use the session cookie on same-origin `/api/v1/socket.io`. Connect with `{protocol:1}` for the lobby. Keep this socket open while playing. Add `tableId` on a second connection for a seated player. The table uses the development game events and receipt semantics described above.
 
+- `club:tables` sends authenticated lobby connections an array of waiting and playing tables. Each row contains only the table ID, status and seated display names in seat order, host first. No closed tables or match IDs appear in this directory.
+- `sit` takes a table ID. Any active club member can claim the first available seat while waiting. Repeated requests from a seated player return their existing seat. `remove` takes table ID, target player ID and current revision. Only the host can free another seat before start. The affected member receives `club:removed` with the table ID. This frees a seat without banning the member.
 - `club:lobby` contains online names and IDs plus the caller's waiting, playing and rematch-eligible finished tables with seats, readiness, revision, match version and votes. No hands are included.
 - `club:command` takes a discriminated object with a `type` field. The acknowledgement is `{ok:true,data}` or `{ok:false}`. Create takes a request ID. All other commands take a table ID.
 - `link` replaces the host's waiting table link for the remaining seats. `join` requires its token and a club session. The client strips the fragment before sending the token. `leave` closes a waiting table if the host leaves. `ready` sets a boolean. Only the host can `start` with a request ID and the current revision after all three are ready.
@@ -92,8 +94,8 @@ Use `Ack<T>` for bodies with the following success data. Failures use appropriat
 | POST /sessions/recover | `{recoveryCode}` | Same success shape, rotate credential, invalidate old sessions and sockets |
 | DELETE /sessions/current | None | `{revoked:true}`, clear cookie and disconnect that session |
 | GET /me | None | `{player:Player, resumable:Id[]}`, IDs refer to tables |
-| POST /invitations | `{kind:"club"}` or `{kind:"table", tableId}` | `{id:Id, token:string, expiresAt:Time}`, owner for club or authorized host for table |
-| DELETE /invitations/:id | None | `{revoked:true}`, issuer or club owner |
+| POST /invitations | `{kind:"club"}` or `{kind:"table", tableId}` | `{id:Id, token:string, expiresAt:Time}`, member for club or authorized host for table |
+| DELETE /invitations/:id | None | `{revoked:true}`, issuer only |
 | GET /lobby | None | `Lobby` with only permitted summaries |
 | POST /tables | `{requestId:Id}` | `Table` with caller seated as host |
 | POST /tables/:id/join | `{requestId:Id, token:string}` | `Table`, valid club session plus table invitation, reject full or started table except existing member resuming |

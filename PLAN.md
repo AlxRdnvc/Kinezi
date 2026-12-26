@@ -1,8 +1,8 @@
 # KINEZI development plan
 
-**2026-12-26 · Phase 8 hosted trial · 32 of 40 tasks completed.** Render Free is serving main at `f9492ad` with Neon Free in Frankfurt.
+**2026-12-26 · Phase 8 hosted trial · 32 of 40 tasks completed.** The hosted trial uses Render Free and Neon Free in Frankfurt.
 
-**Next action** — Verify a cold wake and invite two players for a private trial. Continue sustained load, network loss, physical device and three-player trials.
+**Next action** — Retest voice and chat with three physical devices on separate networks and verify a cold wake. Continue sustained load, network loss, physical device and three-player trials.
 
 The shortest route to three people playing is through a verified engine, one reusable table and a restricted development server. Prove the network game in Phase 3. Introduce durable storage and real identity before any external trial. Keep voice and PWA work independent from basic play.
 
@@ -206,6 +206,9 @@ Temporary HTTPS trial verified in desktop Chrome at 375 and 1366 px with active 
 
 ### P8.4 public trial on 2026-12-26
 
+- Club directory and invitations: members can see active tables, click to join and manage their own invitations. Hosts can remove a guest before start. Fixed the pressed-button transform after Chrome exposed missed clicks on the table heading. `pnpm check` passed 50 tests in 11.55 s. `pnpm test:club` passed both cases in 34.56 s including replacement, stale and unauthorized removal rejection, full table rejection, member invite redemption and issuer isolation. `pnpm test:load` passed in 80.67 s with 18 clients seeing six rosters, no isolation violations and 72 retries. Verify on physical phones next.
+
+- Render deployed `73fd1e5` after nine minutes without a move in the unfinished match. `pnpm build` passed in 7.22 s. The public bundle filename matched the local build and `pnpm test:host` passed in 6.71 s.
 - Hosted feedback update: direct STUN and per-peer playback, pending chat and live previews, 5.2-second final play, active player pointer and exact card backs. `pnpm check` passed 50 tests in 19.59 s. `pnpm test:club` passed two cases in 52.28 s including simulated inbound playback, speaker mute and chat during drag. `pnpm test:e2e` passed 18 cases in 3 min 33 s. After correcting card spacing, `pnpm test:e2e --grep 'full house|all controls'` passed 13 cases in 50.92 s including two simulated opponent views of a final full house. Verify audible speech and chat latency across real networks next.
 
 - Deployed f9492ad to clarify club enrollment from private table links. After starting local PostgreSQL, `pnpm test:club` passed both cases in 33.66 s including wrong-link feedback and joining readiness after signup. `pnpm check` passed 50 tests in 15.74 s. Hosted Chrome verified the new guest message at 375 px with a dummy fragment and `pnpm test:host` passed in 5.86 s. Next verify real friend onboarding on phones.

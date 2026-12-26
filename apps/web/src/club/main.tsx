@@ -266,66 +266,57 @@ function Club() {
                     <>
                       <Stats personal />
                       <History />
-                      {player.owner ? (
-                        <>
-                          <h2>{t.inviteTitle}</h2>
-                          <p>{t.expiry}</p>
+
+                      <h2>{t.inviteTitle}</h2>
+                      <p>{t.expiry}</p>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="primary"
+                        onClick={() =>
+                          run(async () => {
+                            const invite = issued.parse(
+                              await request("invitations", "POST", { kind: "club" }),
+                            );
+                            setLink({
+                              id: invite.id,
+                              value: `${location.origin}/#invite=${invite.token}`,
+                            });
+                            await load();
+                          })
+                        }
+                      >
+                        <UserPlus />
+                        {t.issue}
+                      </button>
+                      {link && (
+                        <CopyValue invitation key={link.id} label={t.issued} value={link.value} />
+                      )}
+                      <h2>{t.active}</h2>
+                      {!profile.invitations.length && <p>{t.empty}</p>}
+                      {profile.invitations.map((item) => (
+                        <div className="invitation" key={item.id}>
+                          <span>
+                            {item.id.slice(0, 8)}
+                            <br />
+                            {t.expires} {new Date(item.expiresAt).toLocaleString()}
+                          </span>
                           <button
                             type="button"
                             disabled={busy}
-                            className="primary"
                             onClick={() =>
                               run(async () => {
-                                const invite = issued.parse(
-                                  await request("invitations", "POST", { kind: "club" }),
-                                );
-                                setLink({
-                                  id: invite.id,
-                                  value: `${location.origin}/#invite=${invite.token}`,
-                                });
+                                await request(`invitations/${item.id}`, "DELETE");
+                                if (link?.id === item.id) setLink(null);
                                 await load();
                               })
                             }
                           >
-                            <UserPlus />
-                            {t.issue}
+                            {t.revoke}
                           </button>
-                          {link && (
-                            <CopyValue
-                              invitation
-                              key={link.id}
-                              label={t.issued}
-                              value={link.value}
-                            />
-                          )}
-                          <h2>{t.active}</h2>
-                          {!profile.invitations.length && <p>{t.empty}</p>}
-                          {profile.invitations.map((item) => (
-                            <div className="invitation" key={item.id}>
-                              <span>
-                                {item.id.slice(0, 8)}
-                                <br />
-                                {t.expires} {new Date(item.expiresAt).toLocaleString()}
-                              </span>
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() =>
-                                  run(async () => {
-                                    await request(`invitations/${item.id}`, "DELETE");
-                                    if (link?.id === item.id) setLink(null);
-                                    await load();
-                                  })
-                                }
-                              >
-                                {t.revoke}
-                              </button>
-                            </div>
-                          ))}
-                        </>
-                      ) : (
-                        <p>{t.memberInfo}</p>
-                      )}
+                        </div>
+                      ))}
+
                       <button type="button" className="plain" onClick={() => setConfirm(true)}>
                         <LogOut />
                         {t.signOut}

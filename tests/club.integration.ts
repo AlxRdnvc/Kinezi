@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -36,7 +37,62 @@ test("private profiles and rotating recovery on independent browser sessions", {
     await owner.getByLabel("Display name").fill("Ana");
     await owner.getByRole("button", { name: "Create profile" }).click();
     await owner.getByText("I saved my code").click({ timeout: 5000 });
+    await owner.evaluate("navigator.serviceWorker.ready.then(()=>true)");
+    await owner.context().setOffline(true);
     await owner.reload();
+    await expect(owner.getByRole("alert")).toContainText("offline");
+    await expect(owner.getByText("My profile")).toHaveCount(0);
+    await owner.context().setOffline(false);
+    await owner.getByText("Recent matches").click();
+    await expect(owner.getByText("Your completed matches will appear here.")).toBeVisible();
+    await owner.keyboard.press("Escape");
+    // Exercise the draw layout independently from the real nine-deal database test.
+    await owner.route("**/api/v1/history", (route) =>
+      route.fulfill({
+        json: {
+          ok: true,
+          data: [
+            {
+              id: randomUUID(),
+              finishedAt: new Date().toISOString(),
+              players: ["Ana", "Bojan", "Cole"],
+              scores: Array.from({ length: 9 }, (_, i) => ({
+                deal: i + 1,
+                points: i % 2 ? [5, 0, 6] : [0, 4, 6],
+              })),
+              totals: [20, 20, 54],
+              lowest: [0, 1],
+            },
+          ],
+        },
+      }),
+    );
+    await owner.getByText("Recent matches").click();
+    await owner.getByText("Ana · Bojan · Cole").click();
+    await expect(owner.locator("dialog .result")).toHaveText("Draw · Ana & Bojan");
+    await expect(owner.locator("dialog .running td")).toHaveText([
+      "5",
+      "8",
+      "18",
+      "15",
+      "12",
+      "36",
+    ]);
+    await expect(owner.locator("dialog .subtotal td")).toHaveText([
+      "5",
+      "8",
+      "18",
+      "10",
+      "4",
+      "18",
+      "5",
+      "8",
+      "18",
+    ]);
+    await expect(owner.locator("dialog tfoot td")).toHaveText(["20", "20", "54"]);
+    await owner.getByText("Back to results").click();
+    await owner.keyboard.press("Escape");
+    await owner.unroute("**/api/v1/history");
     await owner.getByText("My profile").click();
     await owner.getByText("Create invitation").click({ timeout: 5000 });
     const link = await owner.getByLabel("New invitation").inputValue({ timeout: 5000 });
@@ -150,6 +206,12 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
   const browser = await chromium.launch({
     channel: process.platform === "darwin" ? "chrome" : "chromium",
   });
+  app.get("/next-sw.js", async (_, reply) => {
+    const worker = await readFile(new URL("../apps/web/dist/club/sw.js", import.meta.url), "utf8");
+    return reply
+      .type("application/javascript")
+      .send(worker.replace('const version = "', 'const version = "next-'));
+  });
   let cut = false,
     attempts = 0;
   const page = async () => {
@@ -227,6 +289,31 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
       await tab.getByText("Open match").click();
       await expect(tab.locator(".card-button")).toHaveCount(16);
       assert(await tab.evaluate<boolean>("document.documentElement.scrollWidth<=innerWidth"));
+    }
+    await b.evaluate("navigator.serviceWorker.ready.then(()=>true)");
+    await b.reload();
+    await expect(b.locator(".card-button")).toHaveCount(16);
+    await b.evaluate("navigator.serviceWorker.register('/next-sw.js').then(()=>true)");
+    await b.waitForFunction(
+      "navigator.serviceWorker.getRegistration().then(r=>!!r.waiting)",
+      undefined,
+      { timeout: 6000 },
+    );
+    assert(
+      await b.evaluate<boolean>("navigator.serviceWorker.controller.scriptURL.endsWith('/sw.js')"),
+    );
+    const urls = await b.evaluate<string[]>(
+      `(async()=> (await Promise.all((await caches.keys()).map(async name=>(await (await caches.open(name)).keys()).map(req=>req.url)))).flat())()`,
+    );
+    assert(urls.length > 0);
+    for (const url of urls) {
+      const parsed = new URL(url);
+      assert.equal(parsed.origin, origin);
+      assert(!parsed.search && !parsed.hash);
+      assert.match(
+        parsed.pathname,
+        /^\/(index\.html|manifest\.webmanifest|club\.svg|icon-(180|192|512)\.png|assets\/[\w-]+\.(js|css))$/,
+      );
     }
     await outsider.goto(owner.url());
     await expect(outsider.getByText("Create table")).toBeVisible();
@@ -314,6 +401,8 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     const [match] = await db`select status,version from matches`;
     assert.equal(match?.status, "abandoned");
     assert.equal(match?.version, 2);
+    const history = await b.request.get(`${origin}/api/v1/history`);
+    assert.deepEqual(await history.json(), { ok: true, data: [] });
     assert.equal((await db`select count(*)::int n from deal_results`)[0]?.n, 0);
   } finally {
     await browser.close();

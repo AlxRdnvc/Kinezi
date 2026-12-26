@@ -17,6 +17,8 @@ async function openShared(page: Page) {
 }
 
 for (const [width, height, rows] of [
+  [320, 568, 2],
+  [360, 640, 2],
   [360, 740, 2],
   [375, 667, 2],
   [568, 320, 1],
@@ -57,6 +59,36 @@ for (const [width, height, rows] of [
     await expect(button(page, "Play")).toBeEnabled();
   });
 }
+
+test("rotation preserves selection, order and access to sort actions", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await openShared(page);
+  const card = button(page, "4 of hearts");
+  await card.press("Space");
+  const before = await order(page);
+  await card.press(
+    (await page.locator(".card-button").first().getAttribute("aria-label")) === "4 of hearts"
+      ? "Alt+ArrowRight"
+      : "Alt+ArrowLeft",
+  );
+  const arranged = await order(page);
+  expect(arranged).not.toEqual(before);
+  await expect(card).toHaveCSS("transition-duration", "0s");
+  await button(page, "Sort").click();
+  await page.setViewportSize({ width: 568, height: 320 });
+  for (const name of ["By rank", "By suit", "Undo reorder"]) {
+    await expect(button(page, name)).toBeInViewport({ ratio: 1 });
+  }
+  await expect(card).toHaveAttribute("aria-pressed", "true");
+  expect(await order(page)).toEqual(arranged);
+  await button(page, "Undo reorder").press("Tab");
+  await expect(button(page, "Sort")).toHaveAttribute("aria-expanded", "false");
+  await button(page, "Sort").click();
+  await button(page, "Undo reorder").click();
+  expect(await order(page)).toEqual(before);
+  await expect(button(page, "Play")).toBeEnabled();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
 
 test("a full house fits between opponents and a blocked store survives handoff", async ({
   page,

@@ -22,6 +22,14 @@ Run `pnpm test:club` for isolated profile, recovery and multiplayer checks on po
 
 Profile data lives in the club schema. The saved table below still uses development seats. Do not forward loopback links to other devices or expose either development server publicly.
 
+## Review a completed match
+
+Open **Recent matches** in the lobby. Select a date and player group to see the scores for all nine deals. **So far** shows cumulative penalties after the first and second rounds. The lowest final total wins. A tie for lowest is a draw. The list includes your last 20 completed club matches and excludes unfinished and abandoned games.
+
+## Optional club installation
+
+Open [the club](http://127.0.0.1:5194/) in a regular Chrome profile on the host computer. Use the browser's installation option to open KINEZI in a separate window. The local server and database must keep running. A previously loaded app can show a connection notice offline. Profiles and gameplay require a connection. To switch to a waiting update, close all club windows and tabs in that browser profile and reopen the club.
+
 ## Try a saved match
 
 With the prepared local database running, use `pnpm dev:saved` and open [the saved table](http://127.0.0.1:5192/) in three independently opened tabs. Join once per tab. Play a card and refresh the page. To rehearse a server interruption, stop the application with Ctrl+C in its terminal and run `pnpm dev:saved` again. Leave the tabs and database open. The server resumes the unfinished match. The clients reconnect and recover their seats, cards and scores. A finished match stays in the database. Restart after finishing to begin a fresh match.

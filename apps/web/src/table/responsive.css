@@ -471,6 +471,32 @@
       width: min(6.5dvh, 45px);
     }
   }
+  @media (orientation: portrait) and (max-height: 640px) {
+    .rail {
+      flex-basis: 184px;
+    }
+    .opponents {
+      top: 12px;
+    }
+    .opponent {
+      gap: 6px;
+    }
+    .backs {
+      height: 25px;
+    }
+    .crest > svg {
+      width: 42px;
+    }
+    .center-play h1 {
+      font-size: 20px;
+    }
+    .hand-area {
+      margin-top: 10px;
+    }
+    .hand-grid {
+      margin-top: 14px;
+    }
+  }
   @media (orientation: landscape) and (max-height: 350px) {
     .rail {
       flex-basis: 108px;
@@ -568,8 +594,19 @@
       bottom: 2%;
     }
   }
+  @media (orientation: landscape) and (max-height: 480px) {
+    .sort-options {
+      top: auto;
+      bottom: calc(100% + 6px);
+    }
+    .sort-options button {
+      min-height: 40px;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
-    * {
+    button,
+    .hand-area .card-button,
+    .hand-area .card-button:hover {
       transition: none;
     }
   }

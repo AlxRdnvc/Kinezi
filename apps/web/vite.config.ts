@@ -19,7 +19,14 @@ export default defineConfig(({ command, mode }) => {
         transformIndexHtml: {
           order: "pre",
           handler: (html: string) =>
-            html.replace("/src/main.tsx", club ? "/src/club/main.tsx" : "/src/network/main.tsx"),
+            html
+              .replace(
+                "</head>",
+                club
+                  ? '<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"></head>'
+                  : "</head>",
+              )
+              .replace("/src/main.tsx", club ? "/src/club/main.tsx" : "/src/network/main.tsx"),
         },
       },
     ],

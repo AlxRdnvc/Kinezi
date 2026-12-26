@@ -200,3 +200,26 @@
     font-size: 12px;
   }
 }
+.history-button {
+  width: 100%;
+  margin-bottom: 16px;
+}
+.history-list {
+  display: grid;
+  gap: 10px;
+}
+.lobby .history-list button {
+  text-align: left;
+  justify-content: space-between;
+  padding: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.history-list span {
+  display: grid;
+  gap: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.history-list svg {
+  flex: none;
+}

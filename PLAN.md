@@ -1,8 +1,8 @@
 # KINEZI development plan
 
-**2026-12-26 · Phase 5 in progress · 23 of 40 tasks completed.** Storage checkpoint pushed to origin/main at `7763ac7`. Club profiles and multiplayer integration are local.
+**2026-12-26 · Phase 6 in progress · 25 of 40 tasks completed.** Club integration and reorder undo pushed to origin/main at `3867c3b`. PWA, mobile and saved score changes are local.
 
-**Next action** — Continue P5.1 mobile interaction checks. The owner requested continued development. P3.4 still needs a human trial and physical phone checks remain open.
+**Next action** — Continue P6.2 with player statistics and the club leaderboard. The owner requested continued development. P3.4 still needs a human trial and physical phone checks remain open.
 
 The shortest route to three people playing is through a verified engine, one reusable table and a restricted development server. Prove the network game in Phase 3. Introduce durable storage and real identity before any external trial. Keep voice and PWA work independent from basic play.
 
@@ -122,7 +122,7 @@ P4.4 followed P4.1 to verify the database using the working three-client table. 
 ## Phase 5 · Mobile experience and PWA · IN PROGRESS
 
 - [ ] P5.1 Refine gestures, focus, keyboard alternatives, safe areas, contrast and motion. Profile dragging and renders on real phones. Consider spacing, group drag and undo after basic gestures pass.
-- [ ] P5.2 Ship manifest, icons, optional standalone display and static-only caching. Test upgrades across an active match, reconnection and offline feedback with no sensitive cache entries.
+- [x] P5.2 Ship manifest, icons, optional standalone display and static-only caching. Test upgrades across an active match, reconnection and offline feedback with no sensitive cache entries.
 - [ ] P5.3 Verify real iPhone Safari and Android Chrome, desktop Chrome, Safari and Edge, plus Firefox where practical. Compare with the reference and record fixes and remaining limits.
 
 ### P5.1 checkpoint on 2026-12-26
@@ -131,11 +131,31 @@ One-step local undo in Sort covers drag, keyboard moves and sorting. Escape and 
 
 `pnpm check` passed 47 tests and `pnpm build:local` succeeded. Both `pnpm test:club` checks passed in 17.68 s. The first focused browser run missed a mouse drop during development. After edits finished, `pnpm test:e2e --grep 'non-adjacent|cross-row' --repeat-each=2` passed all four runs in 28.2 s. Monitor drag reliability. Touch was emulated. Real phones, performance and inset rendering remain unverified.
 
-## Phase 6 · Results and rematch · PLANNED
+### Small-screen regression on 2026-12-26
 
-- [ ] P6.1 Complete the saved scoreboard and match detail with nine rows, round subtotals, running totals and correct draw presentation. Verify against stored results.
+At 320 × 568 the action row originally extended 29 px below the viewport. Compact table decoration now leaves the full hand and buttons visible. Short landscape screens open Sort upward. Leaving the menu with Tab closes it. Reduced motion suppresses card transitions. Reviewed both orientations in desktop Chrome.
+
+`pnpm check` passed 47 tests and `pnpm build:local` succeeded. `pnpm test:e2e` passed 18 tests in 1.8 min including 11 viewport sizes, rotation with a selected card, undo, touch and both nine-deal trials. `pnpm test:club` passed both cases in 27.58 s. Physical phones remain untested.
+
+### P5.2 checkpoint on 2026-12-26
+
+The club build includes a standalone manifest and a versioned public shell. Local desktop Chrome reported no manifest errors or installation blockers in an isolated regular profile. All three PNGs decoded at 180, 192 and 512 pixels. No installation was performed.
+
+`pnpm check` passed 47 tests. `pnpm test:club` passed both cases in 20.37 s excluding build. Offline reload showed a connection notice and restored the signed-in view on reconnection. A second worker waited during a live match while the original controller stayed active. Both caches contained only public paths without queries. Physical installation and device acceptance remain in P5.3.
+
+## Phase 6 · Results and rematch · IN PROGRESS
+
+- [x] P6.1 Complete the saved scoreboard and match detail with nine rows, round subtotals, running totals and correct draw presentation. Verify against stored results.
 - [ ] P6.2 Deliver the profile, recent matches, leaderboard and basic statistics. Test empty histories, draws and exclusion of unfinished and abandoned matches.
 - [ ] P6.3 Rematch by consent at the same table with a new match ID. Preserve prior results and reject delayed actions from the old match.
+
+### P6.1 checkpoint on 2026-12-26
+
+Recent matches shows the signed-in member’s latest 20 completed games. The shared scorecard shows nine deals, round subtotals and cumulative totals after three and six deals, followed by final totals. Only display names and result data leave the server.
+
+- `pnpm check` passed 47 tests. `KINEZI_LOCAL_DB=1 pnpm test:db` passed in 2.27 s. Compared all 27 saved penalties, player order, totals and lowest seats with the final engine view for each participant. Confirmed empty results for an outsider and an ongoing game.
+- `pnpm test:club` passed both cases in 19.38 s. Verified empty history, exclusion after abandonment and a simulated two-way draw with known subtotals in the mobile dialog.
+- Both nine-deal browser regressions passed in 54.0 s. The local club returned 401 for unauthenticated history access.
 
 ## Phase 7 · Communication · PLANNED
 

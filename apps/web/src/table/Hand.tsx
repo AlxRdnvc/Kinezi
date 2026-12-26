@@ -152,15 +152,17 @@ export function Hand({
   }
   useEffect(() => {
     if (!sorting) return;
-    const away = (e: PointerEvent) => {
+    const away = (e: Event) => {
       if (!sortBox.current?.contains(e.target as Node)) setSorting(false);
     };
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeSort();
     };
+    document.addEventListener("focusin", away);
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", key);
     return () => {
+      document.removeEventListener("focusin", away);
       document.removeEventListener("pointerdown", away);
       document.removeEventListener("keydown", key);
     };

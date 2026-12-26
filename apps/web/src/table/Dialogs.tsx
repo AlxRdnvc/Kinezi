@@ -57,7 +57,10 @@ export function Scores({
   advance,
   locked = false,
 }: {
-  view: PlayerView;
+  view: Pick<
+    PlayerView,
+    "phase" | "turn" | "top" | "players" | "scores" | "lowest" | "totals" | "deal"
+  >;
   advance?: (() => void) | undefined;
   locked?: boolean;
 }) {
@@ -115,6 +118,18 @@ export function Scores({
                   <td key={i}>{rows.length > first ? subtotal[i] : "—"}</td>
                 ))}
               </tr>
+              {round < 2 && rows.length >= first + 3 && (
+                <tr className="running">
+                  <th>{en.running}</th>
+                  {SEATS.map((seat) => (
+                    <td key={seat}>
+                      {rows
+                        .slice(0, first + 3)
+                        .reduce((sum, row) => sum + (row.points[seat] ?? 0), 0)}
+                    </td>
+                  ))}
+                </tr>
+              )}
             </tbody>
           );
         })}

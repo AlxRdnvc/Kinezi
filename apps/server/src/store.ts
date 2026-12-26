@@ -1,6 +1,9 @@
 import { randomInt } from "node:crypto";
 import {
   type Match,
+  type Points,
+  totals,
+  lowestSeats,
   type Seat,
   SEATS,
   restore,
@@ -8,7 +11,7 @@ import {
   startMatch,
   viewFor,
 } from "@kinezi/engine";
-import { type Ack, intent } from "@kinezi/protocol";
+import { type Ack, intent, matchHistory } from "@kinezi/protocol";
 import { transaction, type Database } from "./db.ts";
 import { secureDeal } from "./deal.ts";
 import { fingerprintOf, transition } from "./transition.ts";
@@ -180,4 +183,45 @@ export async function commitMove(db: Database, player: string, input: unknown): 
     }
     return receipt(matchId, actionId, version);
   });
+}
+
+// Read only the score ledger. Each player must occupy one seat for all nine deals.
+export async function historyFor(db: Database, player: string) {
+  const rows = await db<
+    { id: string; closed_at: Date | string; names: string[]; deals: Points[] }[]
+  >`
+    with recent as (
+      select m.id,m.closed_at from matches m
+      where m.status='finished' and exists (
+        select 1 from deal_results r where r.match_id=m.id and r.player_id=${player}
+      )
+      order by m.closed_at desc,m.id desc limit 20
+    ), deals as (
+      select m.id,m.closed_at,r.deal,
+        jsonb_agg(p.name order by r.seat) as names,
+        jsonb_agg(r.points order by r.seat) as points
+      from recent m join deal_results r on r.match_id=m.id join players p on p.id=r.player_id
+      group by m.id,m.closed_at,r.deal having count(*)=3
+    )
+    select id, closed_at, names, jsonb_agg(points order by deal) as deals
+    from deals group by id,closed_at,names having count(*)=9
+    order by closed_at desc,id desc`;
+  return matchHistory.parse(
+    rows.map((row) => {
+      const scores = row.deals.map((points, i) => {
+        const winner = SEATS.find((s) => points[s] === 0);
+        if (winner === undefined) throw Error("INVALID_SCORE");
+        return { deal: i + 1, points, winner };
+      });
+      const sums = totals(scores);
+      return {
+        id: row.id,
+        finishedAt: new Date(row.closed_at).toISOString(),
+        players: row.names,
+        scores: scores.map(({ deal, points }) => ({ deal, points })),
+        totals: sums,
+        lowest: lowestSeats(sums),
+      };
+    }),
+  );
 }

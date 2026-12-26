@@ -1,3 +1,4 @@
+import { History } from "./History.tsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { type Command, type LobbyView, lobby, seatLink } from "@kinezi/protocol/lobby";
@@ -129,6 +130,7 @@ export function Lobby({
         </div>
         <div className="lobby-grid">
           <aside>
+            <History />
             <form
               onSubmit={(event) => {
                 event.preventDefault();

@@ -16,6 +16,9 @@ import { Suit } from "../table/Card.tsx";
 import "../styles.css";
 import "./club.css";
 
+if ("serviceWorker" in navigator) {
+  void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
+}
 const t = en.club;
 const initialTable = location.hash.startsWith("#table=") ? location.hash : "";
 const initialInvite = new URLSearchParams(location.hash.slice(1)).get("invite") ?? "";
@@ -116,9 +119,26 @@ function Club() {
     }
   }
   useEffect(() => {
-    void request("me")
-      .then((info) => setProfile(info ? account.parse(info) : null))
-      .catch(() => setError(t.unavailable));
+    let stopped = false;
+    async function connect() {
+      try {
+        const info = await request("me");
+        if (stopped) return;
+        setProfile(info ? account.parse(info) : null);
+        setError("");
+      } catch {
+        if (stopped) return;
+        if (!navigator.onLine) {
+          setError(t.offlineStart);
+          window.addEventListener("online", connect, { once: true });
+        } else setError(t.unavailable);
+      }
+    }
+    void connect();
+    return () => {
+      stopped = true;
+      window.removeEventListener("online", connect);
+    };
   }, []);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

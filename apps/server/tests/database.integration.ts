@@ -2,7 +2,15 @@ import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { migrateDatabase, openDatabase } from "../src/db.ts";
-import { createTable, reserveSeat, ready, start, resume, commitMove } from "../src/store.ts";
+import {
+  historyFor,
+  createTable,
+  reserveSeat,
+  ready,
+  start,
+  resume,
+  commitMove,
+} from "../src/store.ts";
 
 test("empty schema, competing seats, durable moves, rollback and restart", async () => {
   const schema = `test_${randomUUID().replaceAll("-", "")}`;
@@ -81,6 +89,7 @@ test("empty schema, competing seats, durable moves, rollback and restart", async
         tableId: table,
         expectedVersion: version,
       };
+      if (version === 100) assert.deepEqual(await historyFor(db, host), []);
       if (version === 45) {
         await db`alter table deal_results add constraint injected_failure check (deal<>1)`;
         await assert.rejects(commitMove(db, player, intent), { code: "23514" });
@@ -89,9 +98,18 @@ test("empty schema, competing seats, durable moves, rollback and restart", async
       }
       assert((await commitMove(db, player, intent)).ok);
     }
+    assert.deepEqual(await historyFor(db, outsider), []);
     const final = await resume(db, table, host);
     assert.equal(final?.view.phase, "finished");
     assert.equal(final?.view.scores.length, 9);
+    for (const id of members) {
+      const [report] = await historyFor(db, id);
+      assert.equal(report?.id, matchId);
+      assert.deepEqual(report?.players, final?.view.players);
+      assert.deepEqual(report?.scores, final?.view.scores);
+      assert.deepEqual(report?.totals, final?.view.totals);
+      assert.deepEqual(report?.lowest, final?.view.lowest);
+    }
     assert.equal((await db`select count(*)::int n from deal_results`)[0]?.n, 27);
     assert.equal((await db`select count(*)::int n from match_actions`)[0]?.n, 422);
   } finally {

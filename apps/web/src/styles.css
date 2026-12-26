@@ -556,6 +556,9 @@
   th {
     font-weight: 600;
   }
+  .running {
+    color: var(--gold);
+  }
   .subtotal {
     background: #223435;
     color: #c5d7cf;

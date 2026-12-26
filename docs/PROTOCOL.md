@@ -22,6 +22,10 @@ The standalone club uses the `/api/v1` prefix. [Identity schemas](../packages/pr
 | DELETE /invitations/:id | `{revoked:true}`. Idempotent owner revocation. |
 
 The club client strips the invitation fragment before fetching account data. API responses use no-store. Sessions last 30 days with HttpOnly and SameSite=Lax. Local HTTP on 127.0.0.1 restricts the path to `/api/v1`. HTTPS configuration sets Secure and Path=/. Errors use INVALID, DENIED, UNAUTHORIZED, CONFLICT, LIMIT or UNAVAILABLE. A limited route allows ten attempts per source IP per minute per server process.
+## Completed matches
+
+Authenticated `GET /api/v1/history` returns `{ok:true,data}` with up to 20 entries validated by `matchHistory`, newest first. The session identifies the participant. Each record contains a match ID, completion time, three display names in seat order, nine score rows, totals and all seats tied for the lowest total. The server reads completed score rows only. A missing or invalid session receives HTTP 401.
+
 ## Implemented club sockets
 
 The [club schemas](../packages/protocol/src/lobby.ts) use the session cookie on same-origin `/api/v1/socket.io`. Connect with `{protocol:1}` for the lobby. Keep this socket open while playing. Add `tableId` on a second connection for a seated player. The table uses the development game events and receipt semantics described above.

@@ -62,3 +62,17 @@ export const ack = z.discriminatedUnion("ok", [
 export type Intent = z.infer<typeof intent>;
 export type State = z.infer<typeof state>;
 export type Ack = z.infer<typeof ack>;
+
+export const matchHistory = z
+  .array(
+    z.strictObject({
+      id,
+      finishedAt: z.iso.datetime(),
+      players: triple(z.string().min(1).max(24)),
+      scores: z.array(z.strictObject({ deal, points })).length(9),
+      totals: triple(z.int().min(0).max(144)),
+      lowest: z.array(seat).min(1).max(3),
+    }),
+  )
+  .max(20);
+export type MatchHistory = z.infer<typeof matchHistory>;

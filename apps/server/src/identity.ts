@@ -1,3 +1,4 @@
+import { historyFor } from "./store.ts";
 import { attachRooms } from "./rooms.ts";
 import { createHash, randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -136,6 +137,11 @@ export async function clubApp(db: Database, origin: string, setup?: string) {
     revoke(sessionKey(req));
     res.clearCookie(cookieName, options);
     return ok({ revoked: true });
+  });
+  app.get("/api/v1/history", async (req, res) => {
+    const player = await current(db, req);
+    if (!player) return fail(res, 401, "UNAUTHORIZED");
+    return ok(await historyFor(db, player.id));
   });
   app.get("/api/v1/me", async (req, res) => {
     const player = await current(db, req);

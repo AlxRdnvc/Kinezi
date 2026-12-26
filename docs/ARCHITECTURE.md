@@ -7,7 +7,7 @@
 | `packages/engine` | Pure strict TypeScript. Card arithmetic, combinations, comparison, transitions, scoring, legal moves and player views. No platform imports, framework, storage, clocks or implicit randomness. |
 | `packages/protocol` | Shared Zod validation and inferred wire types from [PROTOCOL.md](PROTOCOL.md). No import of server state into web code. |
 | `apps/server` | Node 24, Fastify for static assets and REST, Socket.IO on the same HTTP server. Identity, RNG adapter, table queues, database, projections, presence, bounded chat and signaling. |
-| `apps/web` | React, Vite, Tailwind CSS and dnd-kit. Local controller and player-view components with engine previews. Network controller uses Socket.IO. PWA and WebRTC are planned. |
+| `apps/web` | React, Vite, Tailwind CSS and dnd-kit. Local controller and player-view components with engine previews. Network controller uses Socket.IO. The club includes a PWA shell. WebRTC is planned. |
 | `tests` | Archive integrity and Playwright gameplay checks. The network suite drives three isolated clients. Put engine unit, exhaustive and property tests beside the package. |
 
 Create each module when it first has behavior. Use the same table component and client interface with a local development controller in Phase 2 and a socket controller in Phase 3. Remove development-only paths from release builds. The local hot-seat mode must hide the hand on device handoff. Do not put the full game snapshot in the network client.
@@ -27,6 +27,10 @@ Each connection gets a fresh strict projection. The client disables game submiss
 The socket queue orders connect, control, disconnect, sync and action handling. For a move, PostgreSQL locks the match row, checks the seated actor and snapshot, compares the action fingerprint against any receipt and checks version and deal. Both storage modes call the same transition function. One transaction updates the private snapshot and version, records the accepted action and writes any three result rows. Finishing checks the 27 result rows and closes the table. A retry reconstructs the receipt using the original accepted version. A failed transaction never publishes a view. The client reconnects on processing failure.
 
 The development repository uses row locks on the parent table for seat assignment, readiness and starting. Unique indexes protect seat occupancy and open matches even under competing requests. See [migration](../apps/server/drizzle/0000_club.sql) for implemented columns. Club identity uses the same migration history in the public schema.
+
+### Club installation and updates
+
+Only the club build links the manifest and registers a worker. The build hashes the worker and static files together. Installation preloads only the HTML shell, JS, CSS, manifest and icons without cookies. Root navigation maps to the public shell even for a match link. The worker never writes runtime responses. API and socket requests bypass the cache. Activation follows the normal browser lifecycle without forced reload or takeover. It removes only obsolete KINEZI shell caches.
 
 ### Club identity
 

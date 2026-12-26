@@ -1,6 +1,6 @@
 # KINEZI product specification
 
-**Active scope · 2026-12-26 · Phase 6 saved results and rematch.** [PLAN.md](PLAN.md) tracks delivered work. This document describes the target product. [RULES.md](docs/RULES.md) governs gameplay. [DECISIONS.md](docs/DECISIONS.md) separates confirmed requirements from proposals.
+**Active scope · 2026-12-26 · Phase 8 release validation.** [PLAN.md](PLAN.md) tracks delivered work. This document describes the target product. [RULES.md](docs/RULES.md) governs gameplay. [DECISIONS.md](docs/DECISIONS.md) separates confirmed requirements from proposals.
 
 The local club supports owner setup, invitation redemption, persistent sessions, sign-out and device recovery. Members can create private tables, join by link, resume a saved match and vote to end it without a winner when one player is offline. Both connected players must agree.
 

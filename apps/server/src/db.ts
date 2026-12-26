@@ -29,7 +29,7 @@ export function databaseConfig(env: NodeJS.ProcessEnv) {
   };
 }
 export function openDatabase(env: NodeJS.ProcessEnv, schema = "public") {
-  if (!/^(public|trial|test_[a-f0-9]{32})$/.test(schema)) throw Error("Invalid schema");
+  if (!/^(public|trial|online_test|test_[a-f0-9]{32})$/.test(schema)) throw Error("Invalid schema");
   return postgres({
     ...databaseConfig(env),
     max: 6,

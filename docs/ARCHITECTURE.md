@@ -7,7 +7,7 @@
 | `packages/engine` | Pure strict TypeScript. Card arithmetic, combinations, comparison, transitions, scoring, legal moves and player views. No platform imports, framework, storage, clocks or implicit randomness. |
 | `packages/protocol` | Shared Zod validation and inferred wire types from [PROTOCOL.md](PROTOCOL.md). No import of server state into web code. |
 | `apps/server` | Node 24, Fastify for static assets and REST, Socket.IO on the same HTTP server. Identity, RNG adapter, table queues, database, projections, presence, bounded chat and signaling. |
-| `apps/web` | React, Vite, Tailwind CSS and dnd-kit. Local controller and player-view components with engine previews. Network controller uses Socket.IO. The club includes a PWA shell. WebRTC is planned. |
+| `apps/web` | React, Vite, Tailwind CSS and dnd-kit. Local controller and player-view components with engine previews. Network controller uses Socket.IO. The club includes a PWA shell. The local club supports direct WebRTC audio. |
 | `tests` | Archive integrity and Playwright gameplay checks. The network suite drives three isolated clients. Put engine unit, exhaustive and property tests beside the package. |
 
 Create each module when it first has behavior. Use the same table component and client interface with a local development controller in Phase 2 and a socket controller in Phase 3. Remove development-only paths from release builds. The local hot-seat mode must hide the hand on device handoff. Do not put the full game snapshot in the network client.
@@ -39,6 +39,10 @@ Only the club build links the manifest and registers a worker. The build hashes 
 The API issues random 32-byte credentials and persists SHA-256 digests for invitations, recovery and sessions. A conditional update consumes an unexpired invitation in the same transaction that inserts the normalized name and session. Name conflicts roll back the redemption. Recovery atomically replaces the code, revokes older sessions and inserts the new one. Concurrent uses of one credential result in a single success. The profile response shows the recovery code once. The frontend keeps it in component state until acknowledgement.
 
 Member authorization checks expiry, revocation and disablement against PostgreSQL. Owner-only requests enforce the role in the transaction. The API checks origin on mutations and rate-limits sensitive routes. Club sockets bind to the session cookie. Recovery revokes previous sessions and closes their connections. The lobby lists online members and only the caller’s tables. A separate game socket requires a seat before receiving its private view. Commands run in per-table queues. Votes live in memory and expire on presence or match changes. The final decision closes the table and saves the abandoned snapshot in one transaction.
+
+### Rematch lifecycle
+
+Committing the ninth result clears all three readiness flags before closing the table. A closed table with a recent finished match and at least one unready seat can collect rematch consent. This excludes pre-feature tables whose initial ready flags stayed set. The table row lock serializes changes against the current revision. The third consent creates a new match with fresh cards and a new random initial dealer. The transaction reopens the table without changing seats or prior results. Abandonment never enables a rematch.
 
 ### Local table
 
@@ -121,6 +125,8 @@ The historical player IDs in results survive changes to table seating. Enforce t
 
 ## Communication and operation
 
-Keep chat and presence in this single process. Two WebRTC peers per participant at most, one per remote player. Use deterministic polite/impolite roles for negotiation, queue early ICE candidates, renegotiate or restart ICE on network change and dispose tracks and peer connections on leave. A server endpoint issues short-lived TURN credentials only to authorized participants. Keep long-lived keys server-side. No recording. A relay outage can disable some calls without affecting cards.
+Chat and call membership live in the server process. Each player can join one table call from one authenticated lobby socket. The server checks the active seat and forwards signaling only within that call. WebRTC connects each browser directly to its two peers. The lower player UUID initiates offers and up to two ICE restarts. Browser audio analysis drives the speaking indicator. No recordings or external ICE servers are configured. Direct peers may learn network addresses.
+
+Leaving the call, opening the profile, switching tables, leaving the page or disconnecting the lobby socket releases media. The lobby socket stays connected during a rematch. A failed call does not block card play. Cross-network trials and any relay require separate verification. No TURN credentials are issued.
 
 Prefer a single Render Free service with same-region Neon Free where available. Measure rather than assume cross-Atlantic latency. Use modest pooled connections, no keep-awake traffic, static asset caching and short per-player views. Avoid running two live writers during a deploy. [DECISIONS.md](DECISIONS.md) records cost assumptions and limitations. Create deployment documentation when that work starts.

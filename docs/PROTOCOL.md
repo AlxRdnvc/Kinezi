@@ -26,13 +26,18 @@ The club client strips the invitation fragment before fetching account data. API
 
 Authenticated `GET /api/v1/history` returns `{ok:true,data}` with up to 20 entries validated by `matchHistory`, newest first. The session identifies the participant. Each record contains a match ID, completion time, three display names in seat order, nine score rows, totals and all seats tied for the lowest total. The server reads completed score rows only. A missing or invalid session receives HTTP 401.
 
+## Club standings
+
+Authenticated `GET /api/v1/standings` returns `{ok:true,data}` with one row per player who has completed a club match. Fields are rank, name, self, matches, wins, draws, deals (deals won) and penalties. Only the current player's row has self set to true. The client derives losses, win percentage and mean penalties. Ranking uses all completed matches, independent of the history limit. A missing or invalid session receives HTTP 401.
+
 ## Implemented club sockets
 
 The [club schemas](../packages/protocol/src/lobby.ts) use the session cookie on same-origin `/api/v1/socket.io`. Connect with `{protocol:1}` for the lobby. Keep this socket open while playing. Add `tableId` on a second connection for a seated player. The table uses the development game events and receipt semantics described above.
 
-- `club:lobby` contains online names and IDs plus the caller's waiting and playing tables with seats, readiness, revision, match version and votes. No hands are included.
+- `club:lobby` contains online names and IDs plus the caller's waiting, playing and rematch-eligible finished tables with seats, readiness, revision, match version and votes. No hands are included.
 - `club:command` takes a discriminated object with a `type` field. The acknowledgement is `{ok:true,data}` or `{ok:false}`. Create takes a request ID. All other commands take a table ID.
 - `link` replaces the host's waiting table link for the remaining seats. `join` requires its token and a club session. The client strips the fragment before sending the token. `leave` closes a waiting table if the host leaves. `ready` sets a boolean. Only the host can `start` with a request ID and the current revision after all three are ready.
+- `rematch` requires tableId, the finished matchId, current table revision and a boolean ready flag. Only the latest finished match at a closed table is eligible for 24 hours. Each change increments the table revision. A third consent starts a new match in the same transaction. Previous match receipts stay scoped to their original IDs.
 - `vote` includes match ID, version, absent player ID and a confirmation boolean. False withdraws a vote. Count each member once across tabs. Exactly two distinct seated members must agree with the third offline across all club connections. A seated player's presence change, a successful move or process restart clears pending votes. After commit, `club:abandoned` identifies the table to member lobbies and `club:closed` closes the game view.
 
 ## Target club protocol
@@ -112,20 +117,23 @@ Clients use acknowledgements with a timeout. `T` below means `Ack<T>`. All actio
 | `table:start` | `{tableId, revision, requestId}` | `{matchId:Id}`, one start per ready table revision |
 | `game:act` | `Intent` | `Receipt` |
 | `table:rematch` | `{tableId, matchId, revision, ready:boolean}` | `Table`, start fresh only after three consents |
-| `chat:sync` | `{channel:Channel}` | `Message[]` bounded |
-| `chat:send` | `{channel:Channel, text:string, clientId:Id}` | `Message` |
-| `voice:join` / `voice:leave` | `{tableId}` | `VoiceMember[]` |
-| `voice:status` | `{tableId, muted:boolean, deafened:boolean}` | `VoiceMember[]` |
-| `voice:signal` | `{tableId, to:Id, signal:Signal}` | `{forwarded:true}`, authenticated source, specific active peer only |
+| `chat:sync` | None | `Message[]` bounded |
+| `chat:send` | `{text:string, clientId:Id}` | Boolean acknowledgement |
+| `voice:join` | `{tableId}` | Boolean acknowledgement after checking the current session and active seat |
+| `voice:leave` | None | The server removes this socket from its call |
+| `voice:status` | `{muted:boolean, deafened:boolean}` | Updates the roster |
+| `voice:signal` | `{to:Id, signal:Signal}` | Forward only to a different active participant of the same table |
 
 ```ts
 type Channel = { kind: "lobby" } | { kind: "table", tableId: Id }
-type Message = { id: Id, channel: Channel, author: Player, text: string, sentAt: Time }
-type VoiceMember = { playerId: Id, muted: boolean, deafened: boolean }
-type Signal = { description: RTCSessionDescriptionInit } | { candidate: RTCIceCandidateInit | null }
+type Message = { id: Id, author: { id: Id, name: string }, text: string, sentAt: Time }
+type VoiceMember = { id: Id, name: string, muted: boolean, deafened: boolean }
+type Signal = { type: "offer" | "answer", sdp: string } | { candidate: string, sdpMid: string | null, sdpMLineIndex: number | null, usernameFragment?: string | null }
 ```
 
-Use bounded JSON equivalents of WebRTC types in the shared package, limited to offers, answers and ICE. Do not require browser globals at runtime. Validate signaling recipient, channel, sizes and rates. Calculate speaker activity locally. Chat is plain text with a proposed 500-character limit and last 50 messages per channel. Chat is isolated by channel, rate-limited and never interpreted as HTML.
+The authenticated lobby socket carries a single call per player. The server derives the sender and table from its live call map. Abandonment emits `voice:end`. Signaling has a separate allowance of 120 frames per minute per socket.
+
+Use bounded JSON equivalents of WebRTC types in the shared package, limited to offers, answers and ICE. Do not require browser globals at runtime. Validate signaling recipient, channel, sizes and rates. Calculate speaker activity locally. The authenticated socket determines the chat channel and author. The server accepts up to 500 UTF-16 code units and keeps the last 50 messages per channel in memory for up to 64 recent channels. Six new messages per member per ten seconds are allowed across connections. An exact retry with the same client ID and author is acknowledged once more without rebroadcast while retained. Chat is isolated by channel, rate-limited and never interpreted as HTML.
 
 | Server event | Delivery |
 | --- | --- |
@@ -135,8 +143,8 @@ Use bounded JSON equivalents of WebRTC types in the shared package, limited to o
 | `table:control` | `{tableId, control:boolean}` to each affected socket |
 | `game:view` | Individual `View` after commit, never room-wide |
 | `chat:message` | `Message` to eligible channel members only |
-| `voice:members` | `{tableId, members:VoiceMember[]}` to table members |
-| `voice:signal` | `{tableId, from:Id, signal:Signal}` to designated call participant only |
+| `voice:members` | `VoiceMember[]` to call participants |
+| `voice:signal` | `{from:Id, signal:Signal}` to designated call participant only |
 | `session:revoked` | `{}` followed by disconnection |
 
 ## Retry, recovery and errors

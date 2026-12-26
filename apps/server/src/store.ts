@@ -1,4 +1,4 @@
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import {
   type Match,
   type Points,
@@ -93,23 +93,55 @@ export async function start(
     if (prior) return prior.id;
     if (revision !== undefined && parent.revision !== revision) throw Error("STALE");
     if (parent.status !== "waiting") throw Error("FROZEN");
-    const seats = await sql<
-      { player_id: string }[]
-    >`select player_id from table_seats where table_id=${table} and ready order by seat`;
-    const [a, b, c] = seats;
-    if (!a || !b || !c) throw Error("NOT_READY");
-    const game = startMatch(
-      [a.player_id, b.player_id, c.player_id],
-      randomInt(3) as Seat,
-      secureDeal(),
-    );
-    const [match] = await sql<
-      { id: string }[]
-    >`insert into matches(table_id,request_id,snapshot) values(${table},${request},${serialize(game)}::text::jsonb) returning id`;
-    if (!match) throw Error("START_FAILED");
-    await sql`update game_tables set status='playing', revision=revision+1 where id=${table}`;
-    return match.id;
+    return beginGame(sql, table, request);
   });
+}
+
+export function rematch(
+  db: Database,
+  table: string,
+  player: string,
+  matchId: string,
+  revision: number,
+  consent: boolean,
+) {
+  return transaction(db, async (sql) => {
+    const [parent] =
+      await sql`select revision from game_tables where id=${table} and status='closed' for update`;
+    if (!parent || parent.revision !== revision) throw Error("STALE");
+    const [latest] =
+      await sql`select id,status,closed_at>now()-interval '24 hours' as recent from matches where table_id=${table} order by created_at desc,id desc limit 1`;
+    if (latest?.id !== matchId || latest.status !== "finished" || !latest.recent)
+      throw Error("STALE");
+    const seats = await sql`select player_id,ready from table_seats where table_id=${table}`;
+    const self = seats.find((s) => s.player_id === player);
+    if (!self || seats.length !== 3 || seats.every((s) => s.ready)) throw Error("DENIED");
+    if (self.ready === consent) return null;
+    await sql`update table_seats set ready=${consent} where table_id=${table} and player_id=${player}`;
+    if (consent && seats.every((s) => s.ready || s.player_id === player))
+      return beginGame(sql, table, randomUUID());
+    await sql`update game_tables set revision=revision+1 where id=${table}`;
+    return null;
+  });
+}
+
+async function beginGame(sql: Database, table: string, request: string) {
+  const seats = await sql<
+    { player_id: string }[]
+  >`select player_id from table_seats where table_id=${table} and ready order by seat`;
+  const [a, b, c] = seats;
+  if (!a || !b || !c) throw Error("NOT_READY");
+  const game = startMatch(
+    [a.player_id, b.player_id, c.player_id],
+    randomInt(3) as Seat,
+    secureDeal(),
+  );
+  const [match] = await sql<
+    { id: string }[]
+  >`insert into matches(table_id,request_id,snapshot) values(${table},${request},${serialize(game)}::text::jsonb) returning id`;
+  if (!match) throw Error("START_FAILED");
+  await sql`update game_tables set status='playing', revision=revision+1 where id=${table}`;
+  return match.id;
 }
 
 export async function resume(db: Database, table: string, player: string) {
@@ -179,6 +211,7 @@ export async function commitMove(db: Database, player: string, input: unknown): 
       const [count] =
         await sql`select count(*)::int as n from deal_results where match_id=${matchId}`;
       if (count?.n !== 27) throw Error("INCOMPLETE_MATCH");
+      await sql`update table_seats set ready=false where table_id=${tableId}`;
       await sql`update game_tables set status='closed',revision=revision+1 where id=${tableId}`;
     }
     return receipt(matchId, actionId, version);

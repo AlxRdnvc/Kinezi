@@ -1,3 +1,5 @@
+import { Calls } from "./voice.ts";
+import { Chat } from "./chat.ts";
 import { createHash, randomBytes } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { Server, type Socket } from "socket.io";
@@ -6,7 +8,7 @@ import { control, intent, state, sync } from "@kinezi/protocol";
 import { type Command, clubAuth, command, lobby } from "@kinezi/protocol/lobby";
 import { type Database, transaction } from "./db.ts";
 import { Connections } from "./connections.ts";
-import { commitMove, createTable, ready, reserveSeat, resume, start } from "./store.ts";
+import { commitMove, createTable, ready, rematch, reserveSeat, resume, start } from "./store.ts";
 
 type Client = {
   socket: Socket;
@@ -31,11 +33,12 @@ const hash = (token: string) => createHash("sha256").update(token).digest("hex")
 async function rooms(db: Database, player: string) {
   return db<
     Row[]
-  >`select t.id,t.host,t.revision,t.status,m.id as match_id,coalesce(m.version,0) as version,
+  >`select t.id,t.host,t.revision,case when t.status='closed' then 'finished' else t.status end as status,m.id as match_id,coalesce(m.version,0) as version,
  json_agg(json_build_object('id',p.id,'name',p.name,'ready',s.ready,'seat',s.seat) order by s.seat) as seats
  from game_tables t join table_seats s on t.id=s.table_id join players p on s.player_id=p.id
- left join matches m on m.table_id=t.id and m.status='playing'
- where t.status in ('waiting','playing') and exists(select 1 from table_seats where table_id=t.id and player_id=${player})
+ left join matches m on m.id=(select id from matches where table_id=t.id order by created_at desc,id desc limit 1)
+ where (t.status in ('waiting','playing') or (t.status='closed' and m.status='finished'
+ and m.closed_at>now()-interval '24 hours' and exists(select 1 from table_seats where table_id=t.id and not ready))) and exists(select 1 from table_seats where table_id=t.id and player_id=${player})
  group by t.id,m.id order by t.created_at desc`;
 }
 
@@ -71,6 +74,8 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
     allowRequest: (req, done) =>
       done(null, req.headers.host === origin.host && req.headers.origin === origin.origin),
   });
+  const calls = new Calls();
+  const chat = new Chat();
   const clients = new Map<string, Client>();
   const tables = new Map<string, Connections>();
   const votes = new Map<string, Ballot>();
@@ -127,7 +132,12 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
     });
   }
   async function publish(table: string) {
-    const group = [...clients.values()].filter((c) => c.table === table);
+    // Concurrent joins enter the global registry before their seat is bound in this queue.
+    const connections = tables.get(table);
+    if (!connections) return;
+    const group = [...clients.values()].filter(
+      (c) => c.table === table && connections.has(c.socket.id),
+    );
     const present = new Set<number>();
     const views = await Promise.all(
       group.map(async (c) => {
@@ -139,6 +149,7 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
     for (const { c, data } of views) {
       if (!data || data.view.phase === "abandoned") {
         c.socket.emit("club:closed");
+        c.socket.disconnect(true);
         continue;
       }
       if (c.socket.connected)
@@ -146,7 +157,7 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
           "table:state",
           state.parse({
             ...data,
-            control: tables.get(table)?.controls(c.socket.id),
+            control: connections.controls(c.socket.id),
             online: [0, 1, 2].map((i) => present.has(i)),
           }),
         );
@@ -167,6 +178,18 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
     }
     const row = (await rooms(db, player)).find((r) => r.id === table);
     if (!row) throw Error("DENIED");
+    if (cmd.type === "rematch") {
+      const started = await rematch(db, table, player, cmd.matchId, cmd.revision, cmd.ready);
+      if (started) {
+        for (const c of clients.values())
+          if (c.table === table) {
+            c.socket.emit("club:closed");
+            c.socket.disconnect(true);
+          }
+        tables.delete(table);
+      }
+      return {};
+    }
     if (cmd.type === "vote") {
       const members = row.seats.map((p) => p.id);
       const valid = () =>
@@ -196,6 +219,7 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
         } finally {
           votes.delete(table);
         }
+        calls.close(table);
         for (const c of clients.values())
           if (members.includes(c.player) && !c.table) c.socket.emit("club:abandoned", table);
         await publish(table);
@@ -277,11 +301,17 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
         });
     });
     let count = 0,
+      signals = 0,
       windowStart = Date.now();
-    socket.use((_, next) => {
+    socket.use(([event], next) => {
       if (Date.now() - windowStart > 60000) {
         count = 0;
+        signals = 0;
         windowStart = Date.now();
+      }
+      if (event === "voice:signal") {
+        if (++signals <= 120) next();
+        return;
       }
       if (++count > 100) {
         socket.disconnect(true);
@@ -289,7 +319,27 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
       }
       next();
     });
+    // The authenticated socket fixes the channel. No client-supplied destination.
+    const channel = table ?? "lobby";
+    socket.on("chat:sync", (reply: unknown) => {
+      if (typeof reply === "function") reply(chat.history(channel));
+    });
+    socket.on("chat:send", (input: unknown, reply: unknown) => {
+      if (typeof reply !== "function" || !socket.connected) return;
+      const result = chat.send(channel, { id: player, name: c.name }, input);
+      if (result.ok && !result.duplicate) {
+        for (const recipient of clients.values()) {
+          if (recipient.table === table && recipient.socket.connected)
+            recipient.socket.emit("chat:message", result.message);
+        }
+      }
+      reply(result.ok);
+    });
     if (!table) {
+      calls.attach(socket, player, c.name, async (id) => {
+        if (!(await authorize(c.hash))) return false;
+        return (await rooms(db, player)).some((r) => r.id === id && r.status === "playing");
+      });
       socket.on("club:command", (input: unknown, reply: unknown) => {
         if (typeof reply !== "function") return;
         const parsed = command.safeParse(input);

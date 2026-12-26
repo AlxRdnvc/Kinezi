@@ -1,8 +1,8 @@
 # KINEZI development plan
 
-**2026-12-26 · Phase 6 in progress · 25 of 40 tasks completed.** Club integration and reorder undo pushed to origin/main at `3867c3b`. PWA, mobile and saved score changes are local.
+**2026-12-26 · Phase 8 local validation · 32 of 40 tasks completed.** PWA, mobile and saved scores pushed to origin/main at `bbd60fe`. Club statistics, rematches, chat, direct voice calls, release and recovery work are local.
 
-**Next action** — Continue P6.2 with player statistics and the club leaderboard. The owner requested continued development. P3.4 still needs a human trial and physical phone checks remain open.
+**Next action** — Extend P8.3 to sustained load and network loss trials. P7.4 needs three people on physical devices and separate networks. The current loopback build cannot serve remote devices. The owner requested continued development. P3.4 still needs a human trial and physical phone checks remain open.
 
 The shortest route to three people playing is through a verified engine, one reusable table and a restricted development server. Prove the network game in Phase 3. Introduce durable storage and real identity before any external trial. Keep voice and PWA work independent from basic play.
 
@@ -143,11 +143,11 @@ The club build includes a standalone manifest and a versioned public shell. Loca
 
 `pnpm check` passed 47 tests. `pnpm test:club` passed both cases in 20.37 s excluding build. Offline reload showed a connection notice and restored the signed-in view on reconnection. A second worker waited during a live match while the original controller stayed active. Both caches contained only public paths without queries. Physical installation and device acceptance remain in P5.3.
 
-## Phase 6 · Results and rematch · IN PROGRESS
+## Phase 6 · Results and rematch · DEVELOPMENT COMPLETE
 
 - [x] P6.1 Complete the saved scoreboard and match detail with nine rows, round subtotals, running totals and correct draw presentation. Verify against stored results.
-- [ ] P6.2 Deliver the profile, recent matches, leaderboard and basic statistics. Test empty histories, draws and exclusion of unfinished and abandoned matches.
-- [ ] P6.3 Rematch by consent at the same table with a new match ID. Preserve prior results and reject delayed actions from the old match.
+- [x] P6.2 Deliver the profile, recent matches, leaderboard and basic statistics. Test empty histories, draws and exclusion of unfinished and abandoned matches.
+- [x] P6.3 Rematch by consent at the same table with a new match ID. Preserve prior results and reject delayed actions from the old match.
 
 ### P6.1 checkpoint on 2026-12-26
 
@@ -157,21 +157,66 @@ Recent matches shows the signed-in member’s latest 20 completed games. The sha
 - `pnpm test:club` passed both cases in 19.38 s. Verified empty history, exclusion after abandonment and a simulated two-way draw with known subtotals in the mobile dialog.
 - Both nine-deal browser regressions passed in 54.0 s. The local club returned 401 for unauthenticated history access.
 
-## Phase 7 · Communication · PLANNED
+### P6.2 checkpoint on 2026-12-26
 
-- [ ] P7.1 Add separate bounded lobby and table chats, unread indicators, emoji and responsive panels. Test access, rate limits, text safety and uninterrupted dragging.
-- [ ] P7.2 Add authenticated WebRTC signaling, two-peer mesh, negotiation, ICE restart and short-lived relay credentials conditional on zero-spend verification. Test outsider rejection.
-- [ ] P7.3 Build optional join, leave, mute, deafen and speaker status. Verify permission denial, track disposal, rematch continuity and playable cards on call failure.
+Profile and leaderboard use all complete nine-deal results. Rank by ascending mean penalties per match before rounding. Equal means share a competition rank. This is a display default subject to owner review.
+
+- `pnpm check` passed 47 tests. `KINEZI_LOCAL_DB=1 pnpm test:db` passed in 1.76 s. Verified a full match against engine totals and synthetic ledger cases for shared lowest and higher scores, uneven match counts and exclusion of unfinished and abandoned games.
+- `pnpm test:club` passed both cases in 15.87 s. Tested a real empty leaderboard and mobile rendering of the leaderboard and personal record with fixture data.
+
+### P6.3 checkpoint on 2026-12-26
+
+A completed club match offers a rematch in the lobby for 24 hours, an initial implementation default. Consent survives disconnects and can be withdrawn before the last acceptance. The leaderboard and profile now include win percentage and deals won.
+
+- `KINEZI_LOCAL_DB=1 pnpm test:db` passed in 4.79 s. Tested withdrawal, stale consent, non-member denial, competing final confirmations, same seats, a fresh ID and version, rejection of a delayed old move and unchanged prior scores.
+- `pnpm test:club` passed both cases in 32.02 s. The test played 422 transitions through the database layer, gathered consent in three browser profiles and opened the new hands. Abandoning the second game left only the first in history, with all 27 scores intact.
+- Phase checks passed. `pnpm check` ran 47 tests, `pnpm build:local` succeeded and engine line and branch coverage remained 100%. Exhaustive checks took 10.07 s and the seeded 10,000-match simulation took 39.14 s. The restart test passed in 14.74 s and all 18 browser scenarios passed in 1.8 min.
+
+## Phase 7 · Communication · IN PROGRESS
+
+- [x] P7.1 Add separate bounded lobby and table chats, unread indicators, emoji and responsive panels. Test access, rate limits, text safety and uninterrupted dragging.
+- [x] P7.2 Add authenticated WebRTC signaling, two-peer mesh, negotiation, ICE restart and short-lived relay credentials conditional on zero-spend verification. Test outsider rejection.
+- [x] P7.3 Build optional join, leave, mute, deafen and speaker status. Verify permission denial, track disposal, rematch continuity and playable cards on call failure.
 - [ ] P7.4 Run three-person audio trials on physical devices and different networks, including forced relay if approved. Document background limitations and connection failures.
 
-## Phase 8 · Release validation · PLANNED
+### P7.1 checkpoint on 2026-12-26
 
-- [ ] P8.1 Produce a single-origin production build. Verify no dev identities, private snapshots, secrets or debug tools ship. Recheck quotas, budgets and region choices.
-- [ ] P8.2 Write `docs/DEPLOYMENT.md` with migration, backup, restore and rollback procedures. Prove recovery on isolated data and after service suspension.
+Club lobby and table chat use separate authenticated sockets. Messages are plain text with emoji, timestamps and unread badges while the channel is mounted. The chat dialog opens at the side on desktop and at the bottom on narrow screens. History stays in server memory only.
+
+- `pnpm check` passed 48 tests, including chat isolation, text limits, deduplication and rate and retention bounds.
+- `pnpm test:club` passed both cases in 20.01 s. Verified lobby delivery, unread reset, text rendering of HTML, private table isolation, rejection of the seventh rapid message, and a mouse drag during an incoming message with selection and version preserved. Four isolated Chrome profiles used a 375 px viewport. Physical devices remain unverified.
+
+### P7.2 and P7.3 checkpoint on 2026-12-26
+
+The authenticated lobby connection carries table-scoped signaling across rematches. Direct audio is optional. Each browser has two peer connections in a full call. The caller can mute capture, silence incoming audio or leave. Speech indication uses local audio analysis. No external ICE service or relay credentials are configured. Relay support remains conditional on cost verification and authorization.
+
+- `pnpm check` passed all 48 tests and type checks. `pnpm test:club` passed both integration tests in 28.82 s. Chrome used simulated audio devices. Verified six inbound audio streams via WebRTC packet counters across three profiles, outsider denial, simulated permission denial and retry, two participants retaining their calls across a rematch, mute, deafen, closed peer connections and stopped tracks. Card play and recovery continued after leaving voice.
+- Injecting a failed connection event caused the offerer to negotiate a new ICE generation and return to connected state. This is a browser test on one machine. It does not establish cross-network reliability, real speech quality, mobile background behavior or relay operation.
+
+## Phase 8 · Release validation · IN PROGRESS
+
+- [x] P8.1 Produce a single-origin production build. Verify no dev identities, private snapshots, secrets or debug tools ship. Recheck quotas, budgets and region choices.
+- [x] P8.2 Write `docs/DEPLOYMENT.md` with migration, backup, restore and rollback procedures. Prove recovery on isolated data and after service suspension.
 - [ ] P8.3 Run 18 clients at six independent tables, including long sessions and varied Serbia/US latency and packet loss. Report responsiveness, memory, duplicates, isolation, usage and restart behavior.
+Temporary HTTPS trial verified in desktop Chrome at 375 and 1366 px with active service worker and no installability errors. Permanent free hosting and physical device validation remain pending.
+
 - [ ] P8.4 Verify the existing private repo and CI, then configure a free provider trial only with explicit authorization. Verify TLS, database access, cold starts, redacted diagnostics and zero-cost safeguards.
 - [ ] P8.5 Run full regression, privacy checks and several real nine-deal matches including US players, phones, refresh and network loss. Resolve critical defects before acceptance.
 - [ ] P8.6 Obtain explicit release approval. Deploy only within that approval, verify invitation flow and recovery, and document user guidance and observed usage.
+
+### P8.1 and P8.2 local checks on 2026-12-26
+
+- Separated trial registration and local-only copy from the club bundle. `pnpm build` verified the asset list and known development markers. `pnpm test:release` passed in 2.88 s against a disposable schema with injected HTTPS-origin requests. Checked first owner setup, replay rejection, wrong origin and host, access restrictions, static files and restart without setup credentials.
+- `pnpm check` passed 49 tests. The restart rehearsal passed in 14.26 s, all 18 browser checks in 1.5 min and both club integration cases in 33.25 s. The [release guide](docs/DEPLOYMENT.md) records the initial free-plan and Frankfurt region review.
+- `KINEZI_LOCAL_DB=1 pnpm test:db` passed in 3.11 s with two isolated schemas. Verified encrypted backup, wrong key, overwrite denial, transactional rollback on a forced ninth-deal insert failure, empty-target enforcement, exclusion of sessions and invitations, history, standings, hands, receipt replay and independent continued play.
+- `pnpm test:cold` passed in 4.57 s. A disposable PostgreSQL 17 cluster stopped, started again and recovered a saved hand with duplicate protection. This locally rehearses the recovery steps. Actual provider suspension, proxy behavior, external TLS, account limits and deployment remain unverified. No provider resources created.
+
+
+### P8.3 initial load rehearsal on 2026-12-26
+
+The first six-table run failed a control assertion during concurrent joins. Publishing now waits for each socket to bind to a seat. `pnpm test:load` then completed in 73.19 s with 18 simulated players, 36 connections and six independent nine-deal games. The server instance was recreated after four deals. The test compared each returning hand and version, seat ownership, table chat isolation and final results. It found zero violations, 2,532 action rows and 162 score rows after 72 repeated requests. Both club integration tests passed again in 29.48 s after the fix.
+
+The 95th percentile move acknowledgement times were 67 ms and 173 ms with respective synthetic round-trip delays of 30 ms and 150 ms. All clients and the server shared one process with RSS of 228 MiB at baseline and 290 MiB peak. Inbound client events measured 18,521,440 JSON bytes. These measurements exclude audio, database traffic and protocol overhead. Long sessions, packet-level loss and actual Serbia to US conditions remain open.
 
 ## Owner involvement estimate
 

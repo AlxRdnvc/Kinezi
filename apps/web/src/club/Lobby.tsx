@@ -1,3 +1,6 @@
+import { useVoice } from "./Voice.tsx";
+import { Chat } from "./Chat.tsx";
+import { Leaderboard } from "./Standings.tsx";
 import { History } from "./History.tsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
@@ -97,7 +100,8 @@ export function Lobby({
       setBusy(false);
     }
   }
-  if (game) return <Network tableId={game} back={back} />;
+  const voice = useVoice(socket, player, game, connected);
+  if (game) return <Network tableId={game} back={back} voice={voice.button} />;
   const online = new Set(data?.online.map((p) => p.id));
   const disabled = !connected || busy;
   return (
@@ -108,7 +112,15 @@ export function Lobby({
             <Suit index={3} />
             {en.title}
           </div>
-          <button type="button" onClick={showAccount}>
+          {voice.button}
+          <Chat socket={socket} connected={connected} />
+          <button
+            type="button"
+            onClick={() => {
+              voice.leave();
+              showAccount();
+            }}
+          >
             <UserRound />
             {t.account}
           </button>
@@ -131,6 +143,7 @@ export function Lobby({
         <div className="lobby-grid">
           <aside>
             <History />
+            <Leaderboard />
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -214,7 +227,28 @@ export function Lobby({
                       </div>
                     );
                   })}
-                  {table.status === "waiting" ? (
+                  {table.status === "finished" && table.matchId ? (
+                    <div className="lobby-actions">
+                      <span>{t.rematchCount(table.seats.filter((s) => s.ready).length)}</span>
+                      <button
+                        type="button"
+                        className={self?.ready ? "plain" : "primary"}
+                        disabled={disabled}
+                        onClick={() =>
+                          table.matchId &&
+                          send({
+                            type: "rematch",
+                            tableId: id,
+                            matchId: table.matchId,
+                            revision: table.revision,
+                            ready: !self?.ready,
+                          })
+                        }
+                      >
+                        {self?.ready ? t.withdraw : t.rematch}
+                      </button>
+                    </div>
+                  ) : table.status === "waiting" ? (
                     <>
                       {own && table.seats.length < 3 && (
                         <div className="link-maker">

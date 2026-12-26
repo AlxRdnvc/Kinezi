@@ -1,3 +1,5 @@
+import { Stats } from "./Standings.tsx";
+import { History } from "./History.tsx";
 import { Lobby } from "./Lobby.tsx";
 import { useState, useEffect, useCallback, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
@@ -251,6 +253,8 @@ function Club() {
                     </>
                   ) : (
                     <>
+                      <Stats personal />
+                      <History />
                       {player.owner ? (
                         <>
                           <h2>{t.inviteTitle}</h2>

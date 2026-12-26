@@ -1,0 +1,166 @@
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
+import type { Socket } from "socket.io-client";
+import { MessageCircle, Send, X } from "lucide-react";
+import { chatLog, chatMessage, type ChatMessage } from "@kinezi/protocol/lobby";
+import { en } from "../i18n/en.ts";
+import "./chat.css";
+
+const t = en.chat;
+const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+export function Chat({
+  socket,
+  connected,
+  table = false,
+}: {
+  socket: RefObject<Socket | null>;
+  connected: boolean;
+  table?: boolean;
+}) {
+  const title = table ? t.table : t.lobby;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const log = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [unread, setUnread] = useState(0);
+  const [draft, setDraft] = useState("");
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const retry = useRef<{ clientId: string; text: string } | null>(null);
+  const bottom = useRef(true);
+  useEffect(() => {
+    const client = socket.current;
+    if (!connected || !client) return;
+    let disposed = false;
+    const receive = (raw: unknown) => {
+      const result = chatMessage.safeParse(raw);
+      if (!result.success) return;
+      setMessages((old) => [...old, result.data].slice(-50));
+      if (!dialog.current?.open) setUnread((n) => Math.min(n + 1, 50));
+    };
+    client.on("chat:message", receive);
+    client.timeout(5000).emit("chat:sync", (error: unknown, raw: unknown) => {
+      if (disposed || error) return;
+      const data = chatLog.safeParse(raw);
+      if (data.success) setMessages(data.data);
+    });
+    return () => {
+      disposed = true;
+      client.off("chat:message", receive);
+    };
+  }, [socket, connected]);
+  useEffect(() => {
+    if (!open) return;
+    dialog.current?.showModal();
+    setUnread(0);
+    bottom.current = true;
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [open]);
+  const last = messages.at(-1)?.id;
+  useEffect(() => {
+    if (last && bottom.current && log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [last]);
+  async function submit() {
+    const client = socket.current;
+    const text = draft.trim();
+    if (!client?.connected || pending || !text) return;
+    if (retry.current?.text !== text) retry.current = { clientId: crypto.randomUUID(), text };
+    setPending(true);
+    setFailed(false);
+    try {
+      const accepted = await client.timeout(5000).emitWithAck("chat:send", retry.current);
+      if (accepted !== true) throw Error("REJECTED");
+      retry.current = null;
+      setDraft("");
+      bottom.current = true;
+      if (log.current) log.current.scrollTop = log.current.scrollHeight;
+    } catch {
+      setFailed(true);
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <>
+      <button
+        className="chat-toggle"
+        type="button"
+        aria-label={title}
+        aria-haspopup="dialog"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        <MessageCircle />
+        {unread > 0 && <b aria-live="polite">{unread}</b>}
+      </button>
+      {open &&
+        createPortal(
+          <dialog
+            className="chat-sheet"
+            ref={dialog}
+            aria-label={title}
+            onClose={() => setOpen(false)}
+          >
+            <div className="chat-heading">
+              <h2>{title}</h2>
+              <button type="button" aria-label={en.close} onClick={() => dialog.current?.close()}>
+                <X />
+              </button>
+            </div>
+            <div
+              className="chat-log"
+              role="log"
+              ref={log}
+              onScroll={(event) => {
+                const el = event.currentTarget;
+                bottom.current = el.scrollHeight - el.clientHeight - el.scrollTop < 36;
+              }}
+            >
+              {!messages.length && <p>{t.empty}</p>}
+              {messages.map((m) => (
+                <div key={m.id}>
+                  <strong>{m.author.name}</strong>{" "}
+                  <time dateTime={m.sentAt}>{clock.format(new Date(m.sentAt))}</time>
+                  <p dir="auto">{m.text}</p>
+                </div>
+              ))}
+            </div>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void submit();
+              }}
+            >
+              {!connected ? (
+                <p role="status">{en.connecting}</p>
+              ) : (
+                failed && <p role="alert">{t.failed}</p>
+              )}
+              <input
+                aria-label={t.message}
+                placeholder={t.message}
+                value={draft}
+                autoComplete="off"
+                readOnly={pending}
+                maxLength={500}
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                  setFailed(false);
+                }}
+              />
+              <button
+                type="submit"
+                className="primary"
+                aria-label={t.send}
+                disabled={pending || !connected || !draft.trim()}
+              >
+                <Send />
+              </button>
+            </form>
+          </dialog>,
+          document.body,
+        )}
+    </>
+  );
+}

@@ -1,0 +1,81 @@
+import { useEffect, useState } from "react";
+import { Trophy } from "lucide-react";
+import { standings, type Standings } from "@kinezi/protocol";
+import { en } from "../i18n/en.ts";
+import { Dialog } from "../table/Dialogs.tsx";
+import "./standings.css";
+
+const t = en.standings;
+export function Stats({ personal = false }: { personal?: boolean }) {
+  const [rows, setRows] = useState<Standings>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const res = await fetch("/api/v1/standings", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!res.ok) throw Error("UNAVAILABLE");
+        setRows(standings.parse((await res.json()).data));
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, []);
+  if (failed) return <p role="alert">{en.club.unavailable}</p>;
+  if (!rows) return <p role="status">{en.club.loading}</p>;
+  const visible = personal ? rows.filter((r) => r.self) : rows;
+  if (!visible.length) return <p>{personal ? t.first : t.empty}</p>;
+  return (
+    <div className="standings">
+      {!personal && <p className="note">{t.rule}</p>}
+      {visible.map((row) => (
+        <div key={row.name} className={row.self ? "standing mine" : "standing"}>
+          <div className="standing-head">
+            <span>#{row.rank}</span>
+            <strong>{personal ? t.personal : row.name}</strong>
+            {!personal && row.self && <span>{en.you}</span>}
+          </div>
+          <dl>
+            {[
+              [t.games, row.matches],
+              [t.wins, row.wins],
+              [t.rate, `${((100 * row.wins) / row.matches).toFixed(1)}%`],
+              [t.deals, row.deals],
+              [t.draws, row.draws],
+              [t.losses, row.matches - row.wins - row.draws],
+              [t.total, row.penalties],
+              [t.average, (row.penalties / row.matches).toFixed(2)],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Leaderboard() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="history-button" onClick={() => setOpen(true)}>
+        <Trophy />
+        {t.title}
+      </button>
+      {open && (
+        <Dialog title={t.title} close={() => setOpen(false)}>
+          <Stats />
+        </Dialog>
+      )}
+    </>
+  );
+}

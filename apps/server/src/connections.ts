@@ -3,6 +3,9 @@ export class Connections {
   protected clients = new Map<string, Seat>();
   protected controllers = new Map<Seat, string>();
 
+  has(client: string) {
+    return this.clients.has(client);
+  }
   controls(client: string) {
     const seat = this.clients.get(client);
     return seat !== undefined && this.controllers.get(seat) === client;

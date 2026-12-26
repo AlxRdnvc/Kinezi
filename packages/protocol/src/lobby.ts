@@ -10,6 +10,13 @@ export const command = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("link"), tableId: id }),
   z.strictObject({ type: z.literal("leave"), tableId: id }),
   z.strictObject({ type: z.literal("ready"), tableId: id, ready: z.boolean() }),
+  z.strictObject({
+    type: z.literal("rematch"),
+    tableId: id,
+    matchId: id,
+    revision: version,
+    ready: z.boolean(),
+  }),
   z.strictObject({ type: z.literal("start"), tableId: id, revision: version, requestId: id }),
   z.strictObject({
     type: z.literal("vote"),
@@ -28,7 +35,7 @@ export const lobby = z.strictObject({
       id,
       host: id,
       revision: version,
-      status: z.enum(["waiting", "playing"]),
+      status: z.enum(["waiting", "playing", "finished"]),
       matchId: id.nullable(),
       version,
       seats: z.array(friend.extend({ seat: z.int().min(0).max(2), ready: z.boolean() })).max(3),
@@ -38,3 +45,30 @@ export const lobby = z.strictObject({
 });
 export type LobbyView = z.infer<typeof lobby>;
 export type Command = z.infer<typeof command>;
+
+export const chatInput = z.strictObject({ clientId: id, text: z.string().max(500).trim().min(1) });
+export const chatMessage = z.strictObject({
+  id,
+  author: friend,
+  text: z.string().min(1).max(500),
+  sentAt: z.iso.datetime(),
+});
+export const chatLog = z.array(chatMessage).max(50);
+export type ChatMessage = z.infer<typeof chatMessage>;
+
+export const voiceJoin = z.strictObject({ tableId: id });
+export const voiceStatus = z.strictObject({ muted: z.boolean(), deafened: z.boolean() });
+export const voiceMembers = z.array(friend.extend(voiceStatus.shape)).max(3);
+export type VoiceMember = z.infer<typeof voiceMembers>[number];
+const signal = z.union([
+  z.strictObject({ type: z.enum(["offer", "answer"]), sdp: z.string().min(1).max(3300) }),
+  z.strictObject({
+    candidate: z.string().max(700),
+    sdpMid: z.string().max(16).nullable(),
+    sdpMLineIndex: z.int().min(0).max(10).nullable(),
+    usernameFragment: z.string().max(256).nullable().optional(),
+  }),
+]);
+export const outgoing = z.strictObject({ to: id, signal });
+export const incoming = z.strictObject({ from: id, signal });
+export type VoiceSignal = z.infer<typeof signal>;

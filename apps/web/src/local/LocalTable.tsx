@@ -1,7 +1,7 @@
 import { type Action, type Players, SEATS } from "@kinezi/engine";
 import { useEffect, useState } from "react";
 import { ChartNoAxesColumn, ChevronDown, BookOpen, Users, Eye, ArrowRight } from "lucide-react";
-import { en } from "../i18n/en.ts";
+import { en, localText } from "../i18n/en.ts";
 import { Suit } from "../table/Card.tsx";
 import { Felt } from "../table/Felt.tsx";
 import { Hand } from "../table/Hand.tsx";
@@ -83,12 +83,12 @@ export function LocalTable() {
           </div>
           <button
             type="button"
-            aria-label={en.newMatch}
+            aria-label={localText.newMatch}
             className="mode plain"
             onClick={() => setPanel("newMatch")}
           >
             <Users />
-            {en[mode]}
+            {localText[mode]}
             <ChevronDown />
           </button>
         </div>
@@ -150,7 +150,11 @@ export function LocalTable() {
         <Dialog
           close={() => setPanel(null)}
           title={
-            panel === "rules" ? en.ruleTitle : panel === "scores" ? en.scoreboard : en.newMatch
+            panel === "rules"
+              ? en.ruleTitle
+              : panel === "scores"
+                ? en.scoreboard
+                : localText.newMatch
           }
         >
           {panel === "rules" ? (

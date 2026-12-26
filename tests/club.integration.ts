@@ -1,3 +1,4 @@
+import { commitMove, resume } from "../apps/server/src/store.ts";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -43,6 +44,51 @@ test("private profiles and rotating recovery on independent browser sessions", {
     await expect(owner.getByRole("alert")).toContainText("offline");
     await expect(owner.getByText("My profile")).toHaveCount(0);
     await owner.context().setOffline(false);
+    await owner.getByText("Leaderboard").click();
+    await expect(owner.getByText("The first completed club match will appear here.")).toBeVisible();
+    await owner.keyboard.press("Escape");
+    await owner.route("**/api/v1/standings", (route) =>
+      route.fulfill({
+        json: {
+          ok: true,
+          data: [
+            {
+              rank: 1,
+              name: "Ana",
+              self: true,
+              matches: 4,
+              wins: 2,
+              draws: 1,
+              deals: 5,
+              penalties: 75,
+            },
+            {
+              rank: 2,
+              name: "Bojan",
+              self: false,
+              matches: 2,
+              wins: 0,
+              draws: 1,
+              deals: 5,
+              penalties: 40,
+            },
+          ],
+        },
+      }),
+    );
+    await owner.getByText("Leaderboard").click();
+    await expect(owner.locator("dialog .standing")).toHaveCount(2);
+    await expect(owner.locator(".mine dd")).toHaveText([
+      "4",
+      "2",
+      "50.0%",
+      "5",
+      "1",
+      "1",
+      "75",
+      "18.75",
+    ]);
+    await owner.keyboard.press("Escape");
     await owner.getByText("Recent matches").click();
     await expect(owner.getByText("Your completed matches will appear here.")).toBeVisible();
     await owner.keyboard.press("Escape");
@@ -94,6 +140,18 @@ test("private profiles and rotating recovery on independent browser sessions", {
     await owner.keyboard.press("Escape");
     await owner.unroute("**/api/v1/history");
     await owner.getByText("My profile").click();
+    await expect(owner.locator(".club .standing")).toHaveCount(1);
+    await expect(owner.locator(".club .mine dd")).toHaveText([
+      "4",
+      "2",
+      "50.0%",
+      "5",
+      "1",
+      "1",
+      "75",
+      "18.75",
+    ]);
+    await owner.unroute("**/api/v1/standings");
     await owner.getByText("Create invitation").click({ timeout: 5000 });
     const link = await owner.getByLabel("New invitation").inputValue({ timeout: 5000 });
     const cookie = (await owner.context().cookies()).find((c) => c.name === "kinezi_club");
@@ -155,7 +213,7 @@ test("private profiles and rotating recovery on independent browser sessions", {
     );
     await other.getByText("Sign out", { exact: true }).click();
     await other.getByText("Sign out", { exact: true }).click();
-    await expect(other.locator("form")).toBeVisible();
+    await expect(other.locator(".club form")).toBeVisible();
     assert(!(await other.context().cookies()).some((c) => c.name === "kinezi_club"));
     const second = await Promise.all(
       [1, 2].map(() => post("sessions/recover", { recoveryCode: replacement })),
@@ -205,6 +263,11 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
   const app = await clubApp(db, origin, setup);
   const browser = await chromium.launch({
     channel: process.platform === "darwin" ? "chrome" : "chromium",
+    args: [
+      "--use-fake-device-for-media-stream",
+      "--autoplay-policy=no-user-gesture-required",
+      "--use-fake-ui-for-media-stream",
+    ],
   });
   app.get("/next-sw.js", async (_, reply) => {
     const worker = await readFile(new URL("../apps/web/dist/club/sw.js", import.meta.url), "utf8");
@@ -216,6 +279,19 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     attempts = 0;
   const page = async () => {
     const context = await browser.newContext({ viewport: { width: 375, height: 760 } });
+    await context.grantPermissions(["microphone"], { origin });
+    await context.addInitScript(`window.testTracks=[];
+      window.testPeers=[];
+      window.RTCPeerConnection=class extends RTCPeerConnection {
+        constructor(...args){super(...args);window.testPeers.push(this);}
+      };
+      const capture=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia=async options=>{
+        if(window.denyVoice)throw new DOMException("Denied","NotAllowedError");
+        const stream=await capture(options);
+        window.testTracks.push(...stream.getTracks());
+        return stream;
+      };`);
     const tab = await context.newPage();
     await tab.routeWebSocket(/socket.io/, (client) => {
       const server = client.connectToServer();
@@ -270,6 +346,19 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await register(b, "Nikola", await invite());
     const third = await register(c, "Ana", await invite());
     await register(outsider, "Guest", await invite());
+    const write = async (tab: typeof owner, text: string) => {
+      await tab.getByLabel("Write a message").fill(text);
+      await tab.getByRole("button", { name: "Send message" }).click();
+      await expect(tab.getByLabel("Write a message")).toHaveValue("");
+    };
+    await owner.getByRole("button", { name: "Lobby chat" }).click();
+    await write(owner, "Hello club 👋");
+    await expect(b.locator(".chat-toggle b")).toHaveText("1");
+    await owner.keyboard.press("Escape");
+    await b.getByRole("button", { name: "Lobby chat" }).click();
+    await expect(b.getByRole("log")).toContainText("Hello club 👋");
+    await expect(b.locator(".chat-toggle b")).toHaveCount(0);
+    await b.keyboard.press("Escape");
     await owner.getByText("Create table").click();
     await owner.getByText("Create table link").click();
     const link = await owner.getByLabel("Private table link").inputValue();
@@ -285,6 +374,77 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
       await tab.getByRole("button", { name: "Ready", exact: true }).click();
     await expect(start).toBeEnabled();
     await start.click();
+    await expect(owner.getByText("Open match")).toBeVisible();
+    const voice = async (tab: typeof owner) =>
+      tab.getByRole("button", { name: "Table voice" }).click();
+    const joinVoice = async (tab: typeof owner) => {
+      await voice(tab);
+      await tab.getByText("Join voice", { exact: true }).click({ timeout: 20000 });
+      await expect(tab.getByText("Mute microphone", { exact: true })).toBeVisible();
+    };
+    for (const tab of [owner, c]) {
+      await tab.getByText("Open match").click();
+      await joinVoice(tab);
+      await tab.keyboard.press("Escape");
+    }
+    await voice(owner);
+    await expect(owner.locator(".voice-person[data-connected=true]")).toHaveCount(2, {
+      timeout: 12000,
+    });
+    await owner.keyboard.press("Escape");
+    for (const tab of [owner, c]) await tab.getByText("Back to lobby").click();
+    // Complete the first game through the real store, then vote through three browser sessions.
+    const [original] = await db<
+      { id: string; table_id: string }[]
+    >`select id,table_id from matches`;
+    assert(original);
+    const seats = await db<
+      { player_id: string }[]
+    >`select player_id from table_seats order by seat`;
+    const hostId = seats[0]?.player_id;
+    assert(hostId);
+    const leader = (await resume(db, original.table_id, hostId))?.view.turn;
+    assert(leader !== undefined && leader !== null);
+    const firstId = seats[leader]?.player_id;
+    assert(firstId);
+    for (let version = 0; version < 422; version++) {
+      const state = await resume(db, original.table_id, firstId);
+      assert(state);
+      const { turn, deal, hand } = state.view;
+      const actor = seats[turn ?? leader]?.player_id;
+      assert(actor);
+      const action =
+        turn === null
+          ? { type: "next" }
+          : turn === leader
+            ? { type: "play", cardIds: [version === 0 ? 0 : hand[0]] }
+            : { type: "pass" };
+      assert(
+        (
+          await commitMove(db, actor, {
+            ...action,
+            actionId: randomUUID(),
+            dealId: deal,
+            expectedVersion: version,
+            tableId: original.table_id,
+            matchId: original.id,
+          })
+        ).ok,
+      );
+    }
+    await b.reload();
+    for (const [tab, n] of [
+      [owner, 0],
+      [b, 1],
+      [c, 2],
+    ] as const) {
+      await expect(tab.getByText(`Rematch · ${n}/3`)).toBeVisible();
+      await tab.getByText("Accept rematch").click();
+    }
+    await expect(owner.getByText("Open match")).toBeVisible();
+    const fresh = await resume(db, original.table_id, firstId);
+    assert(fresh && fresh.matchId !== original.id && fresh.version === 0);
+    await expect(outsider.locator(".lobby article")).toHaveCount(0);
     for (const tab of [owner, b, c]) {
       await tab.getByText("Open match").click();
       await expect(tab.locator(".card-button")).toHaveCount(16);
@@ -318,6 +478,78 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await outsider.goto(owner.url());
     await expect(outsider.getByText("Create table")).toBeVisible();
     await expect(outsider.locator(".card-button")).toHaveCount(0);
+    const denied = await outsider.evaluate<boolean>(`new Promise(resolve=>{
+      const ws=new WebSocket("ws://"+location.host+"/api/v1/socket.io/?EIO=4&transport=websocket");
+      ws.onmessage=({data})=>{
+        if(data.startsWith("0"))ws.send('40{"protocol":1}');
+        if(data.startsWith("40"))ws.send('421["voice:join",{"tableId":"${original.table_id}"}]');
+        if(data.startsWith("431")){resolve(data==="431[false]");ws.close();}
+      };
+      setTimeout(()=>{ws.close();resolve(false);},4000);
+    })`);
+    assert(denied);
+    await b.evaluate("window.denyVoice=true");
+    await voice(b);
+    await b.getByText("Join voice", { exact: true }).click({ timeout: 20000 });
+    await expect(b.getByRole("alert")).toContainText("Call unavailable");
+    await b.evaluate("window.denyVoice=false");
+    await b.getByText("Join voice", { exact: true }).click({ timeout: 20000 });
+    for (const tab of [owner, c]) await voice(tab);
+    for (const tab of [owner, b, c]) {
+      await expect(tab.locator(".voice-person[data-connected=true]")).toHaveCount(3, {
+        timeout: 12000,
+      });
+      assert(await tab.evaluate<boolean>("testTracks.length===1"));
+    }
+    // Verify actual inbound audio streams, independent of roster status.
+    for (const tab of [owner, b, c]) {
+      await tab.waitForFunction(
+        `async()=>testPeers.length===2&&(await Promise.all(testPeers.map(async pc=>
+        [...(await pc.getStats()).values()].some(s=>s.type==="inbound-rtp"&&s.kind==="audio"&&s.packetsReceived>0)
+      ))).every(Boolean)`,
+        undefined,
+        { timeout: 10000 },
+      );
+    }
+    // Trigger the offerer's failure handler and require a new ICE generation.
+    let restarted = false;
+    for (const tab of [owner, b, c]) {
+      restarted = await tab.evaluate<boolean>(`(()=>{
+        const pc=testPeers.find(p=>p.localDescription.type==="offer");
+        if(!pc)return false;
+        window.restartPeer=pc;
+        window.previousIce=pc.localDescription.sdp.match(/a=ice-ufrag:(.+)/)[1];
+        Object.defineProperty(pc,"connectionState",{configurable:true,value:"failed"});
+        pc.dispatchEvent(new Event("connectionstatechange"));
+        delete pc.connectionState;
+        return true;
+      })()`);
+      if (restarted) {
+        await expect
+          .poll(
+            () =>
+              tab.evaluate<boolean>(`restartPeer.signalingState==="stable" && restartPeer.connectionState==="connected" &&
+          !restartPeer.localDescription.sdp.includes("a=ice-ufrag:"+previousIce)`),
+            { timeout: 12000 },
+          )
+          .toBe(true);
+        break;
+      }
+    }
+    assert(restarted);
+    await owner.getByText("Mute microphone", { exact: true }).click();
+    await expect(b.locator(".voice-person").filter({ hasText: "Cole" })).toContainText("Muted");
+    assert(await owner.evaluate<boolean>("!testTracks[0].enabled"));
+    await b.getByText("Silence speakers").click();
+    await expect(c.locator(".voice-person").filter({ hasText: "Nikola" })).toContainText(
+      "Speakers off",
+    );
+    for (const tab of [owner, b, c]) {
+      await tab.getByText("Leave voice").click();
+      assert(await tab.evaluate<boolean>("testTracks.every(t=>t.readyState==='ended')"));
+      assert(await tab.evaluate<boolean>("testPeers.every(pc=>pc.connectionState==='closed')"));
+      await tab.keyboard.press("Escape");
+    }
     const hands = await Promise.all(
       [owner, b, c].map((p) =>
         p
@@ -329,6 +561,38 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     const first = [owner, b, c][hands.findIndex((h) => h.includes("4 of hearts"))];
     assert(first);
     await first.getByRole("button", { name: "4 of hearts" }).click({ position: { x: 9, y: 12 } });
+    const sender = first === owner ? b : owner;
+    await sender.getByRole("button", { name: "Table chat" }).click();
+    await expect(sender.getByRole("log")).not.toContainText("Hello club");
+    const cards = first.locator(".card-button");
+    const source = await cards.first().boundingBox(),
+      target = await cards.nth(12).boundingBox();
+    assert(source && target);
+    const moved = await cards.first().getAttribute("aria-label");
+    await first.mouse.move(source.x + 9, source.y + 12);
+    await first.mouse.down();
+    await first.mouse.move(target.x + 9, target.y + 12, { steps: 12 });
+    const sample = "<img src=x onerror=alert(1)> 🎴";
+    await write(sender, sample);
+    await expect(first.locator(".chat-toggle b")).toHaveText("1");
+    await first.mouse.up();
+    await expect(cards.nth(12)).toHaveAttribute("aria-label", String(moved));
+    await expect(first.getByRole("button", { name: "4 of hearts" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(first.locator(".network")).toHaveAttribute("data-version", "0");
+    await expect(sender.getByRole("log")).toContainText(sample);
+    await expect(sender.locator(".chat-log img")).toHaveCount(0);
+    await sender.keyboard.press("Escape");
+    await outsider.getByRole("button", { name: "Lobby chat" }).click();
+    await expect(outsider.getByRole("log")).toContainText("Hello club");
+    await expect(outsider.getByRole("log")).not.toContainText(sample);
+    for (let i = 0; i < 6; i++) await write(outsider, `Lobby message ${i}`);
+    await outsider.getByLabel("Write a message").fill("Rate limited");
+    await outsider.getByRole("button", { name: "Send message" }).click();
+    await expect(outsider.getByRole("alert")).toContainText("Message not confirmed");
+    await expect(outsider.getByRole("log")).not.toContainText("Rate limited");
     await first.locator(".play").click();
     for (const tab of [owner, b, c])
       await expect(tab.locator(".network")).toHaveAttribute("data-version", "1");
@@ -393,17 +657,23 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await recovered.close();
     await vote(b);
     await expect(owner.getByText("One player has voted", { exact: false })).toBeVisible();
-    assert.equal((await db`select status from matches`)[0]?.status, "playing");
+    assert.equal(
+      (await db`select status from matches where id=${fresh.matchId}`)[0]?.status,
+      "playing",
+    );
     await vote(owner);
     await expect(owner.locator(".lobby article")).toHaveCount(0);
     await expect(b.locator(".lobby article")).toHaveCount(0);
     await expect(b.getByText("Both players agreed", { exact: false })).toBeVisible();
-    const [match] = await db`select status,version from matches`;
+    const [match] = await db`select status,version from matches where id=${fresh.matchId}`;
     assert.equal(match?.status, "abandoned");
     assert.equal(match?.version, 2);
     const history = await b.request.get(`${origin}/api/v1/history`);
-    assert.deepEqual(await history.json(), { ok: true, data: [] });
-    assert.equal((await db`select count(*)::int n from deal_results`)[0]?.n, 0);
+    const reports = (await history.json()).data;
+    assert.equal(reports.length, 1);
+    assert.equal(reports[0].id, original.id);
+    assert.equal(reports[0].scores.length, 9);
+    assert.equal((await db`select count(*)::int n from deal_results`)[0]?.n, 27);
   } finally {
     await browser.close();
     await app.close();

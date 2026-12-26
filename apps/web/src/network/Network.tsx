@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { Chat } from "../club/Chat.tsx";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { io, type Socket } from "socket.io-client";
-import { auth, ack, state, type State, type Intent } from "@kinezi/protocol";
+import { ack, state, type State, type Intent } from "@kinezi/protocol";
 import type { Action } from "@kinezi/engine";
 import { ChartNoAxesColumn, BookOpen, Wifi, WifiOff } from "lucide-react";
 import { en } from "../i18n/en.ts";
@@ -13,18 +14,18 @@ import { saveOrder } from "../table/order.ts";
 import "../styles.css";
 import "./network.css";
 
-const key = "kinezi:trial";
-function stored() {
-  try {
-    return sessionStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-export function Network({ tableId, back }: { tableId?: string; back?: () => void }) {
-  const [token, setToken] = useState(() => (tableId ? null : stored()));
+export function Network({
+  tableId,
+  back,
+  voice,
+  trialSocket,
+}: {
+  voice?: ReactNode;
+  trialSocket?: () => Socket;
+  tableId?: string;
+  back?: () => void;
+}) {
   const [message, setMessage] = useState("");
-  const [joining, setJoining] = useState(false);
   const [snapshot, setSnapshot] = useState<State>();
   const [connected, setConnected] = useState(false);
   const [pending, setPending] = useState<Intent | null>(null);
@@ -33,60 +34,24 @@ export function Network({ tableId, back }: { tableId?: string; back?: () => void
   const last = useRef<State | undefined>(undefined);
   const busy = useRef(false);
 
-  async function join() {
-    setJoining(true);
-    try {
-      sessionStorage.setItem(key, "");
-      sessionStorage.removeItem(key);
-    } catch {
-      setMessage(en.storageNeeded);
-      setJoining(false);
-      return;
-    }
-    try {
-      const response = await fetch("/dev/join", { method: "POST" });
-      if (!response.ok) {
-        setMessage(en.noSeat);
-        return;
-      }
-      const data = auth.parse(await response.json());
-      sessionStorage.setItem(key, data.token);
-      setMessage("");
-      setToken(data.token);
-    } catch {
-      setMessage(en.noSeat);
-    } finally {
-      setJoining(false);
-    }
-  }
-
   useEffect(() => {
-    if (!token && !tableId) return;
-    const socket = tableId
-      ? io({
-          path: "/api/v1/socket.io",
-          auth: { protocol: 1, tableId },
-          transports: ["websocket"],
-          forceNew: true,
-        })
-      : io({ auth: { protocol: 1, token }, transports: ["websocket"] });
+    const socket = trialSocket
+      ? trialSocket()
+      : tableId
+        ? io({
+            path: "/api/v1/socket.io",
+            auth: { protocol: 1, tableId },
+            transports: ["websocket"],
+            forceNew: true,
+          })
+        : null;
+    if (!socket) return;
     client.current = socket;
     socket.on("club:closed", () => back?.());
     socket.on("disconnect", () => setConnected(false));
     socket.on("connect_error", (error) => {
       if (error.message !== "DENIED") return;
-      if (tableId) {
-        back?.();
-        return;
-      }
-      sessionStorage.removeItem(key);
-      setMessage(en.expired);
-      setToken(null);
-      setPending(null);
-      busy.current = false;
-      last.current = undefined;
-      setSnapshot(undefined);
-      setPanel(null);
+      back?.();
     });
     socket.on("table:state", (input: unknown) => {
       const parsed = state.safeParse(input);
@@ -113,7 +78,7 @@ export function Network({ tableId, back }: { tableId?: string; back?: () => void
       socket.disconnect();
       client.current = null;
     };
-  }, [token, tableId, back]);
+  }, [trialSocket, tableId, back]);
 
   useEffect(() => {
     const socket = client.current;
@@ -148,35 +113,19 @@ export function Network({ tableId, back }: { tableId?: string; back?: () => void
     };
   }, [pending, connected]);
 
-  if (tableId && !snapshot)
+  if (!snapshot)
     return (
       <main className="welcome">
         <section>
           <p>{en.connecting}</p>
-          <button type="button" onClick={back}>
-            {en.lobby.back}
-          </button>
+          {back && (
+            <button type="button" onClick={back}>
+              {en.lobby.back}
+            </button>
+          )}
         </section>
       </main>
     );
-  if (!snapshot || (!token && !tableId))
-    return (
-      <main className="welcome">
-        <section>
-          <div className="brand">
-            <Suit index={3} />
-            {en.title}
-          </div>
-          <h1>{en.localTrial}</h1>
-          <p>{en.trialHelp}</p>
-          <button type="button" className="primary" onClick={join} disabled={!!token || joining}>
-            {token || joining ? en.joining : en.join}
-          </button>
-          <p role="status">{message}</p>
-        </section>
-      </main>
-    );
-
   const { view, control, online, matchId, tableId: activeId, version } = snapshot;
   const locked = !connected || !control || !!pending;
   function submit(move: Action | { type: "next" }) {
@@ -238,6 +187,8 @@ export function Network({ tableId, back }: { tableId?: string; back?: () => void
               {en.takeover}
             </button>
           )}
+          {voice}
+          {tableId && <Chat socket={client} connected={connected} table />}
           <button type="button" aria-label={en.scores} onClick={() => setPanel("scores")}>
             <ChartNoAxesColumn />
             <span>{en.scores}</span>
@@ -275,6 +226,11 @@ export function Network({ tableId, back }: { tableId?: string; back?: () => void
           close={() => setPanel(null)}
         >
           {panel === "rules" ? <Rules /> : <Scores view={view} locked={locked} advance={next} />}
+          {back && panel === "scores" && view.phase === "finished" && (
+            <button type="button" className="primary w-full" onClick={back}>
+              {en.lobby.returnForRematch}
+            </button>
+          )}
         </Dialog>
       )}
     </main>

@@ -12,13 +12,13 @@ import {
   viewFor,
 } from "@kinezi/engine";
 import type { PlayerView } from "../table/view.ts";
-import { en } from "../i18n/en.ts";
+import { localText } from "../i18n/en.ts";
 
 export type Mode = "practice" | "shared";
 export type LocalGame = Readonly<{ id: string; mode: Mode; match: Match; covered: boolean }>;
 const random = (limit: number) => Math.floor(Math.random() * limit);
 
-export function newGame(mode: Mode = "practice", players: Players = en.players): LocalGame {
+export function newGame(mode: Mode = "practice", players: Players = localText.players): LocalGame {
   return {
     id: crypto.randomUUID(),
     mode,

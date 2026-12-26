@@ -2,6 +2,16 @@
 
 A private three-player card game for friends. **The local club supports private multiplayer tables, saved matches and profile recovery.** Practice, Pass & play and the temporary three-tab table remain available.
 
+## Release checks and recovery
+
+Use `pnpm build` for the verified club build. See the [release and recovery guide](docs/DEPLOYMENT.md) for production settings, migration, encrypted backups and rollback. Local development uses the separate commands below.
+
+## Rehearse six simultaneous tables
+
+With the prepared PostgreSQL instance running, `pnpm test:load` uses a disposable schema and port 5196. It connects 18 authenticated test identities through 36 Socket.IO connections, completes six nine-deal matches, repeats selected requests and recreates the server between deals. The harness checks each projection, chat isolation, action counts and final results.
+
+Delays of 30 and 150 ms are injected around requests. A retry models a lost acknowledgement at the application layer. The reported timing includes the delay and any retry. Memory is for the clients and server in one Node process. Byte counts measure received application events serialized as JSON. They exclude database, browser assets, transport overhead, voice and acknowledgements.
+
 ## Create the club owner and invite a member
 
 With the project toolchain on PATH and the project PostgreSQL instance running, run `pnpm dev:club`. This builds the client, applies migrations and serves [the local club](http://127.0.0.1:5194/). The club only listens on this computer.
@@ -22,9 +32,31 @@ Run `pnpm test:club` for isolated profile, recovery and multiplayer checks on po
 
 Profile data lives in the club schema. The saved table below still uses development seats. Do not forward loopback links to other devices or expose either development server publicly.
 
+## Optional table voice
+
+In an open club match, select the microphone icon and **Join voice**. Allow microphone access only if you want to speak. Voice is a direct browser connection and can reveal your network address to the other participants. The panel shows who is connected, speaking or muted. **Mute microphone** stops outgoing sound. **Silence speakers** silences incoming audio independently.
+
+Closing the panel or returning to the lobby keeps the call active for a rematch. Select **Leave voice** to stop the microphone. Opening your profile, switching tables, closing the page or losing the lobby connection also ends your participation. Rejoin manually after a disconnect. There is no relay configured, so some networks may prevent calls. Cards remain playable without voice.
+
+## Chat with friends
+
+Select the speech bubble in the lobby to talk to club members. The bubble inside a game opens a separate chat for that table. Type text or emoji and press Enter or the send button. The badge counts incoming messages while the conversation is closed on the current screen.
+
+The server keeps up to 50 recent messages per conversation in memory. Table chat can carry over to a rematch with the same seats. Restarting the server clears all conversations. Each member can send six messages per ten seconds across all tabs and channels.
+
+## Play again at the same table
+
+After the ninth deal, select **Back to lobby for a rematch**. Each player selects **Accept rematch** on the finished table within 24 hours. The counter shows how many players have agreed. Consent stays saved across reconnects. Use **Withdraw consent** before the third acceptance to cancel your own choice. If the table changes while you respond, review the updated counter and try again.
+
+The third confirmation starts a fresh match automatically with the same seats and a randomly chosen initial dealer. Select **Open match**. The previous result remains in **Recent matches**. Abandoned matches cannot be replayed this way.
+
 ## Review a completed match
 
 Open **Recent matches** in the lobby. Select a date and player group to see the scores for all nine deals. **So far** shows cumulative penalties after the first and second rounds. The lowest final total wins. A tie for lowest is a draw. The list includes your last 20 completed club matches and excludes unfinished and abandoned games.
+
+## Check the standings
+
+Open **Leaderboard** in the lobby for all players with completed club matches. **My profile** shows your rank, matches, wins, win percentage, deals won, draws, losses, total penalties and average penalties per match. It also links to recent results. The lowest average ranks first. The ranking uses the full average and displays two decimal places. Equal averages share a place. Only players tied for the lowest match score receive a draw.
 
 ## Optional club installation
 

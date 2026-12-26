@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Bot, Users, Check, ArrowRight } from "lucide-react";
 import { type Players, SEATS } from "@kinezi/engine";
-import { en } from "../i18n/en.ts";
+import { localText } from "../i18n/en.ts";
 import { type Mode, validNames } from "./game.ts";
 
 export function NewMatch({
@@ -32,15 +32,17 @@ export function NewMatch({
             onClick={() => setChoice(key)}
           >
             {key === "shared" ? <Users /> : <Bot />}
-            {en[key]}
+            {localText[key]}
             {choice === key && <Check size={16} />}
           </button>
         ))}
       </div>
-      <p className="mode-explain">{choice === "shared" ? en.sharedInfo : en.practiceInfo}</p>
+      <p className="mode-explain">
+        {choice === "shared" ? localText.sharedInfo : localText.practiceInfo}
+      </p>
       {SEATS.map((i) => (
         <label key={i} className="name-input">
-          {en.player(i)}
+          {localText.player(i)}
           <input
             maxLength={16}
             required
@@ -54,9 +56,9 @@ export function NewMatch({
           />
         </label>
       ))}
-      <p className="note">{valid ? en.change : en.distinct}</p>
+      <p className="note">{valid ? localText.change : localText.distinct}</p>
       <button className="primary w-full" type="submit" disabled={!valid}>
-        {en.start}
+        {localText.start}
         <ArrowRight />
       </button>
     </form>

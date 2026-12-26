@@ -76,3 +76,17 @@ export const matchHistory = z
   )
   .max(20);
 export type MatchHistory = z.infer<typeof matchHistory>;
+
+export const standings = z.array(
+  z.strictObject({
+    rank: z.int().positive(),
+    name: z.string().min(1).max(24),
+    self: z.boolean(),
+    matches: z.int().positive(),
+    wins: z.int().nonnegative(),
+    deals: z.int().nonnegative(),
+    draws: z.int().nonnegative(),
+    penalties: z.int().nonnegative(),
+  }),
+);
+export type Standings = z.infer<typeof standings>;

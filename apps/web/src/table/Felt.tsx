@@ -1,6 +1,6 @@
 import { type Seat, nextSeat } from "@kinezi/engine";
 import { Layers } from "lucide-react";
-import { en } from "../i18n/en.ts";
+import { sr } from "../i18n/sr.ts";
 import type { PlayerView } from "./view.ts";
 import { Portrait } from "./Portrait.tsx";
 import { Backs, Card, Suit } from "./Card.tsx";
@@ -26,25 +26,25 @@ export function Player({
       <div className="avatar">
         <Portrait seat={seat} />
         {seat === view.dealer && (
-          <span className="dealer" role="img" title={en.dealer} aria-label={en.dealer}>
-            {en.dealerMark}
+          <span className="dealer" role="img" title={sr.dealer} aria-label={sr.dealer}>
+            {sr.dealerMark}
           </span>
         )}
       </div>
       <div className="player-info">
         <div className="name">
           <strong title={name}>{name}</strong>
-          {self && <span>{en.you}</span>}
-          {offline && <span className="offline">{en.offline}</span>}
+          {self && <span>{sr.you}</span>}
+          {offline && <span className="offline">{sr.offline}</span>}
         </div>
         <div className="player-details">
           <Layers size={14} />
-          {en.cards(view.counts[seat])}
+          {sr.cards(view.counts[seat])}
           <i />
-          {en.points(view.totals[seat] as number)}
+          {sr.points(view.totals[seat] as number)}
         </div>
       </div>
-      {seat === view.passed && <span className="passed">{en.passed}</span>}
+      {seat === view.passed && <span className="passed">{sr.passed}</span>}
     </div>
   );
 }
@@ -95,15 +95,15 @@ export function Felt({
   const end = turn === null;
   const status = end
     ? top
-      ? en.finished(view.players[top.seat] as string)
+      ? sr.finished(view.players[top.seat] as string)
       : view.phase === "finished"
-        ? en.errors.MATCH_FINISHED
-        : en.errors.DEAL_NOT_ACTIVE
+        ? sr.errors.MATCH_FINISHED
+        : sr.errors.DEAL_NOT_ACTIVE
     : self && !covered
       ? top
-        ? en.yourTurn
-        : en.yourLead
-      : en.turn(view.players[turn] as string);
+        ? sr.yourTurn
+        : sr.yourLead
+      : sr.turn(view.players[turn] as string);
   return (
     <section className="rail">
       <div className="felt">
@@ -129,8 +129,8 @@ export function Felt({
                 ))}
               </div>
               <div className="played">
-                {en.kinds[top.kind]}
-                <span> · {en.played(view.players[top.seat] as string)}</span>
+                {sr.kinds[top.kind]}
+                <span> · {sr.played(view.players[top.seat] as string)}</span>
               </div>
             </>
           ) : (
@@ -141,10 +141,10 @@ export function Felt({
             <p>
               {view.mustInclude4H ? (
                 <>
-                  {en.open} <b className="mini-four">{en.four}</b> {en.openEnd}
+                  {sr.open} <b className="mini-four">{sr.four}</b> {sr.openEnd}
                 </>
               ) : (
-                en.leading
+                sr.leading
               )}
             </p>
           )}

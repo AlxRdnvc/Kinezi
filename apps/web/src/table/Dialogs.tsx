@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { X, ArrowRight } from "lucide-react";
 import { SEATS } from "@kinezi/engine";
-import { en } from "../i18n/en.ts";
+import { sr } from "../i18n/sr.ts";
 import type { PlayerView } from "./view.ts";
 
 export function Dialog({
@@ -30,7 +30,7 @@ export function Dialog({
     >
       <div className="modal-head flex items-center justify-between">
         <h2 id="dialog-heading">{title}</h2>
-        <button type="button" className="icon-button" aria-label={en.close} onClick={close}>
+        <button type="button" className="icon-button" aria-label={sr.close} onClick={close}>
           <X />
         </button>
       </div>
@@ -42,7 +42,7 @@ export function Dialog({
 export function Rules() {
   return (
     <div className="rules">
-      {en.rulesText.map(([title, text]) => (
+      {sr.rulesText.map(([title, text]) => (
         <section key={title}>
           <h3>{title}</h3>
           <p>{text}</p>
@@ -73,16 +73,16 @@ export function Scores({
       {end && winning ? (
         <h3 className="result">
           {winning.length > 1
-            ? `${en.draw} · ${winning.map((seat) => view.players[seat]).join(en.and)}`
-            : en.winner(view.players[winning[0] as number] as string)}
+            ? `${sr.draw} · ${winning.map((seat) => view.players[seat]).join(sr.and)}`
+            : sr.winner(view.players[winning[0] as number] as string)}
         </h3>
       ) : view.phase === "betweenDeals" && winner !== undefined ? (
-        <h3 className="result">{en.won(view.players[winner] as string)}</h3>
+        <h3 className="result">{sr.won(view.players[winner] as string)}</h3>
       ) : null}
       <table className="scores">
         <thead>
           <tr>
-            <th>{en.deal}</th>
+            <th>{sr.deal}</th>
             {view.players.map((name) => (
               <th key={name} title={name}>
                 {name}
@@ -112,7 +112,7 @@ export function Scores({
               })}
               <tr className="subtotal">
                 <th>
-                  {en.round} {round + 1}
+                  {sr.round} {round + 1}
                 </th>
                 {SEATS.map((i) => (
                   <td key={i}>{rows.length > first ? subtotal[i] : "—"}</td>
@@ -120,7 +120,7 @@ export function Scores({
               </tr>
               {round < 2 && rows.length >= first + 3 && (
                 <tr className="running">
-                  <th>{en.running}</th>
+                  <th>{sr.running}</th>
                   {SEATS.map((seat) => (
                     <td key={seat}>
                       {rows
@@ -135,17 +135,17 @@ export function Scores({
         })}
         <tfoot>
           <tr>
-            <th>{en.total}</th>
+            <th>{sr.total}</th>
             {view.totals.map((points, i) => (
               <td key={view.players[i]}>{points}</td>
             ))}
           </tr>
         </tfoot>
       </table>
-      <p className="note">{en.lowest}</p>
+      <p className="note">{sr.lowest}</p>
       {view.turn === null && advance && (
         <button type="button" className="primary w-full" disabled={locked} onClick={advance}>
-          {end ? en.rematch : en.next}
+          {end ? sr.rematch : sr.next}
           <ArrowRight />
         </button>
       )}

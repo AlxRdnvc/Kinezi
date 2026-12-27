@@ -1,9 +1,9 @@
 import { spawn } from "node:child_process";
-import { mkdir, rename, writeFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { createConnection, createServer } from "node:net";
 import { resolve } from "node:path";
 import { migrateDatabase, openDatabase } from "./db.ts";
-import { secret } from "./identity.ts";
+
 import { releaseApp, verifyClient } from "./release.ts";
 
 if (
@@ -17,7 +17,6 @@ const dir = resolve(".tools/online");
 await mkdir(dir, { recursive: true, mode: 0o700 });
 const db = openDatabase(process.env, "online_test");
 await migrateDatabase(db, "online_test");
-const setup = (await db`select id from players where owner`).length ? undefined : secret();
 const host = "127.0.0.1";
 // Hold a dedicated ephemeral port before asking for a public origin. Never proxy another app.
 let port = 0;
@@ -82,20 +81,12 @@ try {
         console.error("Tunnel connection error.");
     });
   });
-  app = await releaseApp(db, { origin, port: 0, setup });
+  app = await releaseApp(db, { origin, port: 0 });
   await app.listen({ host, port: 0 });
   const bound = app.server.address();
   if (!bound || typeof bound === "string" || closing) throw Error("No club listener");
   port = bound.port;
-  const temp = resolve(dir, crypto.randomUUID());
-  await writeFile(
-    temp,
-    `<!doctype html><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width"><title>KINEZI</title><a href="${origin}/${setup ? `#invite=${setup}` : ""}">Open KINEZI</a>`,
-    { flag: "wx", mode: 0o600 },
-  );
-  await rename(temp, resolve(dir, "owner.html"));
   console.log(`Online test: ${origin}/`);
-  console.log("Open .tools/online/owner.html privately. Stop with Ctrl+C.");
 } catch {
   console.error("Online test unavailable. Check the tunnel and database.");
   await stop();

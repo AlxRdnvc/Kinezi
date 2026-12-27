@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { matchHistory, type MatchHistory } from "@kinezi/protocol";
 import { ChevronRight, History as Clock } from "lucide-react";
 import { Dialog, Scores } from "../table/Dialogs.tsx";
-import { en } from "../i18n/en.ts";
+import { sr } from "../i18n/sr.ts";
 
-const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
+const date = new Intl.DateTimeFormat("sr-Latn-RS", { dateStyle: "medium", timeStyle: "short" });
 function Results() {
   const [rows, setRows] = useState<MatchHistory>();
   const [failed, setFailed] = useState(false);
@@ -26,14 +26,14 @@ function Results() {
     void load();
     return () => controller.abort();
   }, []);
-  if (failed) return <p role="alert">{en.club.unavailable}</p>;
-  if (!rows) return <p role="status">{en.club.loading}</p>;
-  if (!rows.length) return <p>{en.lobby.noResults}</p>;
+  if (failed) return <p role="alert">{sr.club.unavailable}</p>;
+  if (!rows) return <p role="status">{sr.club.loading}</p>;
+  if (!rows.length) return <p>{sr.lobby.noResults}</p>;
   if (selected)
     return (
       <>
         <button type="button" className="plain" onClick={() => setSelected(undefined)}>
-          {en.lobby.allResults}
+          {sr.lobby.allResults}
         </button>
         <p className="note">{date.format(new Date(selected.finishedAt))}</p>
         <Scores view={{ ...selected, phase: "finished", deal: 9, turn: null, top: null }} />
@@ -60,10 +60,10 @@ export function History() {
     <>
       <button className="history-button" type="button" onClick={() => setOpen(true)}>
         <Clock />
-        {en.lobby.history}
+        {sr.lobby.history}
       </button>
       {open && (
-        <Dialog title={en.lobby.history} close={() => setOpen(false)}>
+        <Dialog title={sr.lobby.history} close={() => setOpen(false)}>
           <Results />
         </Dialog>
       )}

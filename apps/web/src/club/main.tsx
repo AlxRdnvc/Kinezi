@@ -1,396 +1,177 @@
-import {
-  type Account,
-  account,
-  avatar,
-  type Identity,
-  identity,
-  issued,
-  name,
-} from "@kinezi/protocol/identity";
-import { Check, Copy, KeyRound, LogOut, UserPlus } from "lucide-react";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type Member, member, name } from "@kinezi/protocol/identity";
+import { ArrowRight, LogOut } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { en } from "../i18n/en.ts";
+import { sr } from "../i18n/sr.ts";
 import { Suit } from "../table/Card.tsx";
 import { History } from "./History.tsx";
 import { Lobby } from "./Lobby.tsx";
-import { ShareLink } from "./ShareLink.tsx";
 import { Stats } from "./Standings.tsx";
 import "../styles.css";
 import "./club.css";
 
-if ("serviceWorker" in navigator) {
+if ("serviceWorker" in navigator)
   void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
-}
-const t = en.club;
-const initialTable = location.hash.startsWith("#table=") ? location.hash : "";
-const initialInvite = new URLSearchParams(location.hash.slice(1)).get("invite") ?? "";
 if (location.hash) history.replaceState(null, "", location.pathname);
-window.addEventListener("hashchange", () => {
-  // A link opened in the same tab can change only the fragment.
-  if (location.hash.startsWith("#table=") || location.hash.startsWith("#invite="))
-    location.reload();
-});
-
-function token(input: string) {
-  const value = input.trim();
-  if (!value.includes("#")) return value;
-  return new URLSearchParams(value.split("#")[1]).get("invite") ?? "";
-}
-
-async function request(path: string, method = "GET", data?: unknown) {
+const t = sr.club;
+async function request(path: string, method = "GET", username?: string) {
   const response = await fetch(`/api/v1/${path}`, {
     method,
     cache: "no-store",
-    ...(data
-      ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }
+    ...(username
+      ? {
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: username }),
+        }
       : {}),
   });
   if (response.status === 401 && path === "me") return null;
-  const body = await response.json();
-  if (!response.ok || !body.ok)
-    throw new Error(
-      (
-        { 400: t.invalid, 403: t.denied, 409: t.conflict, 429: t.limited } as Record<number, string>
-      )[response.status] ?? t.unavailable,
-    );
-  return body.data as unknown;
-}
-
-function CopyValue({
-  label,
-  value,
-  invitation,
-}: {
-  label: string;
-  value: string;
-  invitation?: boolean;
-}) {
-  const [feedback, setFeedback] = useState("");
-  return (
-    <div className="copy-value">
-      <label>
-        {label}
-        <input onFocus={(event) => event.target.select()} readOnly value={value} />
-      </label>
-      <button
-        type="button"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(value);
-            setFeedback(t.copied);
-          } catch {
-            setFeedback(t.copyFail);
-          }
-        }}
-      >
-        {feedback === t.copied ? <Check /> : <Copy />}
-        {feedback === t.copied ? t.copied : t.copy}
-      </button>
-      {invitation && <ShareLink kind="invite" url={value} />}
-      {feedback === t.copyFail && <p role="status">{feedback}</p>}
-    </div>
-  );
+  if (!response.ok) throw Error(response.status === 429 ? t.limited : t.unavailable);
+  return method === "DELETE" ? null : member.parse((await response.json()).data);
 }
 function Club() {
-  const [accountVisible, setAccountVisible] = useState(false);
-  const expired = useCallback(() => {
-    setProfile(null);
-    setAccountVisible(false);
-    setLink(null);
-    setConfirm(false);
-    setRecover(true);
-    history.replaceState(null, "", "/");
-  }, []);
-  const [profile, setProfile] = useState<Account | null>();
-  const [issuedCode, setIssuedCode] = useState<Identity | null>(null);
-  const [link, setLink] = useState<{ id: string; value: string } | null>(null);
-  const [recover, setRecover] = useState(false);
-  const [confirm, setConfirm] = useState(false);
+  const [player, setPlayer] = useState<Member | null>();
+  const [profile, setProfile] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [suit, setSuit] = useState(3);
-  async function load() {
-    const info = await request("me");
-    setProfile(info ? account.parse(info) : null);
-  }
-  async function run(work: () => Promise<void>) {
+  const expired = useCallback(() => {
+    history.replaceState(null, "", "/");
+    setProfile(false);
+    setPlayer(null);
+  }, []);
+  useEffect(() => {
+    let active = true;
+    const load = () => {
+      void request("me")
+        .then((value) => {
+          if (active) {
+            setPlayer(value);
+            setError("");
+          }
+        })
+        .catch(() => {
+          if (active) setError(navigator.onLine ? t.unavailable : t.offlineStart);
+        });
+    };
+    load();
+    window.addEventListener("online", load);
+    return () => {
+      active = false;
+      window.removeEventListener("online", load);
+    };
+  }, []);
+  async function enter(username?: string) {
     if (busy) return;
+    const input = name.safeParse(username);
+    if (!player && !input.success) return setError(t.hint);
     setBusy(true);
     setError("");
     try {
-      await work();
+      if (player) {
+        await request("sessions/current", "DELETE");
+        expired();
+      } else {
+        const next = await request("login", "POST", input.data);
+        history.replaceState(null, "", "/");
+        setPlayer(next);
+      }
+      if (!("BroadcastChannel" in window)) return;
+      const channel = new BroadcastChannel("kinezi-name");
+      channel.postMessage("change");
+      channel.close();
     } catch (e) {
       setError(
-        e instanceof Error && Object.values(t).some((v) => v === e.message)
-          ? e.message
-          : t.unavailable,
+        !navigator.onLine
+          ? t.offlineStart
+          : e instanceof Error && e.message === t.limited
+            ? t.limited
+            : t.unavailable,
       );
     } finally {
       setBusy(false);
     }
   }
   useEffect(() => {
-    let stopped = false;
-    async function connect() {
-      try {
-        const info = await request("me");
-        if (stopped) return;
-        setProfile(info ? account.parse(info) : null);
-        setError("");
-      } catch {
-        if (stopped) return;
-        if (!navigator.onLine) {
-          setError(t.offlineStart);
-          window.addEventListener("online", connect, { once: true });
-        } else setError(t.unavailable);
-      }
-    }
-    void connect();
-    return () => {
-      stopped = true;
-      window.removeEventListener("online", connect);
-    };
+    if (!("BroadcastChannel" in window)) return;
+    const channel = new BroadcastChannel("kinezi-name");
+    channel.onmessage = () => location.reload();
+    return () => channel.close();
   }, []);
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const input = String(form.get("credential") ?? "");
-    await run(async () => {
-      if (!recover && input.includes("#table=")) throw Error(t.tableInviteError);
-      const display = name.safeParse(form.get("name"));
-      if (!recover && !display.success) throw Error(t.invalid);
-      const data = recover
-        ? await request("sessions/recover", "POST", { recoveryCode: input.trim() })
-        : await request("profiles", "POST", {
-            name: display.data,
-            invite: token(input),
-            avatar: avatar.options[suit],
-          });
-      setIssuedCode(identity.parse(data));
-    });
-  }
-  const player = profile?.player;
-  const emblem = player?.avatar ? avatar.options.indexOf(player.avatar) : suit;
+  if (player && !profile)
+    return (
+      <Lobby
+        key={player.id}
+        player={player.id}
+        showAccount={() => setProfile(true)}
+        expired={expired}
+      />
+    );
   return (
-    <>
-      {player && !issuedCode && (
-        <div hidden={accountVisible}>
-          <Lobby
-            player={player.id}
-            showAccount={() => {
-              setAccountVisible(true);
-              void run(load);
-            }}
-            expired={expired}
-            initial={initialTable}
-          />
+    <main className="club">
+      <article>
+        <div className="brand">
+          <Suit index={3} />
+          {sr.title}
         </div>
-      )}
-      {(!player || accountVisible || issuedCode) && (
-        <main className="club">
-          <article>
-            <div className="brand">
-              <Suit index={3} />
-              {en.title}
-            </div>
-            <div className="seals" aria-hidden="true">
-              {[0, 1, 2, 3].map((n) => (
-                <Suit key={n} index={n} />
-              ))}
-            </div>
-            <div className="club-body">
-              <small>{player ? (player.owner ? t.owner : t.member) : t.label}</small>
-              {issuedCode ? (
-                <section>
-                  <h1>{t.save}</h1>
-                  <p>{t.saveHelp}</p>
-                  <CopyValue label={t.code} value={issuedCode.recoveryCode} />
-                  <button
-                    type="button"
-                    className="primary"
-                    disabled={busy}
-                    onClick={() =>
-                      run(async () => {
-                        await load();
-                        setIssuedCode(null);
-                      })
-                    }
-                  >
-                    <Check />
-                    {t.saved}
-                  </button>
-                </section>
-              ) : profile === undefined ? (
-                <section>
-                  <h1>{t.loading}</h1>
-                  {error && (
-                    <button type="button" onClick={() => run(load)}>
-                      {t.retry}
-                    </button>
-                  )}
-                </section>
-              ) : profile && player ? (
-                <section>
-                  <button type="button" className="plain" onClick={() => setAccountVisible(false)}>
-                    {en.lobby.back}
-                  </button>
-                  <h1 className="club-name">
-                    <Suit index={emblem} />
-                    {player.name}
-                  </h1>
-                  {confirm ? (
-                    <>
-                      <h2>{t.confirm}</h2>
-                      <p>{t.warning}</p>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() =>
-                          run(async () => {
-                            await request("sessions/current", "DELETE");
-                            setConfirm(false);
-                            setProfile(null);
-                            setRecover(true);
-                            setLink(null);
-                          })
-                        }
-                      >
-                        {t.signOut}
-                      </button>
-                      <button type="button" className="plain" onClick={() => setConfirm(false)}>
-                        {en.cancel}
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <Stats personal />
-                      <History />
-
-                      <h2>{t.inviteTitle}</h2>
-                      <p>{t.expiry}</p>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        className="primary"
-                        onClick={() =>
-                          run(async () => {
-                            const invite = issued.parse(
-                              await request("invitations", "POST", { kind: "club" }),
-                            );
-                            setLink({
-                              id: invite.id,
-                              value: `${location.origin}/#invite=${invite.token}`,
-                            });
-                            await load();
-                          })
-                        }
-                      >
-                        <UserPlus />
-                        {t.issue}
-                      </button>
-                      {link && (
-                        <CopyValue invitation key={link.id} label={t.issued} value={link.value} />
-                      )}
-                      <h2>{t.active}</h2>
-                      {!profile.invitations.length && <p>{t.empty}</p>}
-                      {profile.invitations.map((item) => (
-                        <div className="invitation" key={item.id}>
-                          <span>
-                            {item.id.slice(0, 8)}
-                            <br />
-                            {t.expires} {new Date(item.expiresAt).toLocaleString()}
-                          </span>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() =>
-                              run(async () => {
-                                await request(`invitations/${item.id}`, "DELETE");
-                                if (link?.id === item.id) setLink(null);
-                                await load();
-                              })
-                            }
-                          >
-                            {t.revoke}
-                          </button>
-                        </div>
-                      ))}
-
-                      <button type="button" className="plain" onClick={() => setConfirm(true)}>
-                        <LogOut />
-                        {t.signOut}
-                      </button>
-                    </>
-                  )}
-                </section>
-              ) : (
-                <form key={String(recover)} onSubmit={submit}>
-                  <h1>{recover ? t.recover : initialTable ? t.tableGuest : t.join}</h1>
-                  {recover && <p>{t.recoverHelp}</p>}
-                  {!recover && initialTable && <p>{t.tableGuestHelp}</p>}
-                  <label>
-                    {recover ? t.code : t.invite}
-                    <input
-                      type="password"
-                      name="credential"
-                      required
-                      autoComplete="off"
-                      defaultValue={recover ? "" : initialInvite}
-                    />
-                  </label>
-                  {!recover && (
-                    <>
-                      <label>
-                        {t.name}
-                        <input
-                          required
-                          name="name"
-                          maxLength={48}
-                          autoComplete="nickname"
-                          placeholder={t.hint}
-                        />
-                      </label>
-                      <fieldset>
-                        <legend>{t.mark}</legend>
-                        <div className="suit-choice">
-                          {avatar.options.map((a, index) => (
-                            <button
-                              key={a}
-                              aria-pressed={suit === index}
-                              aria-label={t.emblems[index]}
-                              type="button"
-                              onClick={() => setSuit(index)}
-                            >
-                              <Suit index={index} />
-                            </button>
-                          ))}
-                        </div>
-                      </fieldset>
-                    </>
-                  )}
-                  <button type="submit" disabled={busy} className="primary">
-                    {recover ? <KeyRound /> : <UserPlus />}
-                    {recover ? t.recover : t.create}
-                  </button>
-                  <button
-                    type="button"
-                    className="plain"
-                    onClick={() => {
-                      setRecover(!recover);
-                      setError("");
-                    }}
-                  >
-                    {recover ? t.useInvite : t.recover}
-                  </button>
-                </form>
-              )}
-              {error && <p role="alert">{error}</p>}
-            </div>
-          </article>
-        </main>
-      )}
-    </>
+        <div className="seals" aria-hidden="true">
+          {[0, 1, 2, 3].map((n) => (
+            <Suit key={n} index={n} />
+          ))}
+        </div>
+        <div className="club-body">
+          {error && <p role="alert">{error}</p>}
+          {player ? (
+            <section>
+              <small>{sr.lobby.account}</small>
+              <h1 className="club-name">{player.name}</h1>
+              <Stats personal />
+              <History />
+              <button className="primary" type="button" onClick={() => setProfile(false)}>
+                {sr.lobby.back}
+              </button>
+              <button className="plain" type="button" disabled={busy} onClick={() => void enter()}>
+                <LogOut />
+                {t.signOut}
+              </button>
+            </section>
+          ) : player === undefined ? (
+            <button
+              className="plain"
+              type="button"
+              disabled={!error}
+              onClick={() => location.reload()}
+            >
+              {error ? t.retry : t.loading}
+            </button>
+          ) : (
+            <form
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                void enter(String(new FormData(e.currentTarget).get("name") ?? ""));
+              }}
+            >
+              <h1>{t.join}</h1>
+              <label>
+                {t.name}
+                <input
+                  name="name"
+                  autoComplete="username"
+                  placeholder={t.hint}
+                  maxLength={48}
+                  required
+                />
+              </label>
+              <p>{t.notice}</p>
+              <button className="primary" disabled={busy} type="submit">
+                {t.enter}
+                <ArrowRight />
+              </button>
+            </form>
+          )}
+        </div>
+      </article>
+    </main>
   );
 }
 const root = document.getElementById("root");

@@ -1,6 +1,6 @@
 import { Calls } from "./voice.ts";
 import { Chat } from "./chat.ts";
-import { createHash, randomBytes } from "node:crypto";
+
 import type { FastifyInstance } from "fastify";
 import { Server, type Socket } from "socket.io";
 import { type Seat, abandon, restore, serialize } from "@kinezi/engine";
@@ -14,7 +14,7 @@ type Client = {
   socket: Socket;
   player: string;
   name: string;
-  hash: string;
+  username: string;
   table?: string | undefined;
 };
 type Ballot = { members: string[]; absent: string; version: number; voters: Set<string> };
@@ -28,8 +28,6 @@ type Row = {
   version: number;
   seats: Member[];
 };
-const hash = (token: string) => createHash("sha256").update(token).digest("hex");
-
 async function rooms(db: Database, player: string) {
   return db<
     Row[]
@@ -74,7 +72,7 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
     allowRequest: (req, done) =>
       done(null, req.headers.host === origin.host && req.headers.origin === origin.origin),
   });
-  const calls = new Calls();
+  const calls = new Calls(db);
   const chat = new Chat();
   const clients = new Map<string, Client>();
   const tables = new Map<string, Connections>();
@@ -82,10 +80,6 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
   const queues = new Map<string, Promise<void>>();
   const online = () =>
     new Map([...clients.values()].map((c) => [c.player, { id: c.player, name: c.name }]));
-  const revoke = (key: string, player = false) => {
-    for (const c of clients.values())
-      if ((player ? c.player : c.hash) === key) c.socket.disconnect(true);
-  };
   async function refresh(tableId?: string) {
     const members = tableId
       ? new Set(
@@ -176,10 +170,10 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
     }
     return views.some(({ data }) => data?.view.phase === "finished");
   }
-  async function authorize(key: string) {
+  async function authorize(username: string) {
     const [user] = await db<
-      { id: string; name: string; ttl: number }[]
-    >`select p.id,p.name,extract(epoch from (s.expires_at-now()))::float8 as ttl from sessions s join players p on p.id=s.player_id where s.digest=${key} and s.expires_at>now() and s.revoked_at is null and p.disabled_at is null`;
+      { id: string; name: string }[]
+    >`select id,name from players where normalized=${username} and disabled_at is null`;
     return user;
   }
   async function manage(player: string, cmd: Command) {
@@ -187,10 +181,6 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
     const table = cmd.tableId;
     if (cmd.type === "sit") {
       await reserveSeat(db, table, player);
-      return { tableId: table };
-    }
-    if (cmd.type === "join") {
-      await reserveSeat(db, table, player, hash(cmd.token));
       return { tableId: table };
     }
     const row = (await rooms(db, player)).find((r) => r.id === table);
@@ -271,23 +261,13 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
           await sql`update game_tables set revision=revision+1 where id=${table}`;
         }
       });
-    if (cmd.type === "link") {
-      if (row.host !== player || row.seats.length >= 3) throw Error("DENIED");
-      const token = randomBytes(32).toString("base64url");
-      await transaction(db, async (sql) => {
-        await sql`update invitations set revoked_at=now() where table_id=${table} and revoked_at is null`;
-        await sql`insert into invitations(issuer,digest,kind,table_id,expires_at,remaining) values(${player},${hash(token)},'table',${table},now()+interval '24 hours',${3 - row.seats.length})`;
-      });
-      return { tableId: table, token };
-    }
     return {};
   }
   io.use(async (socket, next) => {
     const input = clubAuth.safeParse(socket.handshake.auth);
-    const token = app.parseCookie(socket.handshake.headers.cookie ?? "")[cookieName];
-    if (!input.success || !token) return next(Error("DENIED"));
+    const key = app.parseCookie(socket.handshake.headers.cookie ?? "")[cookieName];
+    if (!input.success || !key) return next(Error("DENIED"));
     try {
-      const key = hash(token);
       const user = await authorize(key);
       if (!user) return next(Error("DENIED"));
       const table = input.data.tableId;
@@ -296,8 +276,8 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
         !(await rooms(db, user.id)).some((r) => r.id === table && r.status === "playing")
       )
         return next(Error("DENIED"));
-      socket.data.expires = Date.now() + user.ttl * 1000;
-      socket.data.client = { player: user.id, name: user.name, hash: key, table, socket };
+
+      socket.data.client = { player: user.id, name: user.name, username: key, table, socket };
     } catch {
       return next(Error("DENIED"));
     }
@@ -310,15 +290,7 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
     clients.set(socket.id, c);
     if (!wasOnline) for (const [id, v] of votes) if (v.absent === player) votes.delete(id);
     if (!table || !wasOnline) notify();
-    let timer: NodeJS.Timeout;
-    function expire() {
-      const wait = socket.data.expires - Date.now();
-      if (wait <= 0) socket.disconnect(true);
-      else timer = setTimeout(expire, Math.min(wait, 2147483647));
-    }
-    expire();
     socket.on("disconnect", () => {
-      clearTimeout(timer);
       clients.delete(socket.id);
       if (!online().has(player))
         for (const [id, v] of votes) if (v.members.includes(player)) votes.delete(id);
@@ -338,6 +310,10 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
         count = 0;
         signals = 0;
         windowStart = Date.now();
+      }
+      if (event === "voice:audio") {
+        if (!table) next();
+        return;
       }
       if (event === "voice:signal") {
         if (++signals <= 120) next();
@@ -367,7 +343,7 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
     });
     if (!table) {
       calls.attach(socket, player, c.name, async (id) => {
-        if (!(await authorize(c.hash))) return false;
+        if (!(await authorize(c.username))) return false;
         return (await rooms(db, player)).some((r) => r.id === id && r.status === "playing");
       });
       socket.on("club:command", (input: unknown, reply: unknown) => {
@@ -377,7 +353,7 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
         const cmd = parsed.data;
         queue(cmd.type === "create" ? player : cmd.tableId, async () => {
           try {
-            if (!socket.connected || !(await authorize(c.hash))) throw Error("DENIED");
+            if (!socket.connected || !(await authorize(c.username))) throw Error("DENIED");
             const data = await manage(player, cmd);
             reply({ ok: true, data });
           } catch {
@@ -417,7 +393,7 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
           !socket.connected ||
           !tables.get(table)?.controls(socket.id) ||
           move.data?.tableId !== table ||
-          !(await authorize(c.hash))
+          !(await authorize(c.username))
         )
           return reply({ ok: false, error: "FORBIDDEN" });
         const result = await commitMove(db, player, input);
@@ -432,5 +408,4 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
     io.disconnectSockets(true);
     io.engine.close();
   });
-  return revoke;
 }

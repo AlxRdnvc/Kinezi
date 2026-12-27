@@ -1,18 +1,18 @@
 import assert from "node:assert/strict";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { io, type Socket } from "socket.io-client";
 import { state, ack, type State } from "@kinezi/protocol";
 import { directory, lobby } from "@kinezi/protocol/lobby";
 import { openDatabase, migrateDatabase } from "../../server/src/db.ts";
-import { clubApp, secret } from "../../server/src/identity.ts";
+import { clubApp } from "../../server/src/identity.ts";
 import { createTable, reserveSeat, ready, start } from "../../server/src/store.ts";
 
 const origin = "http://127.0.0.1:5196";
 type Player = {
   id: string;
-  token: string;
+  name: string;
   seat: number;
   socket?: Socket;
   state?: State;
@@ -55,7 +55,7 @@ test("six independent club tables, retry and restart", { timeout: 240000 }, asyn
         autoConnect: false,
         reconnection: false,
         transports: ["websocket"],
-        extraHeaders: { Origin: origin, Cookie: `kinezi_club=${player.token}` },
+        extraHeaders: { Origin: origin, Cookie: `kinezi_name=${player.name.toLowerCase()}` },
         auth: game ? { protocol: 1, tableId: table.id } : { protocol: 1 },
       });
       client.onAny((event, ...args) => {
@@ -174,11 +174,9 @@ test("six independent club tables, retry and restart", { timeout: 240000 }, asyn
       const players: Player[] = [];
       for (let seat = 0; seat < 3; seat++) {
         const id = randomUUID(),
-          token = secret(),
           name = `Member-${index}-${seat}`;
         await db`insert into players(id,name,normalized) values(${id},${name},${name.toLowerCase()})`;
-        await db`insert into sessions(digest,player_id,expires_at) values(${createHash("sha256").update(token).digest("hex")},${id},now()+interval '1 hour')`;
-        players.push({ id, seat, token, received: 0 });
+        players.push({ id, seat, name, received: 0 });
       }
       const owner = players[0];
       assert(owner);

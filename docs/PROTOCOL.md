@@ -1,5 +1,12 @@
 # Private club protocol v1
 
+## Hosted club override, 2026-12-27
+
+This supersedes earlier invitation, recovery, table creation and direct-only voice requirements. The owner requested a fresh, trust-based club. POST /api/v1/login accepts only a name. NFKC normalization, whitespace cleanup and lowercasing determine the unique player lookup. The HttpOnly kinezi_name cookie contains the normalized name, with no authentication secret. Any visitor can assume any identity, including host privileges and access to that player's hand. Never restore legacy profiles into this public mode.
+
+The Serbian lobby lists active tables and one virtual empty table. Selecting it creates a three-seat table and assigns the first seat to its host. A sole remaining client inherits control. Voice uses WebRTC first and supports an opt-in call with automatic or manual Socket.IO fallback for joined peers. No audio is stored. Reserve up to 500,000,000 bytes per UTC month for forwarding across restarts. The service worker activates updated assets immediately.
+
+
 **Phase 3 development subset.** [Executable schemas](../packages/protocol/src/index.ts) cover the loopback trial. The implemented club routes and sockets below precede the longer-term design.
 
 - `POST /dev/join` assigns the next of three temporary seats. The response contains protocol 1 and a random UUID token. Socket.IO uses WebSocket transport with that response as its auth object. Host and origin must match the local trial. The server maps the token to a fixed seat.

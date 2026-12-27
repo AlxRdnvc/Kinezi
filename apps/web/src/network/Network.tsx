@@ -6,7 +6,7 @@ import { io, type Socket } from "socket.io-client";
 import { ack, state, type State, type Intent } from "@kinezi/protocol";
 import type { Action } from "@kinezi/engine";
 import { ChartNoAxesColumn, BookOpen, Wifi, WifiOff } from "lucide-react";
-import { en } from "../i18n/en.ts";
+import { sr } from "../i18n/sr.ts";
 import { Suit } from "../table/Card.tsx";
 import { Felt } from "../table/Felt.tsx";
 import { Hand } from "../table/Hand.tsx";
@@ -106,7 +106,7 @@ export function Network({
           }
           return;
         }
-        if (!result.data.ok) setMessage(en.retry);
+        if (!result.data.ok) setMessage(sr.retry);
         busy.current = false;
         setPending(null);
       });
@@ -121,10 +121,10 @@ export function Network({
     return (
       <main className="welcome">
         <section>
-          <p>{en.connecting}</p>
+          <p>{sr.connecting}</p>
           {back && (
             <button type="button" onClick={back}>
-              {en.lobby.back}
+              {sr.lobby.back}
             </button>
           )}
         </section>
@@ -151,24 +151,24 @@ export function Network({
   }
   const next = view.phase === "betweenDeals" ? () => submit({ type: "next" }) : undefined;
   const status = !connected
-    ? en.connecting
+    ? sr.connecting
     : pending
-      ? en.pending
+      ? sr.pending
       : !control
-        ? en.readOnly
-        : message || en.online;
+        ? sr.readOnly
+        : message || sr.online;
   return (
     <main className="game network" data-version={version} data-self={view.self}>
       <header>
         <div className="brand-group">
           {back ? (
             <button className="plain back" type="button" onClick={back}>
-              {en.lobby.back}
+              {sr.lobby.back}
             </button>
           ) : (
             <div className="brand">
               <Suit index={3} />
-              {en.title}
+              {sr.title}
             </div>
           )}
           <span className="connection" role="status">
@@ -177,10 +177,10 @@ export function Network({
           </span>
         </div>
         <div className="progress">
-          {en.deal} <b>{view.deal}</b> <span>/ 9</span>
+          {sr.deal} <b>{view.deal}</b> <span>/ 9</span>
         </div>
         <div className="nav-buttons flex items-center">
-          {connected && !control && (
+          {connected && !control && view.turn === null && (
             <button
               type="button"
               className="take"
@@ -188,7 +188,7 @@ export function Network({
                 client.current?.emit("table:control", { tableId: activeId, takeOver: true })
               }
             >
-              {en.takeover}
+              {sr.takeover}
             </button>
           )}
           {voice}
@@ -196,20 +196,20 @@ export function Network({
           <button
             type="button"
             disabled={!!held}
-            aria-label={en.scores}
+            aria-label={sr.scores}
             onClick={() => setPanel("scores")}
           >
             <ChartNoAxesColumn />
-            <span>{en.scores}</span>
+            <span>{sr.scores}</span>
           </button>
           <button
             type="button"
             disabled={!!held}
-            aria-label={en.rules}
+            aria-label={sr.rules}
             onClick={() => setPanel("rules")}
           >
             <BookOpen />
-            <span>{en.rules}</span>
+            <span>{sr.rules}</span>
           </button>
         </div>
       </header>
@@ -221,11 +221,11 @@ export function Network({
           style={held ? { visibility: "hidden" } : undefined}
         >
           <button type="button" onClick={() => setPanel("scores")}>
-            {en.scoreboard}
+            {sr.scoreboard}
           </button>
           {next && (
             <button type="button" className="primary" disabled={locked} onClick={next}>
-              {en.next}
+              {sr.next}
             </button>
           )}
         </section>
@@ -236,17 +236,22 @@ export function Network({
           orderKey={orderKey(snapshot)}
           submit={submit}
           locked={locked}
+          takeover={
+            connected && !control
+              ? () => client.current?.emit("table:control", { tableId: activeId, takeOver: true })
+              : undefined
+          }
         />
       )}
       {panel && !held && (
         <Dialog
-          title={panel === "scores" ? en.scoreboard : en.ruleTitle}
+          title={panel === "scores" ? sr.scoreboard : sr.ruleTitle}
           close={() => setPanel(null)}
         >
           {panel === "rules" ? <Rules /> : <Scores view={view} locked={locked} advance={next} />}
           {back && panel === "scores" && view.phase === "finished" && (
             <button type="button" className="primary w-full" onClick={back}>
-              {en.lobby.returnForRematch}
+              {sr.lobby.returnForRematch}
             </button>
           )}
         </Dialog>

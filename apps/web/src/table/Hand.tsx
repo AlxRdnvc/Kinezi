@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { en } from "../i18n/en.ts";
+import { sr } from "../i18n/sr.ts";
 import type { PlayerView } from "./view.ts";
 import { Player } from "./Felt.tsx";
 import { Card } from "./Card.tsx";
@@ -52,7 +52,7 @@ function HandCard({
         {...attributes}
         {...listeners}
         aria-pressed={selected}
-        aria-label={en.card(id)}
+        aria-label={sr.card(id)}
         className={`card-button${isDragging ? " dragging" : ""}`}
         onClick={onSelect}
         onKeyDown={(event) => {
@@ -92,14 +92,14 @@ function Selection({ ids, view }: { ids: Cards; view: PlayerView }) {
     return (
       <span className="muted flex items-center gap-2">
         <GripHorizontal />
-        {en.hint}
+        {sr.hint}
       </span>
     );
   return (
     <span className={`selection ${check.ok ? "good" : "bad"}`}>
       {check.ok && <CheckCircle2 />}
-      {shape && <strong>{en.kinds[shape.kind]} · </strong>}
-      {check.ok ? (view.top ? en.beats : en.ready) : en.errors[check.error]}
+      {shape && <strong>{sr.kinds[shape.kind]} · </strong>}
+      {check.ok ? (view.top ? sr.beats : sr.ready) : sr.errors[check.error]}
     </span>
   );
 }
@@ -108,12 +108,14 @@ export function Hand({
   view,
   orderKey,
   locked = false,
+  takeover,
   submit,
   hide,
 }: {
   view: PlayerView;
   orderKey: string;
   locked?: boolean;
+  takeover?: (() => void) | undefined;
   submit: (action: Action) => void;
   hide?: (() => void) | undefined;
 }) {
@@ -168,13 +170,13 @@ export function Hand({
     };
   }, [sorting, closeSort]);
   return (
-    <section className="hand-area" aria-label={en.hand}>
+    <section className="hand-area" aria-label={sr.hand}>
       <div className="hand-head flex items-center justify-between">
         <Player seat={view.self} view={view} />
         <div className="hand-tools flex items-center gap-2">
           {hide && (
             <button type="button" className="plain hide-hand" onClick={hide}>
-              {en.hide}
+              {sr.hide}
             </button>
           )}
           <div ref={sortBox} className="sort-box">
@@ -186,7 +188,7 @@ export function Hand({
               onClick={() => setSorting(!sorting)}
             >
               <ArrowDownUp />
-              {en.sort}
+              {sr.sort}
               <ChevronDown size={15} />
             </button>
             {sorting && (
@@ -200,7 +202,7 @@ export function Hand({
                       closeSort();
                     }}
                   >
-                    {en[by]}
+                    {sr[by]}
                   </button>
                 ))}
                 {previous && (
@@ -211,7 +213,7 @@ export function Hand({
                       closeSort();
                     }}
                   >
-                    {en.undoOrder}
+                    {sr.undoOrder}
                   </button>
                 )}
               </div>
@@ -224,12 +226,12 @@ export function Hand({
         collisionDetection={visibleCard}
         autoScroll={false}
         accessibility={{
-          screenReaderInstructions: { draggable: en.dragHelp },
+          screenReaderInstructions: { draggable: sr.dragHelp },
           announcements: {
-            onDragStart: ({ active }) => en.moving(Number(active.id)),
+            onDragStart: ({ active }) => sr.moving(Number(active.id)),
             onDragOver: () => undefined,
-            onDragEnd: () => en.dropped,
-            onDragCancel: () => en.cancelled,
+            onDragEnd: () => sr.dropped,
+            onDragCancel: () => sr.cancelled,
           },
         }}
         onDragStart={({ active }) => setDrag(Number(active.id))}
@@ -267,7 +269,11 @@ export function Hand({
       </DndContext>
       <div className="actions flex items-center justify-between">
         <div className="feedback" aria-live="polite">
-          <Selection view={view} ids={selected} />
+          {takeover ? (
+            <span role="status">{sr.elsewhere}</span>
+          ) : (
+            <Selection view={view} ids={selected} />
+          )}
         </div>
         <div className="controls flex items-center">
           <button
@@ -277,29 +283,37 @@ export function Hand({
             onClick={() => setSelected([])}
           >
             <X />
-            {en.clear}
+            {sr.clear}
           </button>
-          <button
-            type="button"
-            className="pass"
-            disabled={!turn || !view.top || drag !== null}
-            onClick={() => {
-              setSelected([]);
-              submit({ type: "pass" });
-            }}
-          >
-            <ChevronsRight />
-            {en.pass}
-          </button>
-          <button
-            type="button"
-            className="primary play"
-            disabled={!canPlay || drag !== null}
-            onClick={() => submit({ type: "play", cardIds: selected })}
-          >
-            {en.play}
-            <ArrowRight />
-          </button>
+          {takeover ? (
+            <button type="button" className="primary" onClick={takeover}>
+              {sr.takeover}
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="pass"
+                disabled={!turn || !view.top || drag !== null}
+                onClick={() => {
+                  setSelected([]);
+                  submit({ type: "pass" });
+                }}
+              >
+                <ChevronsRight />
+                {sr.pass}
+              </button>
+              <button
+                type="button"
+                className="primary play"
+                disabled={!canPlay || drag !== null}
+                onClick={() => submit({ type: "play", cardIds: selected })}
+              >
+                {sr.play}
+                <ArrowRight />
+              </button>
+            </>
+          )}
         </div>
       </div>
     </section>

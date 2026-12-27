@@ -2,7 +2,7 @@ const prefix = "kinezi-shell-";
 const version = "__BUILD__";
 const cacheName = prefix + version;
 const paths = ["__FILES__"];
-// Leave new builds waiting until all clients of the previous build close.
+// Switch caches only after the entire shell is available. Open games keep their running code.
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
@@ -14,7 +14,8 @@ self.addEventListener("install", (event) => {
               new Request(path, { credentials: "omit", cache: "reload", redirect: "error" }),
           ),
         ),
-      ),
+      )
+      .then(() => self.skipWaiting()),
   );
 });
 self.addEventListener("activate", (event) => {
@@ -25,7 +26,8 @@ self.addEventListener("activate", (event) => {
         Promise.all(
           keys.filter((k) => k.startsWith(prefix) && k !== cacheName).map((k) => caches.delete(k)),
         ),
-      ),
+      )
+      .then(() => self.clients.claim()),
   );
 });
 self.addEventListener("fetch", (event) => {
@@ -35,7 +37,15 @@ self.addEventListener("fetch", (event) => {
   const home = request.mode === "navigate" && url.pathname === "/";
   if (!home && (url.search || !paths.includes(url.pathname))) return;
   // Never persist navigation URLs, profile data, socket traffic or runtime responses.
-  const path = home ? "/index.html" : url.pathname;
+  if (home) {
+    event.respondWith(
+      fetch(request).catch(
+        async () => (await (await caches.open(cacheName)).match("/index.html")) ?? Response.error(),
+      ),
+    );
+    return;
+  }
+  const path = url.pathname;
   event.respondWith(
     caches.open(cacheName).then(async (cache) => (await cache.match(path)) ?? fetch(request)),
   );

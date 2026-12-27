@@ -3,11 +3,11 @@ import { createPortal } from "react-dom";
 import type { Socket } from "socket.io-client";
 import { MessageCircle, Send, X } from "lucide-react";
 import { chatLog, chatMessage, type ChatMessage } from "@kinezi/protocol/lobby";
-import { en } from "../i18n/en.ts";
+import { sr } from "../i18n/sr.ts";
 import "./chat.css";
 
-const t = en.chat;
-const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+const t = sr.chat;
+const clock = new Intl.DateTimeFormat("sr-Latn-RS", { hour: "2-digit", minute: "2-digit" });
 export function Chat({
   socket,
   connected,
@@ -124,7 +124,7 @@ export function Chat({
           >
             <div className="chat-heading">
               <h2>{title}</h2>
-              <button type="button" aria-label={en.close} onClick={() => dialog.current?.close()}>
+              <button type="button" aria-label={sr.close} onClick={() => dialog.current?.close()}>
                 <X />
               </button>
             </div>
@@ -147,7 +147,7 @@ export function Chat({
               ))}
               {pending && (
                 <div aria-busy="true">
-                  <strong>{en.pending}</strong>
+                  <strong>{sr.pending}</strong>
                   <p dir="auto">{draft.trim()}</p>
                 </div>
               )}
@@ -159,7 +159,7 @@ export function Chat({
               }}
             >
               {!connected ? (
-                <p role="status">{en.connecting}</p>
+                <p role="status">{sr.connecting}</p>
               ) : (
                 failed && <p role="alert">{t.failed}</p>
               )}

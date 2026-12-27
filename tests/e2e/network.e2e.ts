@@ -4,7 +4,7 @@ import { state, type State } from "../../packages/protocol/src/index.ts";
 const url = "http://127.0.0.1:5191/";
 const join = async (page: Page) => {
   await page.goto(url);
-  await page.getByRole("button", { name: "Join table" }).click();
+  await page.getByRole("button", { name: "Pridruži se" }).click();
   await expect(page.locator(".network")).toBeVisible({ timeout: 8000 });
 };
 
@@ -57,23 +57,23 @@ test("three private clients survive takeover, a lost receipt and reconnect throu
     expect(forbidden.status()).toBe(403);
     await fourth.addInitScript(() => sessionStorage.setItem("kinezi:trial", crypto.randomUUID()));
     await fourth.goto(url);
-    await expect(fourth.getByRole("status")).toContainText("Session ended");
-    await fourth.getByText("Join table").click();
-    await expect(fourth.getByRole("status")).toContainText("full");
+    await expect(fourth.getByRole("status")).toContainText("Sesija je završena");
+    await fourth.getByRole("button", { name: "Pridruži se" }).click();
+    await expect(fourth.getByRole("status")).toContainText("pun");
     await fourth.close();
     const popup = first.waitForEvent("popup");
     await first.evaluate(() => {
       window.open("/", "_blank");
     });
     const other = await popup;
-    await other.getByText("Take control").click({ timeout: 6000 });
-    await first.getByText("Take control").click({ timeout: 6000 });
-    await expect(other.getByText("Take control")).toBeVisible();
+    await other.getByText("Preuzmi igru").click({ timeout: 6000 });
+    await first.getByText("Preuzmi igru").click({ timeout: 6000 });
+    await expect(other.getByText("Preuzmi igru")).toBeVisible();
     await other.close();
     const priorHand = snapshots[0]?.view.hand.slice();
     await first.reload();
     await expect(first.locator(".network")).toBeVisible();
-    await expect(first.locator(".connection")).toHaveText("Online");
+    await expect(first.locator(".connection")).toHaveText("Na mreži");
     expect(snapshots[0]?.view.hand).toEqual(priorHand);
     const starter = snapshots[0]?.view.turn;
     if (starter == null) throw Error("Missing starter");
@@ -85,9 +85,9 @@ test("three private clients survive takeover, a lost receipt and reconnect throu
     await expect(leader.locator(".offline")).toHaveCount(1);
     await leader.locator('[data-slot="0"] button').click({ position: { x: 9, y: 10 } });
     await leader.locator(".play").click();
-    await expect(leader.locator(".connection")).toHaveText("Sending…");
+    await expect(leader.locator(".connection")).toHaveText("Šaljem…");
     await expect(leader.locator(".play")).toBeDisabled();
-    await expect(leader.locator(".connection")).toHaveText("Online", { timeout: 8000 });
+    await expect(leader.locator(".connection")).toHaveText("Na mreži", { timeout: 8000 });
     expect(attempts).toBe(2);
     await expect(leader.locator(".offline")).toHaveCount(0);
     expect(snapshots.every((s) => s.version === 1)).toBe(true);
@@ -100,7 +100,7 @@ test("three private clients survive takeover, a lost receipt and reconnect throu
       if (current.view.mustInclude4H) throw Error("Opening repeated");
       if (turn === null && (deal === 1 || phase === "finished")) {
         for (const tab of pages) {
-          await expect(tab.locator(".center-play h1")).toContainText("finished!");
+          await expect(tab.locator(".center-play h1")).toContainText("izlazi!");
           await expect(tab.locator(".pile > div")).toHaveCount(1);
           await expect(tab.locator("dialog")).toHaveCount(0);
         }
@@ -149,7 +149,7 @@ test("three private clients survive takeover, a lost receipt and reconnect throu
       await expect(page.locator("dialog tfoot td")).toHaveText(
         [0, 1, 2].map((s) => (s === starter ? "0" : "144")),
       );
-      await expect(page.locator("dialog .result")).toContainText("wins the match");
+      await expect(page.locator("dialog .result")).toContainText("Pobednik partije");
     }
   } finally {
     await Promise.all(pages.map((p) => p.close()));
@@ -199,8 +199,8 @@ test("both opponents see the full house before scoring", async ({ browser }) => 
           socket.send('0{"sid":"fixture","upgrades":[],"pingInterval":25000,"pingTimeout":20000}');
         });
         await page.goto(url);
-        await expect(page.locator(".center-play h1")).toHaveText("Ana finished!");
-        await expect(page.locator(".played")).toContainText("Full house");
+        await expect(page.locator(".center-play h1")).toHaveText("Kraj deljenja · Ana izlazi!");
+        await expect(page.locator(".played")).toContainText("Ful");
         await expect(page.locator(".pile > div")).toHaveCount(5);
         await expect(page.locator(".backs span")).toHaveCount(self === 1 ? 1 : 2);
         await expect(page.locator("dialog")).toHaveCount(0);

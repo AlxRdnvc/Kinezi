@@ -1,6 +1,10 @@
 # KINEZI development plan
 
-**2026-12-26 · Phase 8 hosted trial · 32 of 40 tasks completed.** The hosted trial uses Render Free and Neon Free in Frankfurt.
+**2026-12-27 · Phase 8 hosted trial · 32 of 40 tasks completed.** The hosted trial uses Render Free and Neon Free in Frankfurt.
+
+**2026-12-27 hosted revision** — Owner requested a clean start, name-only login, one spare table and Serbian UI. Anyone can assume any name. Added seat handoff, updated shell activation and capped voice fallback without recording. Reset only hosted game rows once before rollout, never on application startup.
+
+Local checks passed. pnpm check (50 tests, 10.6 s), pnpm test:e2e (19, 3.2 min), club and release integration via KINEZI_LOCAL_DB=1 node --test (3, 35.2 s), pnpm test:restart (29.2 s), pnpm test:load (six tables, 76 s, zero violations). Browser audio used simulated microphones.
 
 **Next action** — Retest voice and chat with three physical devices on separate networks and verify a cold wake. Continue sustained load, network loss, physical device and three-player trials.
 
@@ -206,6 +210,7 @@ Temporary HTTPS trial verified in desktop Chrome at 375 and 1366 px with active 
 
 ### P8.4 public trial on 2026-12-26
 
+- Render deployed `7b83e9d`. The hosted bundle matched the tested filename and `pnpm test:host` passed in 6.96 s. Authenticated lobby behavior was tested locally.
 - Club directory and invitations: members can see active tables, click to join and manage their own invitations. Hosts can remove a guest before start. Fixed the pressed-button transform after Chrome exposed missed clicks on the table heading. `pnpm check` passed 50 tests in 11.55 s. `pnpm test:club` passed both cases in 34.56 s including replacement, stale and unauthorized removal rejection, full table rejection, member invite redemption and issuer isolation. `pnpm test:load` passed in 80.67 s with 18 clients seeing six rosters, no isolation violations and 72 retries. Verify on physical phones next.
 
 - Render deployed `73fd1e5` after nine minutes without a move in the unfinished match. `pnpm build` passed in 7.22 s. The public bundle filename matched the local build and `pnpm test:host` passed in 6.71 s.

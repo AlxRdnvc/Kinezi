@@ -1,12 +1,13 @@
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { Socket } from "socket.io-client";
 import { Headphones, Mic, MicOff, PhoneOff } from "lucide-react";
 import { Dialog } from "../table/Dialogs.tsx";
-import { en } from "../i18n/en.ts";
+import { sr } from "../i18n/sr.ts";
 import { Call, type Speaker } from "./call.ts";
 import "./voice.css";
 
-const t = en.voice;
+const t = sr.voice;
 export function useVoice(
   socket: RefObject<Socket | null>,
   player: string,
@@ -16,7 +17,7 @@ export function useVoice(
   const call = useRef<Call | null>(null);
   const [table, setTable] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
   const [members, setMembers] = useState<Speaker[]>([]);
   const [muted, setMuted] = useState(false);
   const [deaf, setDeaf] = useState(false);
@@ -40,21 +41,34 @@ export function useVoice(
   }, [game, connected, leave, table]);
   async function join() {
     if (!socket.current?.connected || !game || call.current) return;
-    setError(false);
+    setError("");
     setTable(game);
     let instance: Call | undefined;
-    const fail = () => {
+    const fail = (reason?: string) => {
       if (!instance || call.current === instance) {
         leave();
-        setError(true);
+        setError(
+          reason === "NotAllowedError"
+            ? t.permission
+            : reason === "NotReadableError"
+              ? t.busy
+              : reason === "NotFoundError"
+                ? t.missing
+                : reason === "duplicate"
+                  ? t.duplicate
+                  : reason === "limit"
+                    ? t.limit
+                    : t.error,
+        );
+        setOpen(true);
       }
     };
     try {
       instance = new Call(socket.current, player, setMembers, fail);
       call.current = instance;
       await instance.join(game);
-    } catch {
-      fail();
+    } catch (e) {
+      fail(e instanceof DOMException ? e.name : e instanceof Error ? e.message : undefined);
     }
   }
   const active = members.find((m) => m.speaking);
@@ -72,75 +86,83 @@ export function useVoice(
         >
           {muted ? <MicOff /> : <Mic />}
         </button>
-        {open && (
-          <Dialog title={t.title} close={() => setOpen(false)}>
-            <div className="voice-panel">
-              {error && <p role="alert">{t.error}</p>}
-              {!table ? (
-                <>
-                  <p>{t.notice}</p>
-                  <button className="primary" type="button" disabled={!connected} onClick={join}>
-                    {t.join}
-                  </button>
-                </>
-              ) : (
-                <>
-                  {!members.length && <p>{t.wait}</p>}
-                  {members.map((m) => (
-                    <div
-                      key={m.id}
-                      className="voice-person"
-                      data-connected={m.connected}
-                      data-speaking={m.speaking}
-                    >
-                      <strong>{m.name}</strong>
-                      <span>
-                        {m.muted
-                          ? t.muted
-                          : !m.connected
-                            ? en.connecting
-                            : m.speaking
-                              ? t.speaking
-                              : t.live}
-                        {m.deafened ? ` · ${t.deaf}` : ""}
-                      </span>
-                    </div>
-                  ))}
-                  {!!members.length && (
-                    <>
-                      <button
-                        type="button"
-                        aria-pressed={muted}
-                        onClick={() => {
-                          call.current?.status(!muted, deaf);
-                          setMuted(!muted);
-                        }}
+        {open &&
+          createPortal(
+            <Dialog title={t.title} close={() => setOpen(false)}>
+              <div className="voice-panel">
+                {error && <p role="alert">{error}</p>}
+                {!table ? (
+                  <>
+                    <p>{t.notice}</p>
+                    <button className="primary" type="button" disabled={!connected} onClick={join}>
+                      {t.join}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    {!members.length && <p>{t.wait}</p>}
+                    {members.map((m) => (
+                      <div
+                        key={m.id}
+                        className="voice-person"
+                        data-connected={m.connected}
+                        data-speaking={m.speaking}
                       >
-                        {muted ? <MicOff /> : <Mic />}
-                        {muted ? t.unmute : t.mute}
+                        <strong>{m.name}</strong>
+                        <span>
+                          {m.muted
+                            ? t.muted
+                            : !m.connected
+                              ? sr.connecting
+                              : m.speaking
+                                ? t.speaking
+                                : t.live}
+                          {m.relay ? ` · ${t.relay}` : ""}
+                          {m.deafened ? ` · ${t.deaf}` : ""}
+                        </span>
+                      </div>
+                    ))}
+                    {!!members.length && (
+                      <>
+                        <button
+                          type="button"
+                          aria-pressed={muted}
+                          onClick={() => {
+                            call.current?.status(!muted, deaf);
+                            setMuted(!muted);
+                          }}
+                        >
+                          {muted ? <MicOff /> : <Mic />}
+                          {muted ? t.unmute : t.mute}
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={deaf}
+                          onClick={() => {
+                            call.current?.status(muted, !deaf);
+                            setDeaf(!deaf);
+                          }}
+                        >
+                          <Headphones />
+                          {deaf ? t.hear : t.silence}
+                        </button>
+                      </>
+                    )}
+                    {members.some((m) => m.id !== player && !m.relay) && (
+                      <button type="button" onClick={() => call.current?.fallback()}>
+                        {t.fallback}
                       </button>
-                      <button
-                        type="button"
-                        aria-pressed={deaf}
-                        onClick={() => {
-                          call.current?.status(muted, !deaf);
-                          setDeaf(!deaf);
-                        }}
-                      >
-                        <Headphones />
-                        {deaf ? t.hear : t.silence}
-                      </button>
-                    </>
-                  )}
-                  <button type="button" onClick={leave}>
-                    <PhoneOff />
-                    {t.leave}
-                  </button>
-                </>
-              )}
-            </div>
-          </Dialog>
-        )}
+                    )}
+                    <button type="button" onClick={leave}>
+                      <PhoneOff />
+                      {t.leave}
+                    </button>
+                  </>
+                )}
+              </div>
+            </Dialog>,
+            document.body,
+          )}
       </>
     ) : null;
   return { button, leave };

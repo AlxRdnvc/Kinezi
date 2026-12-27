@@ -1,3 +1,4 @@
+import { capture, playFrame } from "./relay.ts";
 import type { Socket } from "socket.io-client";
 import { incoming, voiceMembers, type VoiceMember, type VoiceSignal } from "@kinezi/protocol/lobby";
 
@@ -7,8 +8,12 @@ type Peer = {
   pending: Promise<void>;
   ice: RTCIceCandidateInit[];
   restarts: number;
+  since: number;
+  relay: boolean;
+  next: number;
+  requested: boolean;
 };
-export type Speaker = VoiceMember & { connected: boolean; speaking: boolean };
+export type Speaker = VoiceMember & { connected: boolean; speaking: boolean; relay: boolean };
 
 export class Call {
   private context = new AudioContext();
@@ -23,8 +28,14 @@ export class Call {
   private socket: Socket;
   private id: string;
   private render: (members: Speaker[]) => void;
-  private fail: () => void;
-  constructor(socket: Socket, id: string, render: (members: Speaker[]) => void, fail: () => void) {
+  private stopCapture?: () => void;
+  private fail: (reason?: string) => void;
+  constructor(
+    socket: Socket,
+    id: string,
+    render: (members: Speaker[]) => void,
+    fail: (reason?: string) => void,
+  ) {
     this.socket = socket;
     this.id = id;
     this.render = render;
@@ -47,14 +58,53 @@ export class Call {
     this.meter(this.id, stream);
     this.socket
       .on("voice:members", this.roster)
+      .on("voice:relay", this.activate)
+      .on("voice:audio", this.play)
+      .on("voice:limit", this.limit)
       .on("voice:signal", this.receive)
       .on("voice:end", this.error)
       .on("disconnect", this.error);
     this.joined = true;
-    if (!(await this.socket.timeout(6000).emitWithAck("voice:join", { tableId })))
-      throw Error("DENIED");
+    const reply = await this.socket
+      .timeout(6000)
+      .emitWithAck("voice:join", { tableId, fallback: true });
+    if (reply !== true) throw Error(reply === "duplicate" ? "duplicate" : "DENIED");
     if (!this.stopped) this.timer = window.setInterval(this.update, 200);
   }
+  private limit = () => this.fail("limit");
+  private requestRelay(id: string) {
+    const peer = this.peers.get(id);
+    if (!peer || peer.relay || peer.requested || !this.socket.connected) return;
+    peer.requested = true;
+    this.socket.emit("voice:relay", id);
+  }
+  fallback() {
+    void this.context.resume().catch(this.error);
+    for (const id of this.peers.keys()) this.requestRelay(id);
+  }
+  private activate = (id: string) => {
+    const peer = this.peers.get(id);
+    if (!peer || peer.relay || this.stopped || !this.stream) return;
+    peer.relay = true;
+    this.release(peer);
+    this.meters.get(id)?.disconnect();
+    const meter = this.context.createAnalyser();
+    meter.fftSize = 512;
+    meter.connect(this.output);
+    this.meters.set(id, meter);
+    if (!this.stopCapture)
+      this.stopCapture = capture(this.context, this.stream, (frame) => {
+        if (!this.stopped && this.socket.connected && [...this.peers.values()].some((p) => p.relay))
+          this.socket.volatile.emit("voice:audio", frame);
+      });
+    this.update();
+  };
+  private play = (id: string, frame: unknown) => {
+    const peer = this.peers.get(id),
+      meter = this.meters.get(id);
+    if (peer?.relay && meter && this.output.gain.value)
+      peer.next = playFrame(this.context, meter, frame, peer.next);
+  };
   private error = () => {
     if (!this.stopped) this.fail();
   };
@@ -72,11 +122,12 @@ export class Call {
     const list = this.members.map((m) => {
       const meter = this.meters.get(m.id);
       meter?.getFloatTimeDomainData(this.samples);
-      const connected =
-        m.id === this.id || this.peers.get(m.id)?.pc.connectionState === "connected";
+      const p = this.peers.get(m.id);
+      const connected = m.id === this.id || !!p?.relay || p?.pc.connectionState === "connected";
+      if (p && !connected && performance.now() - p.since > 8000) this.requestRelay(m.id);
       const speaking =
         !!meter && connected && !m.muted && this.samples.some((x) => Math.abs(x) > 0.04);
-      return { ...m, connected, speaking };
+      return { ...m, connected, speaking, relay: !!p?.relay };
     });
     const value = JSON.stringify(list);
     if (value !== this.previous) {
@@ -109,10 +160,10 @@ export class Call {
   private enqueue(id: string, p: Peer, work: () => Promise<void>) {
     p.pending = p.pending
       .then(async () => {
-        if (this.peers.get(id) === p) await work();
+        if (this.peers.get(id) === p && !p.relay) await work();
       })
       .catch(() => {
-        if (this.peers.get(id) === p) this.error();
+        if (this.peers.get(id) === p) this.requestRelay(id);
       });
   }
   private release(peer: Peer) {
@@ -122,7 +173,17 @@ export class Call {
   }
   private connect(id: string) {
     const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }] });
-    const peer: Peer = { pc, audio: new Audio(), pending: Promise.resolve(), ice: [], restarts: 0 };
+    const peer: Peer = {
+      pc,
+      audio: new Audio(),
+      pending: Promise.resolve(),
+      ice: [],
+      restarts: 0,
+      since: performance.now(),
+      relay: false,
+      next: 0,
+      requested: false,
+    };
     this.peers.set(id, peer);
     const offer = () =>
       this.enqueue(id, peer, async () => {
@@ -140,7 +201,7 @@ export class Call {
         });
     };
     pc.ontrack = ({ track }) => {
-      if (this.peers.get(id) !== peer || track.kind !== "audio") return;
+      if (peer.relay || this.peers.get(id) !== peer || track.kind !== "audio") return;
       const stream = new MediaStream([track]);
       this.meter(id, stream);
       peer.audio.muted = this.output.gain.value === 0;
@@ -154,10 +215,10 @@ export class Call {
       });
     };
     pc.onconnectionstatechange = () => {
-      if (this.peers.get(id) !== peer) return;
+      if (peer.relay || this.peers.get(id) !== peer) return;
       if (pc.connectionState === "failed" && this.id < id) {
         if (++peer.restarts <= 2) offer();
-        else this.error();
+        else this.requestRelay(id);
       }
     };
     if (this.stream)
@@ -213,8 +274,12 @@ export class Call {
     if (this.stopped) return;
     this.stopped = true;
     clearInterval(this.timer);
+    this.stopCapture?.();
     this.socket
       .off("voice:members", this.roster)
+      .off("voice:relay", this.activate)
+      .off("voice:audio", this.play)
+      .off("voice:limit", this.limit)
       .off("voice:signal", this.receive)
       .off("voice:end", this.error)
       .off("disconnect", this.error);

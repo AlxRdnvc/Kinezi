@@ -29,13 +29,13 @@ test("public club serves the current PWA and rejects anonymous access", {
     assert(app.name === "KINEZI" && app.start_url === "/" && app.display === "standalone");
     await page.goto(raw);
     assert.equal(page.url(), `${raw}/`);
-    await expect(page.getByLabel("Display name")).toBeVisible();
+    await expect(page.getByLabel("Ime u igri")).toBeVisible();
     await page.evaluate("navigator.serviceWorker.ready.then(() => true)");
     await page.goto(raw);
     assert(await page.evaluate("!!navigator.serviceWorker.controller"));
     for (const width of [375, 1366]) {
       await page.setViewportSize({ width, height: 760 });
-      await expect(page.getByLabel("Display name")).toBeVisible();
+      await expect(page.getByLabel("Ime u igri")).toBeVisible();
       assert(await page.evaluate("document.documentElement.scrollWidth <= innerWidth"));
     }
     const denied = await page.evaluate(`new Promise(resolve => {
@@ -50,7 +50,7 @@ test("public club serves the current PWA and rejects anonymous access", {
     assert(denied, "Expected the club to reject an anonymous socket");
     await page.context().setOffline(true);
     await page.reload();
-    await expect(page.getByRole("alert")).toContainText("offline");
+    await expect(page.getByRole("alert")).toContainText("Nema veze");
   } finally {
     await browser.close();
   }

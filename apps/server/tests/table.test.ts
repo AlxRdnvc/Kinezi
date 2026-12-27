@@ -50,6 +50,8 @@ test("only a controller of this table can act and replays do not repeat a transi
     error: "ACTION_ID_CONFLICT",
   });
   t.disconnect("other");
+  expect(t.project(actor).control).toBe(true);
+  t.disconnect(actor);
   t.connect("again", before.view.self);
   expect(t.act("again", move)).toEqual(first);
   expect(t.project("again").version).toBe(1);

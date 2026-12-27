@@ -12,7 +12,7 @@ import {
   viewFor,
 } from "@kinezi/engine";
 import type { PlayerView } from "../table/view.ts";
-import { localText } from "../i18n/en.ts";
+import { localText } from "../i18n/sr.ts";
 
 export type Mode = "practice" | "shared";
 export type LocalGame = Readonly<{ id: string; mode: Mode; match: Match; covered: boolean }>;

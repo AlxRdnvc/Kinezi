@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Bot, Users, Check, ArrowRight } from "lucide-react";
 import { type Players, SEATS } from "@kinezi/engine";
-import { localText } from "../i18n/en.ts";
+import { localText } from "../i18n/sr.ts";
 import { type Mode, validNames } from "./game.ts";
 
 export function NewMatch({

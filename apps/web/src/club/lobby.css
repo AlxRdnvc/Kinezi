@@ -258,7 +258,45 @@
   .lobby-grid > section {
     order: -1;
   }
-  .lobby-grid:has(form input:not(:placeholder-shown)) > section {
-    order: 0;
-  }
+}
+
+.lobby .open-table {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 22px;
+  gap: 16px;
+  margin-top: 14px;
+  text-align: left;
+  border: 2px dashed #d7ba78;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #16483d, #102723);
+}
+.open-table span {
+  display: grid;
+  gap: 6px;
+  white-space: normal;
+}
+.open-table strong {
+  font: 24px var(--serif);
+}
+.open-table b {
+  margin-left: auto;
+  color: var(--gold);
+}
+.lobby .open-table svg {
+  width: 30px;
+  height: 30px;
+  color: var(--gold);
+  flex: none;
+}
+.lobby .open-table:enabled:hover {
+  background: #1a5748;
+}
+.lobby-grid > section {
+  min-width: 0;
+}
+.lobby h3 small {
+  flex: none;
 }

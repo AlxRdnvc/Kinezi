@@ -1,6 +1,6 @@
 # KINEZI
 
-A private three-player card game for friends. **The local club supports private multiplayer tables, saved matches and profile recovery.** Practice, Pass & play and the temporary three-tab table remain available.
+A private three-player card game for friends. **The local club supports shared tables, saved matches and name-only access.** Practice, Pass & play and the temporary three-tab table remain available.
 
 ## Release checks and recovery
 
@@ -12,21 +12,11 @@ With the prepared PostgreSQL instance running, `pnpm test:load` uses a disposabl
 
 Delays of 30 and 150 ms are injected around requests. A retry models a lost acknowledgement at the application layer. The reported timing includes the delay and any retry. Memory is for the clients and server in one Node process. Byte counts measure received application events serialized as JSON. They exclude database, browser assets, transport overhead, voice and acknowledgements.
 
-## Create the club owner and invite a member
+## Join the club
 
-With the project toolchain on PATH and the project PostgreSQL instance running, run `pnpm dev:club`. This builds the client, applies migrations and serves [the local club](http://127.0.0.1:5194/). The club only listens on this computer.
+Run `pnpm dev:club` with local PostgreSQL running. Open http://127.0.0.1:5194/ locally or share the bare hosted URL with friends. Enter a name to create or resume a player. Anyone with the URL can play as any named player. Use separate browser profiles to simulate several people.
 
-1. Before an owner exists, the server writes `.tools/club/owner.html`. Open this file in a browser and click **KINEZI**. The link fills the invitation field. It expires after an hour or on server restart. Restarting the club before setup replaces it. Keep this file private.
-2. Choose a unique display name and suit. Select **Create profile**. Save the recovery code privately before continuing. The server never returns the same code again.
-3. Select **I saved my code**, then **My profile** and **Create invitation**. Any member can generate one single-use link per friend. Links last 24 hours and can be revoked. Use three separate browser profiles on this computer. Ordinary tabs share a login.
-4. To restore access, select **Recover profile**, enter the saved code and store its replacement. Prior sessions stop working. Signing out also requires the recovery code to sign in again.
-
-## Play a private club match
-
-1. Select **Create table**. All club members can see the table and seated players. Before play, the host can select **Remove** beside a guest and confirm **Free seat**. This also works for offline guests.
-2. Members click a waiting table with an open seat. Hosts can still share an optional 24-hour table link. All three players select **Ready**. The host selects **Start match**. Each player selects **Open match**.
-3. Return to the lobby to reopen a saved game. To simulate an absent player, close all of that player's club tabs. **Back to lobby** keeps the player online.
-4. To end an unfinished match when exactly one player is offline, both remaining players select **End without a winner** and **Confirm my vote** in the lobby. A player can withdraw a pending vote. A change in connected players at the table clears the votes.
+Select the empty table to host or choose a waiting table to join. All three players mark themselves ready and the host starts play. Hosts can free a guest seat before play. Reopen saved matches from the lobby.
 
 Run `pnpm test:club` for isolated profile, recovery and multiplayer checks on port 5195 with a temporary database schema.
 

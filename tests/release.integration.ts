@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { migrateDatabase, openDatabase } from "../apps/server/src/db.ts";
-import { secret } from "../apps/server/src/identity.ts";
+
 import { releaseApp, releaseSettings } from "../apps/server/src/release.ts";
 
-test("release serves only the club, requires initial setup and reopens without the owner token", async () => {
+test("release serves only the club, supports name-only entry and restarts", async () => {
   const schema = `test_${randomUUID().replaceAll("-", "")}`;
   const db = openDatabase(process.env, schema);
   const host = "club.invalid";
@@ -18,9 +18,7 @@ test("release serves only the club, requires initial setup and reopens without t
   });
   try {
     await migrateDatabase(db, schema);
-    await assert.rejects(releaseApp(db, config), /Missing owner setup/);
-    const invite = secret();
-    const app = await releaseApp(db, { ...config, setup: invite });
+    const app = await releaseApp(db, config);
     try {
       const headers = { host, origin };
       const health = await app.inject({ url: "/healthz", headers });
@@ -31,7 +29,7 @@ test("release serves only the club, requires initial setup and reopens without t
       );
       const home = await app.inject({ url: "/", headers });
       assert.equal(home.statusCode, 200);
-      assert(!home.body.includes(invite));
+      assert.match(home.body, /sr-Latn/);
       assert.match(home.body, /manifest.webmanifest/);
       for (const url of [
         "/dev/join",
@@ -50,17 +48,17 @@ test("release serves only the club, requires initial setup and reopens without t
       }
       const create = (source: string) =>
         app.inject({
-          url: "/api/v1/profiles",
+          url: "/api/v1/login",
           method: "POST",
           headers: { host, origin: source },
-          payload: { name: "Owner", invite },
+          payload: { name: "Cole" },
         });
       assert.equal((await create("https://wrong.invalid")).statusCode, 403);
       const owner = await create(origin);
       assert.equal(owner.statusCode, 200);
       assert(owner.cookies[0]?.secure && owner.cookies[0].httpOnly);
-      assert.equal(owner.json().data.player.owner, true);
-      assert.equal((await create(origin)).statusCode, 403);
+      assert.equal(owner.json().data.name, "Cole");
+      assert.equal((await create(origin)).json().data.id, owner.json().data.id);
     } finally {
       await app.close();
     }

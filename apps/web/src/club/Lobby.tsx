@@ -4,38 +4,53 @@ import {
   directory,
   type LobbyView,
   lobby,
-  seatLink,
 } from "@kinezi/protocol/lobby";
-import { ArrowRight, Check, Copy, Plus, UserRound } from "lucide-react";
+import { ArrowRight, Check, Plus, UserRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import { en } from "../i18n/en.ts";
+import { sr } from "../i18n/sr.ts";
 import { Network } from "../network/Network.tsx";
 import { Suit } from "../table/Card.tsx";
 import { Chat } from "./Chat.tsx";
 import { History } from "./History.tsx";
-import { ShareLink } from "./ShareLink.tsx";
+
 import { Leaderboard } from "./Standings.tsx";
 import { useVoice } from "./Voice.tsx";
 import "./lobby.css";
 
-const t = en.lobby;
-function parseLink(value: string) {
-  const params = new URLSearchParams(value.trim().split("#")[1] ?? value);
-  return seatLink.safeParse({ tableId: params.get("table"), token: params.get("key") });
-}
-
+const t = sr.lobby;
 export function Lobby({
   player,
   showAccount,
   expired,
-  initial,
 }: {
   player: string;
   showAccount: () => void;
   expired: () => void;
-  initial: string;
 }) {
+  const [upgrade, setUpgrade] = useState(false);
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const workers = navigator.serviceWorker;
+    let previous = workers.controller;
+    const changed = () => {
+      if (previous && previous !== workers.controller) setUpgrade(true);
+      previous = workers.controller;
+    };
+    const check = () => {
+      if (document.visibilityState === "visible" && navigator.onLine)
+        void workers
+          .getRegistration()
+          .then((r) => r?.update())
+          .catch(() => {});
+    };
+    workers.addEventListener("controllerchange", changed);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      workers.removeEventListener("controllerchange", changed);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, []);
   const [listings, setListings] = useState<Directory>([]);
   const [data, setData] = useState<LobbyView>();
   const [connected, setConnected] = useState(false);
@@ -46,10 +61,8 @@ export function Lobby({
   const [game, setGame] = useState<string | null>(() =>
     new URLSearchParams(location.search).get("play"),
   );
-  const [links, setLinks] = useState<Record<string, string>>({});
-  const [copied, setCopied] = useState("");
   const createRequest = useRef(crypto.randomUUID());
-  const [input, setInput] = useState(initial);
+
   const socket = useRef<Socket | null>(null);
   const back = useCallback(() => {
     history.replaceState(null, "", "/");
@@ -97,15 +110,6 @@ export function Lobby({
     try {
       const answer = await socket.current.timeout(6000).emitWithAck("club:command", cmd);
       if (!answer?.ok) throw Error();
-      if (cmd.type === "link") {
-        const { tableId, token } = seatLink.parse(answer.data);
-        setLinks((old) => ({
-          ...old,
-          [tableId]: `${location.origin}/#table=${tableId}&key=${token}`,
-        }));
-        setCopied("");
-      }
-      if (cmd.type === "join" || cmd.type === "sit") setInput("");
       if (cmd.type === "create") createRequest.current = crypto.randomUUID();
       setConfirm("");
     } catch {
@@ -125,7 +129,7 @@ export function Lobby({
         <div className="lobby-nav">
           <div className="brand">
             <Suit index={3} />
-            {en.title}
+            {sr.title}
           </div>
           {voice.button}
           <Chat socket={socket} connected={connected} />
@@ -140,51 +144,21 @@ export function Lobby({
             {t.account}
           </button>
         </div>
+        {upgrade && (
+          <button type="button" className="primary" onClick={() => location.reload()}>
+            {t.update}
+          </button>
+        )}
         <div className="lobby-heading">
           <div>
-            <small>{connected ? t.online : en.connecting}</small>
+            <small>{connected ? t.online : sr.connecting}</small>
             <h1>{t.title}</h1>
           </div>
-          <button
-            type="button"
-            className="primary"
-            disabled={disabled}
-            onClick={() => send({ type: "create", requestId: createRequest.current })}
-          >
-            <Plus />
-            {t.create}
-          </button>
         </div>
         <div className="lobby-grid">
           <aside>
             <History />
             <Leaderboard />
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                const parsed = parseLink(input);
-                if (!parsed.success) {
-                  setError(t.failed);
-                  return;
-                }
-                void send({ type: "join", ...parsed.data });
-              }}
-            >
-              <label>
-                {t.join}
-                <input
-                  placeholder={t.paste}
-                  type="password"
-                  autoComplete="off"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                />
-              </label>
-              <button type="submit" disabled={!input || disabled}>
-                {t.join}
-                <ArrowRight />
-              </button>
-            </form>
             <h2>
               {t.here} · {data?.online.length ?? 0}
             </h2>
@@ -192,7 +166,7 @@ export function Lobby({
               <div className="friend" key={p.id}>
                 <i />
                 {p.name}
-                {p.id === player && <small>{en.you}</small>}
+                {p.id === player && <small>{sr.you}</small>}
               </div>
             ))}
           </aside>
@@ -200,12 +174,6 @@ export function Lobby({
             <h2>{t.myTables}</h2>
             {notice && <p role="status">{notice}</p>}
             {error && <p role="alert">{error}</p>}
-            {connected && !others.length && !data?.tables.length && (
-              <div className="empty-table">
-                <Suit index={3} />
-                <p>{t.hint}</p>
-              </div>
-            )}
             {data?.tables.map((table) => {
               const own = table.host === player;
               const self = table.seats.find((s) => s.id === player);
@@ -214,7 +182,7 @@ export function Lobby({
               const absent = missing.length === 1 ? missing[0] : undefined;
               const allReady = table.seats.length === 3 && table.seats.every((s) => s.ready);
               const id = table.id;
-              const link = links[id];
+
               const target = table.seats.find(
                 (seat) => confirm === `${id}:${table.revision}:${seat.id}`,
               );
@@ -301,45 +269,6 @@ export function Lobby({
                     </div>
                   ) : table.status === "waiting" ? (
                     <>
-                      {own && table.seats.length < 3 && (
-                        <div className="link-maker">
-                          <button
-                            type="button"
-                            disabled={disabled}
-                            onClick={() => send({ type: "link", tableId: id })}
-                          >
-                            {link ? t.renew : t.link}
-                          </button>
-                          {link && (
-                            <>
-                              <p>{t.share}</p>
-                              <div>
-                                <input
-                                  aria-label={t.tableLink}
-                                  readOnly
-                                  value={link}
-                                  onFocus={(e) => e.target.select()}
-                                />
-                                <button
-                                  type="button"
-                                  aria-label={en.club.copy}
-                                  onClick={async () => {
-                                    try {
-                                      await navigator.clipboard.writeText(link);
-                                      setCopied(id);
-                                    } catch {
-                                      setError(en.club.copyFail);
-                                    }
-                                  }}
-                                >
-                                  {copied === id ? <Check /> : <Copy />}
-                                </button>
-                                <ShareLink key={link} kind="table" url={link} />
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      )}
                       <div className="lobby-actions">
                         <button
                           type="button"
@@ -482,6 +411,19 @@ export function Lobby({
                 </article>
               );
             })}
+            <button
+              type="button"
+              className="open-table"
+              disabled={disabled}
+              onClick={() => send({ type: "create", requestId: createRequest.current })}
+            >
+              <Plus />
+              <span>
+                <strong>{t.spare}</strong>
+                <small>{t.hostHint}</small>
+              </span>
+              <b>0/3</b>
+            </button>
           </section>
         </div>
       </div>

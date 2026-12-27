@@ -25,6 +25,11 @@
   background: #145645;
   box-shadow: inset 0 0 0 2px #86e8bb;
 }
+.voice-panel button {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+}
 .voice-panel button[aria-pressed="true"] {
   color: var(--gold);
 }
@@ -38,7 +43,7 @@
   .network:has(.voice-toggle) .nav-buttons {
     gap: 2px;
   }
-  .network:has(.voice-toggle) .nav-buttons button:not(.take) {
+  .network:has(.voice-toggle) .nav-buttons > button:not(.take) {
     width: 31px;
   }
   .network:has(.voice-toggle) .progress {

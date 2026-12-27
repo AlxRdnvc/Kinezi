@@ -2,7 +2,7 @@ import { useFinish } from "../table/useFinish.ts";
 import { type Action, type Players, SEATS } from "@kinezi/engine";
 import { useCallback, useEffect, useState } from "react";
 import { ChartNoAxesColumn, ChevronDown, BookOpen, Users, Eye, ArrowRight } from "lucide-react";
-import { en, localText } from "../i18n/en.ts";
+import { sr, localText } from "../i18n/sr.ts";
 import { Suit } from "../table/Card.tsx";
 import { Felt } from "../table/Felt.tsx";
 import { Hand } from "../table/Hand.tsx";
@@ -82,7 +82,7 @@ export function LocalTable() {
         <div className="brand-group">
           <div className="brand">
             <Suit index={3} />
-            {en.title}
+            {sr.title}
           </div>
           <button
             type="button"
@@ -97,7 +97,7 @@ export function LocalTable() {
         </div>
         <div className="progress">
           <div>
-            {en.deal} <b>{view.deal}</b> <span>/ 9</span>
+            {sr.deal} <b>{view.deal}</b> <span>/ 9</span>
           </div>
           <div className="ticks" aria-hidden="true">
             {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
@@ -109,20 +109,20 @@ export function LocalTable() {
           <button
             type="button"
             disabled={!!held}
-            aria-label={en.scores}
+            aria-label={sr.scores}
             onClick={() => setPanel("scores")}
           >
             <ChartNoAxesColumn />
-            <span>{en.scores}</span>
+            <span>{sr.scores}</span>
           </button>
           <button
             type="button"
             disabled={!!held}
-            aria-label={en.rules}
+            aria-label={sr.rules}
             onClick={() => setPanel("rules")}
           >
             <BookOpen />
-            <span>{en.rules}</span>
+            <span>{sr.rules}</span>
           </button>
         </div>
       </header>
@@ -134,24 +134,24 @@ export function LocalTable() {
           style={held ? { visibility: "hidden" } : undefined}
         >
           <button type="button" onClick={() => setPanel("scores")}>
-            {en.scoreboard}
+            {sr.scoreboard}
           </button>
           <button type="button" className="primary" onClick={advance}>
-            {match.phase === "finished" ? en.rematch : en.next}
+            {match.phase === "finished" ? sr.rematch : sr.next}
             <ArrowRight />
           </button>
         </section>
       ) : covered ? (
         <section className="handoff" aria-live="polite">
-          <h2>{en.give(match.players[view.self])}</h2>
-          <p>{en.hidden}</p>
+          <h2>{sr.give(match.players[view.self])}</h2>
+          <p>{sr.hidden}</p>
           <button
             type="button"
             className="primary"
             onClick={() => setGame({ ...game, covered: false })}
           >
             <Eye />
-            {en.show}
+            {sr.show}
           </button>
         </section>
       ) : (
@@ -168,9 +168,9 @@ export function LocalTable() {
           close={() => setPanel(null)}
           title={
             panel === "rules"
-              ? en.ruleTitle
+              ? sr.ruleTitle
               : panel === "scores"
-                ? en.scoreboard
+                ? sr.scoreboard
                 : localText.newMatch
           }
         >

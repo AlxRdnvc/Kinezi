@@ -18,12 +18,10 @@ export function releaseSettings(env: NodeJS.ProcessEnv) {
     throw Error("Expected canonical HTTPS APP_ORIGIN");
   const port = Number(env.PORT);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("Invalid PORT");
-  const setup = env.KINEZI_OWNER_TOKEN || undefined;
-  if (setup && !/^[A-Za-z0-9_-]{43}$/.test(setup)) throw Error("Invalid owner setup");
   const database = databaseConfig(env);
   if (!("password" in database) || !database.password || !database.ssl)
     throw Error("Invalid release database");
-  return { origin, port, setup };
+  return { origin, port };
 }
 
 const root = new URL("../../web/dist/club/", import.meta.url);
@@ -49,7 +47,7 @@ export async function verifyClient(dir = root) {
     if (path.endsWith(".png")) continue;
     const text = await readFile(new URL(path, dir), "utf8");
     if (
-      /\/dev\/join|kinezi:trial|sessionStorage|Local multiplayer|Pass & play|Play against two computer players|KINEZI_OWNER_TOKEN|DATABASE_URL|postgres(?:ql)?:\/\/|sourceMappingURL|__FILES__|__BUILD__|BEGIN PRIVATE KEY/.test(
+      /\/dev\/join|kinezi:trial|sessionStorage|Lokalna igra · 3 mesta|Igra na smenu|Igraj protiv dva računarska protivnika|Local multiplayer|Pass & play|Play against two computer players|KINEZI_OWNER_TOKEN|DATABASE_URL|postgres(?:ql)?:\/\/|sourceMappingURL|__FILES__|__BUILD__|BEGIN PRIVATE KEY/.test(
         text,
       )
     )
@@ -70,9 +68,7 @@ export async function verifyClient(dir = root) {
 
 export async function releaseApp(db: Database, config: ReturnType<typeof releaseSettings>) {
   await verifyClient();
-  const hasOwner = (await db`select id from players where owner`).length > 0;
-  if (!hasOwner && !config.setup) throw Error("Missing owner setup");
-  const app = await clubApp(db, config.origin, hasOwner ? undefined : config.setup);
+  const app = await clubApp(db, config.origin);
   app.get("/healthz", async () => ({ ok: true }));
   return app;
 }

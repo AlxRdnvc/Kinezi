@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import { io } from "socket.io-client";
 import { auth } from "@kinezi/protocol";
-import { en as common, trialText as en } from "../i18n/en.ts";
+import { sr as common, trialText as sr } from "../i18n/sr.ts";
 import { Suit } from "../table/Card.tsx";
 import { Network } from "./Network.tsx";
 const key = "kinezi:trial";
@@ -22,7 +22,7 @@ function Trial() {
     const socket = io({ auth: { protocol: 1, token }, transports: ["websocket"] });
     socket.on("connect_error", (error) => {
       if (error.message !== "DENIED") return;
-      setMessage(en.expired);
+      setMessage(sr.expired);
       setToken(null);
       sessionStorage.removeItem(key);
     });
@@ -34,14 +34,14 @@ function Trial() {
       sessionStorage.setItem(key, "");
       sessionStorage.removeItem(key);
     } catch {
-      setMessage(en.storageNeeded);
+      setMessage(sr.storageNeeded);
       setJoining(false);
       return;
     }
     try {
       const response = await fetch("/dev/join", { method: "POST" });
       if (!response.ok) {
-        setMessage(en.noSeat);
+        setMessage(sr.noSeat);
         return;
       }
       const data = auth.parse(await response.json());
@@ -49,7 +49,7 @@ function Trial() {
       setMessage("");
       setToken(data.token);
     } catch {
-      setMessage(en.noSeat);
+      setMessage(sr.noSeat);
     } finally {
       setJoining(false);
     }
@@ -63,10 +63,10 @@ function Trial() {
             <Suit index={3} />
             {common.title}
           </div>
-          <h1>{en.localTrial}</h1>
-          <p>{en.trialHelp}</p>
+          <h1>{sr.localTrial}</h1>
+          <p>{sr.trialHelp}</p>
           <button type="button" className="primary" onClick={join} disabled={!!token || joining}>
-            {token || joining ? en.joining : en.join}
+            {token || joining ? sr.joining : sr.join}
           </button>
           <p role="status">{message}</p>
         </section>

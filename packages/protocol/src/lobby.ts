@@ -1,9 +1,7 @@
 import { z } from "zod";
 const id = z.uuid();
 const version = z.int().nonnegative();
-const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const clubAuth = z.strictObject({ protocol: z.literal(1), tableId: id.optional() });
-export const seatLink = z.strictObject({ tableId: id, token });
 export const directory = z.array(
   z.strictObject({
     id,
@@ -14,10 +12,8 @@ export const directory = z.array(
 export type Directory = z.infer<typeof directory>;
 export const command = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("create"), requestId: id }),
-  z.strictObject({ type: z.literal("join"), tableId: id, token }),
   z.strictObject({ type: z.literal("sit"), tableId: id }),
   z.strictObject({ type: z.literal("remove"), tableId: id, target: id, revision: version }),
-  z.strictObject({ type: z.literal("link"), tableId: id }),
   z.strictObject({ type: z.literal("leave"), tableId: id }),
   z.strictObject({ type: z.literal("ready"), tableId: id, ready: z.boolean() }),
   z.strictObject({
@@ -66,7 +62,12 @@ export const chatMessage = z.strictObject({
 export const chatLog = z.array(chatMessage).max(50);
 export type ChatMessage = z.infer<typeof chatMessage>;
 
-export const voiceJoin = z.strictObject({ tableId: id });
+export const voiceJoin = z.strictObject({ tableId: id, fallback: z.boolean().optional() });
+export const voicePacket = z
+  .string()
+  .length(856)
+  .regex(/^[A-Za-z0-9+/]{854}==$/);
+export const voicePeer = id;
 export const voiceStatus = z.strictObject({ muted: z.boolean(), deafened: z.boolean() });
 export const voiceMembers = z.array(friend.extend(voiceStatus.shape)).max(3);
 export type VoiceMember = z.infer<typeof voiceMembers>[number];

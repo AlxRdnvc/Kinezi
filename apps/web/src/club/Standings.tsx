@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Trophy } from "lucide-react";
 import { standings, type Standings } from "@kinezi/protocol";
-import { en } from "../i18n/en.ts";
+import { sr } from "../i18n/sr.ts";
 import { Dialog } from "../table/Dialogs.tsx";
 import "./standings.css";
 
-const t = en.standings;
+const t = sr.standings;
 export function Stats({ personal = false }: { personal?: boolean }) {
   const [rows, setRows] = useState<Standings>();
   const [failed, setFailed] = useState(false);
@@ -26,8 +26,8 @@ export function Stats({ personal = false }: { personal?: boolean }) {
     void load();
     return () => controller.abort();
   }, []);
-  if (failed) return <p role="alert">{en.club.unavailable}</p>;
-  if (!rows) return <p role="status">{en.club.loading}</p>;
+  if (failed) return <p role="alert">{sr.club.unavailable}</p>;
+  if (!rows) return <p role="status">{sr.club.loading}</p>;
   const visible = personal ? rows.filter((r) => r.self) : rows;
   if (!visible.length) return <p>{personal ? t.first : t.empty}</p>;
   return (
@@ -38,18 +38,18 @@ export function Stats({ personal = false }: { personal?: boolean }) {
           <div className="standing-head">
             <span>#{row.rank}</span>
             <strong>{personal ? t.personal : row.name}</strong>
-            {!personal && row.self && <span>{en.you}</span>}
+            {!personal && row.self && <span>{sr.you}</span>}
           </div>
           <dl>
             {[
               [t.games, row.matches],
               [t.wins, row.wins],
-              [t.rate, `${((100 * row.wins) / row.matches).toFixed(1)}%`],
+              [t.rate, `${((100 * row.wins) / row.matches).toFixed(1).replace(".", ",")}%`],
               [t.deals, row.deals],
               [t.draws, row.draws],
               [t.losses, row.matches - row.wins - row.draws],
               [t.total, row.penalties],
-              [t.average, (row.penalties / row.matches).toFixed(2)],
+              [t.average, (row.penalties / row.matches).toFixed(2).replace(".", ",")],
             ].map(([label, value]) => (
               <div key={label}>
                 <dt>{label}</dt>

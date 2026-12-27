@@ -8,14 +8,14 @@ const env = {
   DATABASE_URL: "postgresql://app:fixture@db.invalid/club",
 };
 test("production requires one canonical origin and rejects trial configuration", () => {
-  expect(releaseSettings(env)).toEqual({ origin: env.APP_ORIGIN, port: 8080, setup: undefined });
+  expect(releaseSettings(env)).toEqual({ origin: env.APP_ORIGIN, port: 8080 });
   for (const change of [
     { NODE_ENV: "development" },
     { APP_ORIGIN: "http://club.invalid" },
     { APP_ORIGIN: "https://club.invalid/path" },
     { PORT: "65536" },
     { DATABASE_URL: "postgres://app@db.invalid/club" },
-    { KINEZI_OWNER_TOKEN: "short" },
+
     { KINEZI_LOCAL_DB: "1" },
     { KINEZI_DEV_PORT: "5194" },
     { KINEZI_TRIAL_SCHEMA: "trial" },

@@ -8,11 +8,11 @@ const order = (page: Page) =>
 
 async function openShared(page: Page) {
   await page.goto("/");
-  await button(page, "New match").click();
-  await page.getByRole("button", { name: "Pass & play" }).click();
-  await button(page, "Start match").click();
+  await button(page, "Nova partija").click();
+  await page.getByRole("button", { name: "Igra na smenu" }).click();
+  await button(page, "Počni partiju").click();
   await expect(page.locator(".card-button")).toHaveCount(0);
-  await button(page, "Show my hand").click();
+  await button(page, "Pokaži karte").click();
   await expect(page.locator(".card-button")).toHaveCount(16);
 }
 
@@ -60,40 +60,40 @@ for (const [width, height, rows] of [
     expect(geometry.height).toBeLessThanOrEqual(height + 1);
     expect(geometry.rows).toEqual(rows === 1 ? [16] : [8, 8]);
     expect(geometry.cardsAccessible).toBe(true);
-    await expect(button(page, "Pass")).toBeDisabled();
-    await expect(button(page, "Play")).toBeDisabled();
-    await button(page, "4 of hearts").click({ position: { x: 10, y: 14 } });
-    await expect(button(page, "Play")).toBeEnabled();
+    await expect(button(page, "Dalje")).toBeDisabled();
+    await expect(button(page, "Igraj")).toBeDisabled();
+    await button(page, "4 herc").click({ position: { x: 10, y: 14 } });
+    await expect(button(page, "Igraj")).toBeEnabled();
   });
 }
 
 test("rotation preserves selection, order and access to sort actions", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await openShared(page);
-  const card = button(page, "4 of hearts");
+  const card = button(page, "4 herc");
   await card.press("Space");
   const before = await order(page);
   await card.press(
-    (await page.locator(".card-button").first().getAttribute("aria-label")) === "4 of hearts"
+    (await page.locator(".card-button").first().getAttribute("aria-label")) === "4 herc"
       ? "Alt+ArrowRight"
       : "Alt+ArrowLeft",
   );
   const arranged = await order(page);
   expect(arranged).not.toEqual(before);
   await expect(card).toHaveCSS("transition-duration", "0s");
-  await button(page, "Sort").click();
+  await button(page, "Složi").click();
   await page.setViewportSize({ width: 568, height: 320 });
-  for (const name of ["By rank", "By suit", "Undo reorder"]) {
+  for (const name of ["Po jačini", "Po znaku", "Vrati raspored"]) {
     await expect(button(page, name)).toBeInViewport({ ratio: 1 });
   }
   await expect(card).toHaveAttribute("aria-pressed", "true");
   expect(await order(page)).toEqual(arranged);
-  await button(page, "Undo reorder").press("Tab");
-  await expect(button(page, "Sort")).toHaveAttribute("aria-expanded", "false");
-  await button(page, "Sort").click();
-  await button(page, "Undo reorder").click();
+  await button(page, "Vrati raspored").press("Tab");
+  await expect(button(page, "Složi")).toHaveAttribute("aria-expanded", "false");
+  await button(page, "Složi").click();
+  await button(page, "Vrati raspored").click();
   expect(await order(page)).toEqual(before);
-  await expect(button(page, "Play")).toBeEnabled();
+  await expect(button(page, "Igraj")).toBeEnabled();
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
@@ -113,18 +113,18 @@ test("a full house fits between opponents and a blocked store survives handoff",
   await openShared(page);
   const cards = page.locator(".card-button");
   await cards.first().press("Alt+ArrowRight");
-  await button(page, "Hide hand").click();
-  await button(page, "Show my hand").click();
+  await button(page, "Sakrij karte").click();
+  await button(page, "Pokaži karte").click();
   expect((await order(page)).slice(0, 2)).toEqual([1, 0]);
-  await button(page, "4 of diamonds").click({ position: { x: 8, y: 12 } });
-  await expect(page.locator(".feedback")).toContainText("Include the 4 of hearts");
-  await expect(button(page, "Play")).toBeDisabled();
+  await button(page, "4 karo").click({ position: { x: 8, y: 12 } });
+  await expect(page.locator(".feedback")).toContainText("Uključi četvorku herc");
+  await expect(button(page, "Igraj")).toBeDisabled();
   for (const index of [1, 2, 4, 5]) await cards.nth(index).click({ position: { x: 8, y: 12 } });
-  await expect(page.locator(".feedback")).toContainText("Full house");
-  await button(page, "Play").click();
-  await button(page, "Show my hand").click();
+  await expect(page.locator(".feedback")).toContainText("Ful");
+  await button(page, "Igraj").click();
+  await button(page, "Pokaži karte").click();
   await expect(page.locator(".pile .face")).toHaveCount(5);
-  await expect(button(page, "Pass")).toBeEnabled();
+  await expect(button(page, "Dalje")).toBeEnabled();
   for (const [width, height] of [
     [360, 740],
     [375, 667],
@@ -166,7 +166,7 @@ test("non-adjacent toggles, mouse, keyboard, sorts and order after two passes", 
   await expect(page.locator('[data-slot] [aria-pressed="true"]')).toHaveCount(2);
   await click(5);
   await expect(page.locator('[data-slot] [aria-pressed="true"]')).toHaveCount(1);
-  await button(page, "Clear").click();
+  await button(page, "Poništi").click();
   const before = await order(page);
   await card.first().dragTo(card.nth(10), {
     sourcePosition: { x: 10, y: 18 },
@@ -174,38 +174,38 @@ test("non-adjacent toggles, mouse, keyboard, sorts and order after two passes", 
     steps: 10,
   });
   await expect.poll(async () => (await order(page))[10]).toBe(before[0]);
-  await expect(button(page, "Play")).toBeDisabled();
+  await expect(button(page, "Igraj")).toBeDisabled();
   await card.nth(10).press("Alt+ArrowLeft");
   expect((await order(page))[9]).toBe(before[0]);
-  await button(page, "Sort").click();
-  await button(page, "Undo reorder").press("Enter");
-  await expect(button(page, "Sort")).toBeFocused();
+  await button(page, "Složi").click();
+  await button(page, "Vrati raspored").press("Enter");
+  await expect(button(page, "Složi")).toBeFocused();
   expect((await order(page))[10]).toBe(before[0]);
-  await button(page, "Sort").press("Enter");
-  await expect(button(page, "Undo reorder")).toHaveCount(0);
-  await button(page, "By rank").press("Escape");
-  await expect(button(page, "Sort")).toBeFocused();
-  await button(page, "Sort").click();
-  await button(page, "By rank").click();
+  await button(page, "Složi").press("Enter");
+  await expect(button(page, "Vrati raspored")).toHaveCount(0);
+  await button(page, "Po jačini").press("Escape");
+  await expect(button(page, "Složi")).toBeFocused();
+  await button(page, "Složi").click();
+  await button(page, "Po jačini").click();
   expect(await order(page)).toEqual([...before].sort((a, b) => a - b));
-  await button(page, "Sort").click();
-  await button(page, "By suit").click();
+  await button(page, "Složi").click();
+  await button(page, "Po znaku").click();
   const sorted = [...before].sort((a, b) => (a % 4) - (b % 4) || a - b);
   expect(await order(page)).toEqual(sorted);
-  await button(page, "Hide hand").click();
+  await button(page, "Sakrij karte").click();
   await expect(card).toHaveCount(0);
-  await button(page, "Show my hand").click();
+  await button(page, "Pokaži karte").click();
   expect(await order(page)).toEqual(sorted);
-  await button(page, "4 of hearts").click({ position: { x: 9, y: 14 } });
-  await button(page, "Play").click();
+  await button(page, "4 herc").click({ position: { x: 9, y: 14 } });
+  await button(page, "Igraj").click();
   for (let i = 0; i < 2; i++) {
     await expect(card).toHaveCount(0);
-    await button(page, "Show my hand").click();
-    await button(page, "Pass").click();
+    await button(page, "Pokaži karte").click();
+    await button(page, "Dalje").click();
   }
-  await button(page, "Show my hand").click();
+  await button(page, "Pokaži karte").click();
   expect(await order(page)).toEqual(sorted.filter((id) => id !== 0));
-  await expect(button(page, "Pass")).toBeDisabled();
+  await expect(button(page, "Dalje")).toBeDisabled();
 });
 
 test.describe("touch", () => {
@@ -215,7 +215,7 @@ test.describe("touch", () => {
     const cards = page.locator(".card-button");
     await cards.first().tap({ position: { x: 9, y: 12 } });
     await expect(cards.first()).toHaveAttribute("aria-pressed", "true");
-    await button(page, "Clear").tap();
+    await button(page, "Poništi").tap();
     const before = await order(page);
     const a = await cards.first().boundingBox(),
       b = await cards.nth(12).boundingBox();
@@ -233,8 +233,8 @@ test.describe("touch", () => {
     await expect.poll(async () => (await order(page))[12]).toBe(before[0]);
     await expect(cards).toHaveCount(16);
     await expect(page.locator('[data-slot] [aria-pressed="true"]')).toHaveCount(0);
-    await button(page, "Sort").tap();
-    await button(page, "Undo reorder").tap();
+    await button(page, "Složi").tap();
+    await button(page, "Vrati raspored").tap();
     expect(await order(page)).toEqual(before);
     expect(await page.evaluate(() => scrollY)).toBe(0);
   });
@@ -244,25 +244,25 @@ test("practice can be played while bots rotate, dialogs pause bot actions", asyn
   await page.clock.install();
   await page.goto("/");
   await expect(page.locator(".player.self.active")).toBeVisible({ timeout: 6000 });
-  if (await button(page, "Pass").isEnabled()) await button(page, "Pass").click();
+  if (await button(page, "Dalje").isEnabled()) await button(page, "Dalje").click();
   else {
-    await button(page, "4 of hearts").click({ position: { x: 10, y: 10 } });
-    await button(page, "Play").click();
+    await button(page, "4 herc").click({ position: { x: 10, y: 10 } });
+    await button(page, "Igraj").click();
   }
   await expect(page.locator(".opponent .active")).toHaveCount(1);
-  await expect(button(page, "Play")).toBeDisabled();
+  await expect(button(page, "Igraj")).toBeDisabled();
   const cards = await order(page);
   await page.locator(".card-button").first().press("Alt+ArrowRight");
   expect((await order(page))[1]).toBe(cards[0]);
   const waiting = await page.locator(".opponent .active").getAttribute("data-seat");
-  await button(page, "Scores").click();
+  await button(page, "Rezultat").click();
   await expect(page.locator("dialog tbody")).toHaveCount(3);
   await page.clock.fastForward(3000);
   expect(await page.locator(".opponent .active").getAttribute("data-seat")).toBe(waiting);
   await page.keyboard.press("Escape");
-  await button(page, "Rules").click();
-  await expect(page.getByText("How to play")).toBeVisible();
-  await button(page, "Close").click();
+  await button(page, "Pravila").click();
+  await expect(page.getByText("Kako se igra")).toBeVisible();
+  await button(page, "Zatvori").click();
   await expect(page.locator(".player.self.active")).toBeVisible({ timeout: 6000 });
 });
 
@@ -277,7 +277,7 @@ test("a full shared match hides hands on every transition, scores nine deals and
     await page.locator(".player:has(.dealer)").getAttribute("data-seat"),
   );
   for (let deal = 1; deal <= 9; deal++) {
-    if (deal > 1) await button(page, "Show my hand").click();
+    if (deal > 1) await button(page, "Pokaži karte").click();
     await expect(page.locator(".progress b")).toHaveText(String(deal));
     await expect(page.locator(".self")).toHaveAttribute("data-seat", String(starter));
     await expect(page.locator(".player:has(.dealer)")).toHaveAttribute(
@@ -307,17 +307,17 @@ test("a full shared match hides hands on every transition, scores nine deals and
     }, deal);
     const scores = page.getByRole("dialog");
     const ended = Date.now();
-    await expect(page.locator(".center-play h1")).toContainText("finished!");
+    await expect(page.locator(".center-play h1")).toContainText("izlazi!");
     await expect(page.locator(".pile > div")).toHaveCount(1);
     await expect(scores).toBeHidden();
     await expect(scores).toBeVisible({ timeout: 8500 });
     expect(Date.now() - ended).toBeGreaterThanOrEqual(5000);
     const totals = [0, 1, 2].map((i) => String(i === starter ? 0 : 16 * deal));
     await expect(scores.locator("tfoot td")).toHaveText(totals);
-    if (deal < 9) await scores.getByRole("button", { name: "Next deal" }).click();
+    if (deal < 9) await scores.getByRole("button", { name: "Sledeće deljenje" }).click();
   }
-  await expect(page.locator("dialog .result")).toContainText("wins the match");
-  await page.locator("dialog").getByRole("button", { name: "Play again" }).click();
+  await expect(page.locator("dialog .result")).toContainText("Pobednik partije");
+  await page.locator("dialog").getByRole("button", { name: "Igraj ponovo" }).click();
   await expect(page.locator(".progress b")).toHaveText("1");
   await expect(page.locator(".card-button")).toHaveCount(0);
 });

@@ -40,13 +40,8 @@ export async function createTable(db: Database, host: string, request: string) {
   });
 }
 
-// Club members may also sit directly without a table link. Lock the same parent row as start.
-export async function reserveSeat(
-  db: Database,
-  table: string,
-  player: string,
-  inviteDigest?: string,
-) {
+// Lock the same parent row as start.
+export async function reserveSeat(db: Database, table: string, player: string) {
   return transaction(db, async (sql) => {
     const [parent] = await sql`select status from game_tables where id=${table} for update`;
     const seats = await sql<
@@ -57,11 +52,6 @@ export async function reserveSeat(
     if (parent?.status !== "waiting") throw Error("FROZEN");
     const seat = SEATS.find((i) => !seats.some((s) => s.seat === i));
     if (seat === undefined) throw Error("FULL");
-    if (inviteDigest !== undefined) {
-      const redeemed =
-        await sql`update invitations set remaining=remaining-1 where digest=${inviteDigest} and kind='table' and table_id=${table} and revoked_at is null and remaining>0 and expires_at>now()`;
-      if (!redeemed.count) throw Error("INVITE");
-    }
     await sql`insert into table_seats(table_id,seat,player_id) values(${table},${seat},${player})`;
     await sql`update game_tables set revision=revision+1 where id=${table}`;
     return seat;

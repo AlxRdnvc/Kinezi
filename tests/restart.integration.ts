@@ -60,7 +60,7 @@ test("the same seats and receipt survive server restart with an unacknowledged p
         });
       });
       await page.goto(url);
-      await page.getByText("Join table").click();
+      await page.getByText("Pridruži se").click();
       await expect(page.locator(".network")).toHaveAttribute("data-self", String(i));
       await expect(page.locator(".card-button")).toHaveCount(16);
       players.push(page);
@@ -72,13 +72,13 @@ test("the same seats and receipt survive server restart with an unacknowledged p
     await first.locator(".play").click();
     for (const page of players)
       await expect(page.locator(".network")).toHaveAttribute("data-version", "1");
-    await expect(first.locator(".connection")).toHaveText("Sending…");
+    await expect(first.locator(".connection")).toHaveText("Šaljem…");
     await stop();
-    await expect(first.locator(".connection")).toHaveText("Reconnecting…");
+    await expect(first.locator(".connection")).toHaveText("Povezivanje…");
     suppress = false;
     stop = await launch();
     for (const [i, page] of players.entries()) {
-      await expect(page.locator(".connection")).toHaveText("Online", { timeout: 12000 });
+      await expect(page.locator(".connection")).toHaveText("Na mreži", { timeout: 12000 });
       await expect(page.locator(".network")).toHaveAttribute("data-self", String(i));
       assert.deepEqual(
         await order(page),
@@ -112,10 +112,10 @@ test("the same seats and receipt survive server restart with an unacknowledged p
         lock.release();
       }
     }
-    await expect(responder.locator(".connection")).toHaveText("Reconnecting…");
+    await expect(responder.locator(".connection")).toHaveText("Povezivanje…");
     assert.equal((await db`select version from matches`)[0]?.version, 1);
     stop = await launch();
-    await expect(responder.locator(".connection")).toHaveText("Online", { timeout: 12000 });
+    await expect(responder.locator(".connection")).toHaveText("Na mreži", { timeout: 12000 });
     for (const page of players)
       await expect(page.locator(".network")).toHaveAttribute("data-version", "2");
     assert.equal((await db`select count(*)::int n from match_actions`)[0]?.n, 2);

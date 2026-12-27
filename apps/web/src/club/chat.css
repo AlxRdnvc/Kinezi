@@ -165,10 +165,6 @@
   .network:has(.quick-chat) .hand-area {
     margin-top: 14px;
   }
-  .network:has(.quick-chat) .actions {
-    margin-top: 8px;
-    gap: 4px;
-  }
   .network:has(.quick-chat) .hand-grid {
     margin-top: 16px;
     row-gap: 12px;
@@ -194,25 +190,32 @@
   .network:has(.quick-chat) .controls button {
     min-height: 37px;
   }
-  .network:has(.quick-chat) .center-play {
-    gap: 1px;
-    bottom: 1%;
-    height: 51%;
-  }
-  .network:has(.quick-chat) .center-play h1 {
-    font-size: 17px;
-  }
-  .network:has(.quick-chat) .played {
-    font-size: 11px;
-  }
-  .network:has(.quick-chat) .pile > div {
-    width: 5.3dvh;
-  }
   .network:has(.quick-chat) .hand-grid {
     --w: min(16cqw, 8dvh);
+    --step: min(var(--w), calc((100cqw - var(--w) - 1px) / 7));
+    max-width: calc(8 * var(--w));
   }
   .network .quick-chat {
     margin-top: 6px;
+  }
+}
+@media (orientation: portrait) and (max-height: 610px) {
+  .game.network:has(.quick-chat) {
+    padding-bottom: max(5px, env(safe-area-inset-bottom));
+  }
+  .game.network header {
+    min-height: 50px;
+  }
+  .network:has(.quick-chat) .hand-area {
+    margin-top: 11px;
+  }
+  .network:has(.quick-chat) .hand-grid {
+    --w: min(16cqw, 7.6dvh);
+    row-gap: 10px;
+    margin-top: 12px;
+  }
+  .game.network .hand-tools .sort {
+    min-height: 32px;
   }
 }
 @media (orientation: landscape) and (max-height: 540px) {
@@ -237,15 +240,6 @@
   }
   .network:has(.quick-chat) .hand-tools button {
     min-height: 29px;
-  }
-  .network:has(.quick-chat) .center-play h1 {
-    font-size: 16px;
-  }
-  .network:has(.quick-chat) .pile > div {
-    width: 8dvh;
-  }
-  .network:has(.quick-chat) .played {
-    font-size: 11px;
   }
 }
 .chat-log {
@@ -333,7 +327,7 @@
   line-height: 1.35;
 }
 
-/* The passive preview shares the input footprint and never intercepts a move. */
+/* Keep composing, quick replies and delivery errors in one fixed footprint. */
 .quick-chat {
   --chat-size: clamp(40px, 5.25dvh, 48px);
   margin-top: clamp(6px, 1.1dvh, 12px);
@@ -376,28 +370,6 @@
 .quick-chat form button svg.lucide {
   width: 22px;
   height: 22px;
-}
-.quick-chat .table-preview {
-  position: absolute;
-  inset: 0 calc(var(--chat-size) + 3px);
-  display: block;
-  align-content: center;
-  max-width: none;
-  padding: 0;
-  color: white;
-  background: #102625eb;
-  border: none;
-  box-shadow: none;
-  border-radius: 0;
-  white-space: nowrap;
-  font-size: 16px;
-  line-height: var(--chat-size);
-}
-.quick-chat form:has(.table-preview) input:not(:focus)::placeholder {
-  color: transparent;
-}
-.quick-chat form:has(input:focus) .table-preview {
-  display: none;
 }
 .quick-chat .emoji-row {
   inset: 0 0 0 var(--chat-size);
@@ -480,21 +452,6 @@
   bottom: 8px;
   right: 12px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .quick-chat .table-preview {
-    animation: message-preview 5.5s ease both;
-  }
-  @keyframes message-preview {
-    0%,
-    100% {
-      opacity: 0;
-    }
-    3%,
-    94% {
-      opacity: 1;
-    }
-  }
-}
 @media (orientation: landscape) and (max-height: 540px) {
   .quick-chat {
     --chat-size: 34px;
@@ -555,10 +512,266 @@
     min-height: 36px;
   }
 }
-.quick-chat .table-preview strong {
-  display: inline-block;
-  max-width: 38%;
+
+/* The three rows use the gap between the opponents and the current play.
+   Reserve the same space with and without messages to keep the cards still. */
+.network:has(.quick-chat) .felt {
+  container: cloth / size;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.network .felt .felt-chat {
+  grid-row: 2;
+  grid-column: 1;
+  place-self: center;
+  display: flex;
+  width: min(80%, 480px);
+  min-height: 42px;
+  justify-content: space-between;
+  text-align: left;
+  font-size: clamp(13px, 4.7cqh, 17px);
+  line-height: clamp(15px, 6.7cqh, 28px);
+  color: #fff;
+  background: none;
+  border: none;
+  padding: 0;
+  opacity: 0.7;
+  text-shadow: 0 1px 2px #002d21;
+  font-weight: 500;
+}
+.network .felt .felt-chat:focus-visible {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .network .felt .felt-chat:hover {
+    opacity: 1;
+  }
+}
+.network .felt-chat svg {
+  flex: none;
+  width: 1.35em;
+  height: 1.35em;
+}
+.felt-lines {
+  min-width: 0;
+  flex: 1;
+}
+.felt-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.58em;
+}
+.felt-chat .felt-line strong,
+.felt-line bdi {
+  display: block;
+  white-space: nowrap;
   overflow: hidden;
-  vertical-align: top;
   text-overflow: ellipsis;
+}
+.felt-chat .felt-line strong {
+  flex: none;
+  max-width: 35%;
+  font-weight: 750;
+  color: #ffdf80;
+}
+.felt-chat .felt-line strong[data-author="self"] {
+  color: #b4ff99;
+}
+.felt-chat .felt-line strong[data-author="second"] {
+  color: #9af3ff;
+}
+
+@container cloth (width > 0px) {
+  .network .felt .opponents {
+    position: static;
+    grid-area: 1 / 1;
+    margin: clamp(12px, 5.5cqh, 30px) 7% 0;
+  }
+  .network .felt .opponent {
+    gap: clamp(6px, 3.1cqh, 16px);
+  }
+  .network .felt .center-play {
+    grid-area: 3 / 1;
+    place-self: center;
+    position: static;
+    transform: none;
+    width: 92%;
+    height: auto;
+    justify-content: center;
+    margin-bottom: clamp(8px, 5cqh, 32px);
+    min-height: 42cqh;
+    gap: clamp(2px, 1.5cqh, 7px);
+  }
+  .network .felt .pile {
+    margin: 0;
+  }
+  .network .felt .pile > div {
+    width: clamp(26px, min(15.6cqh, 14cqw), 82px);
+  }
+  .network .felt .played,
+  .network .felt .center-play p {
+    line-height: 1.25;
+  }
+  .network .felt .played,
+  .network .felt .center-play h1 {
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+}
+@container cloth (height < 265px) {
+  .network .felt .center-play {
+    margin-bottom: 9px;
+    gap: 2px;
+  }
+  .network .felt .center-play h1 {
+    font-size: clamp(16px, 8.25cqh, 20px);
+  }
+  .network .felt .played,
+  .network .felt .center-play p {
+    font-size: clamp(11px, 5.25cqh, 13px);
+  }
+  .network .felt .crest {
+    margin-bottom: 0;
+  }
+  .network .felt .crest > svg {
+    width: clamp(30px, 17cqh, 44px);
+  }
+  .network .felt .pile > div {
+    width: clamp(26px, 14cqh, 37px);
+  }
+}
+@container cloth (max-width: 464px) and (height < 235px) {
+  .network .felt .opponents {
+    margin-top: 10px;
+  }
+  .network .felt .opponent {
+    gap: 5px;
+  }
+  .network .felt .center-play {
+    min-height: 0;
+    margin-bottom: 8px;
+    gap: 1px;
+  }
+  .network .felt .pile > div {
+    width: 13cqh;
+  }
+}
+
+/* Wide tables have room under the left seat, leaving the center for five cards. */
+@container cloth (min-width: 465px) and (min-aspect-ratio: 7 / 5) {
+  .network .felt .center-play {
+    grid-area: 1 / 1 / 4 / 2;
+    width: 39%;
+    margin: 0;
+    min-height: 0;
+    gap: clamp(1px, 1.4cqh, 8px);
+  }
+  .network .felt .pile > div {
+    width: min(6.6cqw, 27cqh, 85px);
+  }
+  .network .felt .opponents {
+    margin: clamp(11px, 9cqh, 44px) 4% 0;
+  }
+  .network .felt .opponent {
+    width: 26%;
+    min-width: 0;
+  }
+  .network .felt .felt-chat {
+    justify-self: start;
+    margin-left: 4.5%;
+    margin-bottom: 3cqh;
+    width: 25.5%;
+    line-height: clamp(15px, 9cqh, 26px);
+    font-size: clamp(12px, 1.9cqw, 16px);
+  }
+}
+@container cloth (min-width: 465px) and (height < 185px) {
+  .network .felt .felt-chat {
+    margin-left: 4%;
+    width: 26.5%;
+    gap: 2px;
+  }
+  .network .felt .opponent {
+    gap: 5px;
+  }
+  .network .felt .opponents {
+    margin-top: 10px;
+  }
+  .network .felt .felt-line {
+    gap: 5px;
+  }
+  .network .felt .center-play h1 {
+    font-size: clamp(15px, 13cqh, 20px);
+  }
+  .network .felt .center-play p,
+  .network .felt .played {
+    font-size: 12px;
+  }
+  .network .felt .pile > div {
+    width: min(6.5cqw, 30cqh);
+  }
+  .network .felt .crest > svg {
+    width: 50px;
+  }
+}
+@container cloth (min-width: 465px) and (height < 147px) {
+  .network .felt .felt-chat {
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .network .felt .opponent .backs {
+    height: 13px;
+  }
+  .network .felt .opponent .avatar {
+    width: 26px;
+  }
+  .network .felt .player-details {
+    font-size: 10px;
+  }
+}
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 400px) {
+  .game.network:has(.quick-chat) .rail {
+    min-height: 129px;
+  }
+  .network:has(.quick-chat) .hand-area {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 14px;
+  }
+  .network:has(.quick-chat) .hand-grid {
+    grid-area: 1 / 1 / 2 / 3;
+    margin: 0;
+    justify-self: stretch;
+  }
+  .game.network .hand-head {
+    gap: 3px;
+  }
+  .game.network .actions {
+    margin-top: 0;
+  }
+  .game.network .hand-tools button.sort {
+    padding: 0 4px;
+  }
+  .game.network .actions .controls {
+    gap: 3px;
+  }
+  .game.network .controls .clear {
+    margin: auto;
+  }
+  .game.network .controls button {
+    min-width: 0;
+    flex: 1;
+    padding: 0 4px;
+    gap: 3px;
+  }
+  .network .controls svg,
+  .network .self .name span,
+  .network .sort svg:last-child {
+    display: none;
+  }
 }

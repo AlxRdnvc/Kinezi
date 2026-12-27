@@ -119,7 +119,7 @@ export function useMoveFeedback(view: PlayerView | undefined, version: number, a
   useEffect(() => {
     if (!mine) return;
     const interval = window.setInterval(() => {
-      if (document.hidden || document.querySelector("dialog[open]")) return;
+      if (document.hidden || document.querySelector("dialog:modal")) return;
       const target = document.querySelector(".game .player.self.active");
       if (!target) return;
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

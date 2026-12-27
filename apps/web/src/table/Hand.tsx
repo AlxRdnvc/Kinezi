@@ -9,15 +9,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { type Action, type Cards, classify, preview, SEATS } from "@kinezi/engine";
-import {
-  ArrowDownUp,
-  ArrowRight,
-  CheckCircle2,
-  ChevronDown,
-  ChevronsRight,
-  GripHorizontal,
-  X,
-} from "lucide-react";
+import { ArrowDownUp, ArrowRight, CheckCircle2, ChevronDown, ChevronsRight, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sr } from "../i18n/sr.ts";
 import { Card } from "./Card.tsx";
@@ -113,13 +105,7 @@ function Selection({ ids, view }: { ids: Cards; view: PlayerView }) {
     view.top ? classify(view.top.cardIds) : null,
     view.mustInclude4H,
   );
-  if (!ids.length)
-    return (
-      <span className="muted flex items-center gap-2">
-        <GripHorizontal />
-        {sr.hint}
-      </span>
-    );
+  if (!ids.length) return null;
   return (
     <span className={`selection ${check.ok ? "good" : "bad"}`}>
       {check.ok && <CheckCircle2 />}

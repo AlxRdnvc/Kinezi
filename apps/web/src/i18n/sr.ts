@@ -80,6 +80,7 @@ export const sr = {
     limit: "Rezervni zvuk nije dostupan. Pokušaj ponovo preko druge mreže.",
   },
   chat: {
+    history: "Otvori sve poruke za stolom",
     unsent: "Nije poslato",
     latest: "Najnovije poruke",
     lobby: "Poruke u lobiju",
@@ -233,7 +234,6 @@ export const sr = {
   beats: "Jače od stola",
   noSelection: "Izaberi karte",
   move: "Prevuci za raspored",
-  hint: "Dodirni za izbor · Prevuci za raspored",
   errors,
   kinds,
   card: (id: number) => `${RANKS[rank(id)]} ${suits[suit(id)]}`,

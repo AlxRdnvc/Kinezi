@@ -73,6 +73,7 @@ export const en = {
     wait: "Waiting for microphone access…",
   },
   chat: {
+    history: "Open all table messages",
     unsent: "Not sent",
     latest: "Latest messages",
     lobby: "Lobby chat",
@@ -267,7 +268,6 @@ export const en = {
   beats: "Beats the table",
   noSelection: "Select cards to play",
   move: "Drag to arrange",
-  hint: "Tap to select · Drag to arrange",
   errors,
   kinds,
   card: (id: number) => `${RANKS[rank(id)]} of ${suits[suit(id)]}`,

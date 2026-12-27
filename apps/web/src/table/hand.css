@@ -197,7 +197,7 @@
 }
 .game .controls .pass,
 .game .controls .play {
-  flex: 0 1 30%;
+  flex: 0 1 27%;
   padding-inline: 6px;
 }
 .game .controls .clear {
@@ -212,7 +212,7 @@
   }
   .game .controls .pass,
   .game .controls .play {
-    flex-basis: 20%;
+    flex-basis: 18%;
   }
   .game .controls .clear {
     margin-left: auto;

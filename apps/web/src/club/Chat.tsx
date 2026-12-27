@@ -1,7 +1,15 @@
 import { useLayoutEffect, useEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { Socket } from "socket.io-client";
-import { MessageCircle, Send, Smile, X, CheckCheck, ArrowDown } from "lucide-react";
+import {
+  MessageCircle,
+  MessageCircleMore,
+  Send,
+  Smile,
+  X,
+  CheckCheck,
+  ArrowDown,
+} from "lucide-react";
 import { chatLog, chatMessage, type ChatMessage } from "@kinezi/protocol/lobby";
 import { sr } from "../i18n/sr.ts";
 import "./chat.css";
@@ -9,6 +17,47 @@ import "./chat.css";
 type Outgoing = { clientId: string; text: string };
 const t = sr.chat;
 const clock = new Intl.DateTimeFormat("sr-Latn-RS", { hour: "2-digit", minute: "2-digit" });
+const linger = 30_000;
+
+function FeltMessages({
+  messages,
+  player,
+  show,
+}: {
+  messages: ChatMessage[];
+  player: string | undefined;
+  show: () => void;
+}) {
+  const others = [...new Set(messages.map((m) => m.author.id))]
+    .filter((id) => id !== player)
+    .sort();
+  return (
+    <button
+      className="felt-chat"
+      type="button"
+      aria-label={t.history}
+      aria-haspopup="dialog"
+      onClick={show}
+    >
+      <span className="felt-lines" aria-live="polite" aria-relevant="additions">
+        {messages.slice(-3).map(({ id, author, text }) => (
+          <span className="felt-line" key={id}>
+            <strong
+              data-author={
+                author.id === player ? "self" : author.id === others[0] ? "first" : "second"
+              }
+            >
+              {author.name}
+            </strong>
+            <bdi dir="auto">{text}</bdi>
+          </span>
+        ))}
+      </span>
+      <MessageCircleMore aria-hidden="true" />
+    </button>
+  );
+}
+
 export function Chat({
   player,
   socket,
@@ -29,12 +78,16 @@ export function Chat({
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [preview, setPreview] = useState<ChatMessage | null>(null);
+  const [until, setUntil] = useState(0);
   const [unread, setUnread] = useState(0);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<Outgoing[]>([]);
   const [quick, setQuick] = useState(false);
   const [below, setBelow] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const last = messages.at(-1)?.id;
+  const rail = table ? composer?.parentElement?.querySelector(".rail") : null;
+  const felt = rail?.querySelector(".felt");
   // Keep the input mounted across history toggles and keyboard resizes.
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -94,8 +147,10 @@ export function Chat({
         )
           reset();
         else dismiss();
-      }, 12000);
+      }, linger);
     };
+    const channel = socket.current;
+    channel?.on("chat:message", reset);
     reset();
     panel?.addEventListener("scroll", reset, true);
     document.addEventListener("pointerdown", outside, true);
@@ -103,12 +158,13 @@ export function Chat({
     document.addEventListener("keydown", handleEscape);
     return () => {
       clearTimeout(timeout);
+      channel?.off("chat:message", reset);
       panel?.removeEventListener("scroll", reset, true);
       document.removeEventListener("pointerdown", outside, true);
       document.removeEventListener("focusin", outside);
       document.removeEventListener("keydown", handleEscape);
     };
-  }, [table, open, quick, composer]);
+  }, [table, open, quick, composer, socket]);
   const [failed, setFailed] = useState<Outgoing[]>([]);
   const bottom = useRef(true);
   useEffect(() => {
@@ -119,10 +175,11 @@ export function Chat({
       const result = chatMessage.safeParse(raw);
       if (!result.success) return;
       setMessages((old) => [...old, result.data].slice(-50));
+      if (table) setUntil(Date.now() + linger);
       if (result.data.author.id === player) return;
       if (dialog.current?.open && !bottom.current) setBelow(true);
       if (!dialog.current?.open) {
-        setPreview(result.data);
+        if (!table) setPreview(result.data);
         setUnread((n) => Math.min(n + 1, 50));
       }
     };
@@ -130,13 +187,35 @@ export function Chat({
     client.timeout(5000).emit("chat:sync", (error: unknown, raw: unknown) => {
       if (disposed || error) return;
       const data = chatLog.safeParse(raw);
-      if (data.success) setMessages(data.data);
+      if (!data.success) return;
+      setMessages(data.data);
+      // Rejoining must not give old history another 30 seconds on the felt.
+      const latest = data.data.at(-1);
+      if (table) setUntil(latest ? Math.min(Date.now(), Date.parse(latest.sentAt)) + linger : 0);
     });
     return () => {
       disposed = true;
       client.off("chat:message", receive);
     };
-  }, [socket, connected, player]);
+  }, [socket, connected, player, table]);
+  useEffect(() => {
+    if (!until) return;
+    let timer = 0;
+    const check = () => {
+      clearTimeout(timer);
+      const remaining = until - Date.now();
+      if (remaining <= 0) setUntil((old) => (old === until ? 0 : old));
+      else timer = window.setTimeout(check, remaining);
+    };
+    check();
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("pageshow", check);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("pageshow", check);
+    };
+  }, [until]);
   useEffect(() => {
     if (!preview) return;
     const timer = window.setTimeout(() => setPreview(null), 5500);
@@ -145,14 +224,14 @@ export function Chat({
   useLayoutEffect(() => {
     if (!open) return;
     if (!table) dialog.current?.showModal();
-    setPreview(null);
+    if (!table) setPreview(null);
     setUnread(0);
     setBelow(false);
     setQuick(false);
     bottom.current = true;
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [open, table]);
-  const last = messages.at(-1)?.id;
+
   useLayoutEffect(() => {
     if ((last || pending.length) && bottom.current && log.current)
       log.current.scrollTop = log.current.scrollHeight;
@@ -226,17 +305,9 @@ export function Chat({
           ))}
         </div>
       )}
-      {table && preview && !open && !draft && !quick && (
-        <div className="chat-preview table-preview" role="status" key={preview.id}>
-          <strong>{preview.author.name}</strong> <bdi>{preview.text}</bdi>
-        </div>
-      )}
       <input
         ref={input}
-        onFocus={() => {
-          setQuick(false);
-          if (table) setPreview(null);
-        }}
+        onFocus={() => setQuick(false)}
         enterKeyHint="send"
         aria-label={t.message}
         placeholder={pending.length ? sr.pending : t.message}
@@ -267,6 +338,14 @@ export function Chat({
   return (
     <>
       {composer && (table || !open) && createPortal(field, composer)}
+      {felt &&
+        until > 0 &&
+        messages.length > 0 &&
+        !open &&
+        createPortal(
+          <FeltMessages messages={messages} player={player} show={() => setOpen(true)} />,
+          felt,
+        )}
       {!table &&
         preview &&
         !open &&
@@ -358,9 +437,7 @@ export function Chat({
             )}
             {!table && field}
           </dialog>,
-          table
-            ? (composer?.parentElement?.querySelector(".rail") ?? document.body)
-            : document.body,
+          rail ?? document.body,
         )}
     </>
   );

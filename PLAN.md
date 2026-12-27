@@ -1,6 +1,8 @@
 # KINEZI development plan
 
-**2026-12-27 · Phase 8 hosted trial · 32 of 40 tasks completed.** The hosted trial uses Render Free and Neon Free in Frankfurt.
+**2026-12-28 · Phase 8 hosted trial · 32 of 40 tasks completed.** The hosted trial uses Render Free and Neon Free in Frankfurt.
+
+**2026-12-28 table messages** — Show up to three messages on the felt at 70% opacity for 30 seconds after the last message. Open the same history from the felt or header while keeping the composer below the hand. Enlarged the table, reduced action sizes, highlighted the turn and retained selection feedback without a permanent hint. The reminder remains active while reading table history. Passed pnpm check (55 tests, 15.7 s), pnpm test:e2e (21 tests, 238.9 s), pnpm build and KINEZI_LOCAL_DB=1 node --test tests/club.integration.ts tests/release.integration.ts (3 tests, 63.4 s). Chrome with simulated table states covered 24 viewport sizes and confirmed expiry, renewal and stable card placement. Verify the hosted assets and physical iOS and Android keyboard and PWA behavior.
 
 **2026-12-27 responsive game and chat** — Added an inline 5.5-second preview, nonmodal table history, inactivity dismissal and keyboard-aware composer. Preserved existing chat transport, controls and rules. Adjusted felt and hand sizing with viewport height and width. pnpm check passed (55 tests, 19.5 s), pnpm test:e2e passed (21 tests, 211.6 s), pnpm build passed and KINEZI_LOCAL_DB=1 node --test tests/club.integration.ts tests/release.integration.ts passed (3 tests, 45.1 s). Chrome verified ten club viewports, live delivery during drag, draft retention and first-tap selection. Verify hosted assets and check physical keyboards, safe areas and other browser engines.
 

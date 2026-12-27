@@ -1,3 +1,4 @@
+import { useStrongest } from "../table/useStrongest.ts";
 import { useFinish } from "../table/useFinish.ts";
 import { Chat } from "../club/Chat.tsx";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
@@ -34,6 +35,8 @@ export function Network({
   const showScores = useCallback(() => setPanel("scores"), []);
   const held = useFinish(latest, latest?.view.turn === null, showScores);
   const snapshot = held?.value ?? latest;
+  const strongest = useStrongest(snapshot?.view);
+  const [composer, setComposer] = useState<HTMLDivElement | null>(null);
   const client = useRef<Socket | null>(null);
   const last = useRef<State | undefined>(undefined);
   const busy = useRef(false);
@@ -131,7 +134,7 @@ export function Network({
       </main>
     );
   const { view, control, online, matchId, tableId: activeId, version } = snapshot;
-  const locked = !!held || !connected || !control || !!pending;
+  const locked = strongest || !!held || !connected || !control || !!pending;
   function submit(move: Action | { type: "next" }) {
     if (locked || busy.current || !client.current?.connected || snapshot !== last.current) return;
     busy.current = true;
@@ -192,7 +195,7 @@ export function Network({
             </button>
           )}
           {voice}
-          {tableId && <Chat socket={client} connected={connected} table />}
+          {tableId && <Chat composer={composer} socket={client} connected={connected} table />}
           <button
             type="button"
             disabled={!!held}
@@ -213,7 +216,7 @@ export function Network({
           </button>
         </div>
       </header>
-      <Felt view={view} covered={false} online={online} />
+      <Felt strongest={strongest} view={view} covered={false} online={online} />
       {view.turn === null ? (
         <section
           className="handoff"
@@ -243,6 +246,7 @@ export function Network({
           }
         />
       )}
+      {tableId && <div className="quick-chat" ref={setComposer} />}
       {panel && !held && (
         <Dialog
           title={panel === "scores" ? sr.scoreboard : sr.ruleTitle}

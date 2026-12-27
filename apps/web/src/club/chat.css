@@ -70,6 +70,7 @@
   color: var(--gold);
   font-size: 14px;
 }
+.quick-chat input,
 .chat-sheet input {
   min-width: 0;
   flex: 1;
@@ -127,4 +128,123 @@
 .chat-preview strong {
   color: var(--gold);
   margin-right: 6px;
+}
+
+.quick-chat {
+  flex: none;
+  margin-top: 10px;
+}
+.quick-chat form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  position: relative;
+}
+.quick-chat form p {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  background: #152426;
+  color: var(--gold);
+  padding: 4px;
+  z-index: 3;
+}
+.quick-chat input {
+  height: 40px;
+}
+.quick-chat button {
+  min-height: 40px;
+  width: 52px;
+  padding: 0;
+}
+@media (orientation: portrait) and (max-height: 820px) {
+  .network:has(.quick-chat) .rail {
+    flex-basis: 0;
+    min-height: 0;
+  }
+  .network:has(.quick-chat) .hand-area {
+    margin-top: 14px;
+  }
+  .network:has(.quick-chat) .actions {
+    margin-top: 8px;
+    gap: 4px;
+  }
+  .network:has(.quick-chat) .hand-grid {
+    margin-top: 16px;
+    row-gap: 12px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .network:has(.quick-chat) .feedback {
+    display: none;
+  }
+  .network:has(.quick-chat) .actions {
+    margin-top: 6px;
+  }
+  .network .quick-chat {
+    margin-top: 6px;
+  }
+  .network .quick-chat input,
+  .network .quick-chat button {
+    height: 34px;
+    min-height: 34px;
+  }
+}
+@media (orientation: portrait) and (max-height: 660px) {
+  .network:has(.quick-chat) .controls button {
+    min-height: 37px;
+  }
+  .network:has(.quick-chat) .center-play {
+    gap: 1px;
+    bottom: 1%;
+    height: 51%;
+  }
+  .network:has(.quick-chat) .center-play h1 {
+    font-size: 17px;
+  }
+  .network:has(.quick-chat) .played {
+    font-size: 11px;
+  }
+  .network:has(.quick-chat) .pile > div {
+    width: 5.3dvh;
+  }
+  .network:has(.quick-chat) .hand-grid {
+    --w: min(16cqw, 8dvh);
+  }
+  .network .quick-chat {
+    margin-top: 6px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .network:has(.quick-chat) .rail {
+    flex-basis: 0;
+    min-height: 90px;
+  }
+  .network:has(.quick-chat) .hand-area {
+    margin-top: 10px;
+  }
+  .network:has(.quick-chat) .hand-grid {
+    --w: min(8.5cqw, 12.5dvh);
+    margin-top: 11px;
+  }
+  .network:has(.quick-chat) .handoff {
+    flex-basis: 34dvh;
+  }
+}
+@media (orientation: landscape) and (max-height: 365px) {
+  .network:has(.quick-chat) .hand-grid {
+    --w: 10.6dvh;
+  }
+  .network:has(.quick-chat) .hand-tools button {
+    min-height: 29px;
+  }
+  .network:has(.quick-chat) .center-play h1 {
+    font-size: 16px;
+  }
+  .network:has(.quick-chat) .pile > div {
+    width: 8dvh;
+  }
+  .network:has(.quick-chat) .played {
+    font-size: 11px;
+  }
 }

@@ -137,7 +137,7 @@ test("six independent club tables, retry and restart", { timeout: 240000 }, asyn
         turn === null
           ? { type: "next" }
           : turn === table.leader
-            ? { type: "play", cardIds: [version === 0 ? 0 : hand[0]] }
+            ? { type: "play", cardIds: [version === 0 ? 0 : Math.min(...hand)] }
             : { type: "pass" };
       const input = {
         ...move,

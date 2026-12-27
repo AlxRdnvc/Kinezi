@@ -302,6 +302,20 @@ export function Hand({
           )}
         </div>
         <div className="controls flex items-center">
+          {!takeover && (
+            <button
+              type="button"
+              className="pass"
+              disabled={!turn || !view.top || drag !== null}
+              onClick={() => {
+                setSelected([]);
+                submit({ type: "pass" });
+              }}
+            >
+              <ChevronsRight />
+              {sr.pass}
+            </button>
+          )}
           <button
             type="button"
             className="plain clear"
@@ -316,29 +330,15 @@ export function Hand({
               {sr.takeover}
             </button>
           ) : (
-            <>
-              <button
-                type="button"
-                className="pass"
-                disabled={!turn || !view.top || drag !== null}
-                onClick={() => {
-                  setSelected([]);
-                  submit({ type: "pass" });
-                }}
-              >
-                <ChevronsRight />
-                {sr.pass}
-              </button>
-              <button
-                type="button"
-                className="primary play"
-                disabled={!canPlay || drag !== null}
-                onClick={() => submit({ type: "play", cardIds: selected })}
-              >
-                {sr.play}
-                <ArrowRight />
-              </button>
-            </>
+            <button
+              type="button"
+              className="primary play"
+              disabled={!canPlay || drag !== null}
+              onClick={() => submit({ type: "play", cardIds: selected })}
+            >
+              {sr.play}
+              <ArrowRight />
+            </button>
           )}
         </div>
       </div>

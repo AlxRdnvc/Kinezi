@@ -1,5 +1,9 @@
 # Decisions and open questions
 
+## Unbeatable trick, 2026-12-27
+
+Use only the public pool of unplayed cards. If a stronger combination could be distributed across seats, require responses to avoid disclosing the actual distribution. Five-card plays always require normal responses. Empty hands take precedence and retain the final-play delay.
+
 ## Five-card correction, 2026-12-27
 
 The owner excluded plain flushes. Both runs use the existing seven sequences through ace. Preserve category order and the existing network identifier for straight flushes.

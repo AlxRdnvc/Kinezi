@@ -8,10 +8,11 @@ import {
   SEATS,
   restore,
   serialize,
+  strongestCards,
   startMatch,
   viewFor,
 } from "@kinezi/engine";
-import { type Ack, intent, matchHistory } from "@kinezi/protocol";
+import { STRONGEST_MS, type Ack, intent, matchHistory } from "@kinezi/protocol";
 import { transaction, type Database } from "./db.ts";
 import { secureDeal } from "./deal.ts";
 import { fingerprintOf, transition } from "./transition.ts";
@@ -134,6 +135,13 @@ async function beginGame(sql: Database, table: string, request: string) {
   return match.id;
 }
 
+// Receipt timestamps survive reconnects and process restarts.
+async function holding(db: Database, row: Row) {
+  const [recent] = await db`select 1 from match_actions where match_id=${row.id}
+    and version=${row.version} and created_at > clock_timestamp() - ${STRONGEST_MS}::int * interval '1 millisecond'`;
+  return !!recent;
+}
+
 export async function resume(db: Database, table: string, player: string) {
   const [row] = await db<
     Row[]
@@ -142,6 +150,7 @@ export async function resume(db: Database, table: string, player: string) {
   const game = decode(row);
   const view = viewFor(game, player);
   if (!view) return null;
+  if (view.strongest && !(await holding(db, row))) delete view.strongest;
   const names = await db<
     { id: string; name: string }[]
   >`select id,name from players where id in ${db([...game.players])}`;
@@ -179,12 +188,13 @@ export async function commitMove(db: Database, player: string, input: unknown): 
         ? receipt(matchId, actionId, prior.version)
         : failure("ACTION_ID_CONFLICT");
     if (row.version !== move.expectedVersion || game.deal !== move.dealId) return failure("STALE");
+    if (strongestCards(game) && (await holding(sql, row))) return failure("ILLEGAL");
     const next: Match | null = transition(game, row.seat, move);
     if (!next) return failure("ILLEGAL");
     const version = row.version + 1;
     const done = next.phase === "finished";
     await sql`update matches set version=${version},snapshot=${serialize(next)}::text::jsonb,status=${done ? "finished" : "playing"},closed_at=case when ${done} then now() end where id=${matchId}`;
-    await sql`insert into match_actions(match_id,action_id,actor,version,deal,fingerprint) values(${matchId},${actionId},${player},${version},${game.deal},${fingerprint})`;
+    await sql`insert into match_actions(match_id,action_id,actor,version,deal,fingerprint,created_at) values(${matchId},${actionId},${player},${version},${game.deal},${fingerprint},clock_timestamp())`;
     if (next.scores.length > game.scores.length) {
       const score = next.scores.at(-1);
       if (!score) throw Error("MISSING_SCORE");

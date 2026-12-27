@@ -221,6 +221,8 @@ export const en = {
   dealerMark: "D",
   you: "You",
   bot: "Computer",
+  strongestCard: "Highest card",
+  strongestGroup: "Highest combination",
   pass: "Pass",
   passed: "Passed",
   play: "Play",
@@ -250,6 +252,10 @@ export const en = {
   dropped: "Card moved",
   cancelled: "Move cancelled",
   rulesText: [
+    [
+      "Highest combination",
+      "When played cards prove a single, pair, triple or four of a kind unbeatable, the same player leads after three seconds. Five-card plays always require responses.",
+    ],
     [
       "The goal",
       "Empty your hand first. Each remaining card costs one point. Lowest total over nine deals wins. Equal lowest scores draw.",

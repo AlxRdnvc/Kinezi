@@ -188,6 +188,8 @@ export const sr = {
   dealerMark: "D",
   you: "Ti",
   bot: "Računar",
+  strongestCard: "Najjača karta",
+  strongestGroup: "Najjača kombinacija",
   pass: "Dalje",
   passed: "Dalje",
   play: "Igraj",
@@ -217,6 +219,10 @@ export const sr = {
   dropped: "Karta je pomerena",
   cancelled: "Pomeranje je otkazano",
   rulesText: [
+    [
+      "Najjača kombinacija",
+      "Kad se iz odigranih karata vidi da niko ne može da nadjača jednu kartu, par, triling ili poker, isti igrač ponovo otvara posle tri sekunde. Za pet karata uvek se čeka odgovor.",
+    ],
     [
       "Cilj igre",
       "Prvi se oslobodi svih karata. Svaka preostala karta donosi jedan kazneni poen. Posle devet deljenja pobeđuje igrač sa najmanjim zbirom. Ako više igrača ima isti najmanji zbir, rezultat je nerešen.",

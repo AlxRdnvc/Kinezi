@@ -2,6 +2,10 @@
 
 The wire value `flush` denotes a straight flush only. The five ranks must form a legal run.
 
+## Unbeatable plays
+
+The optional view.strongest contains the last public one-to-four-card play during a three-second hold. The view already has a free lead with top null. The server records two forced passes in the deal replay within the same accepted command, receipt and version. The last receipt timestamp enforces the hold even after restart. Duplicate commands still return their original receipt. Clients lock play and show the public cards before clearing the pile. The persistent table composer uses the existing chat events and shares its draft with the history dialog.
+
 ## Hosted club override, 2026-12-27
 
 This supersedes earlier invitation, recovery, table creation and direct-only voice requirements. The owner requested a fresh, trust-based club. POST /api/v1/login accepts only a name. NFKC normalization, whitespace cleanup and lowercasing determine the unique player lookup. The HttpOnly kinezi_name cookie expires after 365 days, refreshed on login and successful GET /api/v1/me. Logout clears it. The cookie contains the normalized name, with no authentication secret. Any visitor can assume any identity, including host privileges and access to that player's hand. Never restore legacy profiles into this public mode.

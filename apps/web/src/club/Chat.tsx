@@ -11,10 +11,12 @@ const clock = new Intl.DateTimeFormat("sr-Latn-RS", { hour: "2-digit", minute: "
 export function Chat({
   socket,
   connected,
+  composer,
   table = false,
 }: {
   socket: RefObject<Socket | null>;
   connected: boolean;
+  composer?: HTMLDivElement | null;
   table?: boolean;
 }) {
   const title = table ? t.table : t.lobby;
@@ -92,8 +94,39 @@ export function Chat({
       setPending(false);
     }
   }
+  const field = (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submit();
+      }}
+    >
+      {!connected ? <p role="status">{sr.connecting}</p> : failed && <p role="alert">{t.failed}</p>}
+      <input
+        aria-label={t.message}
+        placeholder={t.message}
+        value={draft}
+        autoComplete="off"
+        readOnly={pending}
+        maxLength={500}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          setFailed(false);
+        }}
+      />
+      <button
+        type="submit"
+        className="primary"
+        aria-label={t.send}
+        disabled={pending || !connected || !draft.trim()}
+      >
+        <Send />
+      </button>
+    </form>
+  );
   return (
     <>
+      {composer && !open && createPortal(field, composer)}
       {preview &&
         !open &&
         createPortal(
@@ -152,38 +185,7 @@ export function Chat({
                 </div>
               )}
             </div>
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                void submit();
-              }}
-            >
-              {!connected ? (
-                <p role="status">{sr.connecting}</p>
-              ) : (
-                failed && <p role="alert">{t.failed}</p>
-              )}
-              <input
-                aria-label={t.message}
-                placeholder={t.message}
-                value={draft}
-                autoComplete="off"
-                readOnly={pending}
-                maxLength={500}
-                onChange={(event) => {
-                  setDraft(event.target.value);
-                  setFailed(false);
-                }}
-              />
-              <button
-                type="submit"
-                className="primary"
-                aria-label={t.send}
-                disabled={pending || !connected || !draft.trim()}
-              >
-                <Send />
-              </button>
-            </form>
+            {field}
           </dialog>,
           document.body,
         )}

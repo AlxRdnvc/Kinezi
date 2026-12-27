@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+export const STRONGEST_MS = 3000;
 const id = z.uuid();
 const seat = z.union([z.literal(0), z.literal(1), z.literal(2)]);
 const deal = z.int().min(1).max(9);
@@ -37,6 +38,7 @@ export const state = z.strictObject({
     turn: seat.nullable(),
     passed: seat.nullable(),
     mustInclude4H: z.boolean(),
+    strongest: cards(4).min(1).optional(),
     top: z
       .strictObject({
         seat,

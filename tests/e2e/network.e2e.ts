@@ -114,7 +114,13 @@ test("three private clients survive takeover, a lost receipt and reconnect throu
           const button = document.querySelector<HTMLButtonElement>(action);
           if (game?.getAttribute("data-version") !== v || !button) return false;
           if (action === ".play" && !document.querySelector(".card-button[aria-pressed=true]")) {
-            document.querySelector<HTMLButtonElement>(".card-button")?.click();
+            // Keep the maximum until the final card so every intermediate play can receive passes.
+            const low = Math.min(
+              ...Array.from(document.querySelectorAll<HTMLElement>("[data-slot]"), (el) =>
+                Number(el.dataset.slot),
+              ),
+            );
+            document.querySelector<HTMLButtonElement>(`[data-slot="${low}"] button`)?.click();
             return false;
           }
           if (button.disabled) return false;
@@ -210,4 +216,56 @@ test("both opponents see the full house before scoring", async ({ browser }) => 
       }
     }),
   );
+});
+
+test("highest card stays visible and locks play for three seconds", async ({ page }) => {
+  const snapshot = state.parse({
+    tableId: crypto.randomUUID(),
+    matchId: crypto.randomUUID(),
+    version: 2,
+    control: true,
+    online: [true, true, true],
+    view: {
+      players: ["Ana", "Cole", "Luka"],
+      self: 1,
+      hand: [4, 5],
+      counts: [5, 2, 9],
+      deal: 1,
+      dealer: 0,
+      phase: "lead",
+      turn: 1,
+      passed: null,
+      mustInclude4H: false,
+      top: null,
+      strongest: [47],
+      scores: [],
+      totals: [0, 0, 0],
+      lowest: null,
+    },
+  });
+  await page.addInitScript(() => sessionStorage.setItem("kinezi:trial", crypto.randomUUID()));
+  await page.routeWebSocket(/socket.io/, (socket) => {
+    socket.onMessage((frame) => {
+      if (typeof frame === "string" && frame.startsWith("40")) {
+        socket.send('40{"sid":"fixture"}');
+        socket.send(`42${JSON.stringify(["table:state", snapshot])}`);
+      }
+    });
+    socket.send('0{"sid":"fixture","upgrades":[],"pingInterval":25000,"pingTimeout":20000}');
+  });
+  await page.clock.install();
+  await page.goto(url);
+  await expect(page.locator(".center-play h1")).toHaveText("Najjača karta");
+  await page
+    .locator(".card-button")
+    .first()
+    .click({ position: { x: 8, y: 12 } });
+  await expect(page.locator(".play")).toBeDisabled();
+  await page.clock.fastForward(1800);
+  await expect(page.locator(".pile > div")).toHaveCount(1);
+  await expect(page.locator(".play")).toBeDisabled();
+  await page.clock.fastForward(1300);
+  await expect(page.locator(".pile")).toHaveCount(0);
+  await expect(page.locator(".play")).toBeEnabled();
+  await expect(page.locator(".pass")).toBeDisabled();
 });

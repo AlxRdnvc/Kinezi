@@ -32,7 +32,7 @@ export function sweep(state: Match) {
   let current: Match = state;
   for (const card of state.hands[seat]) {
     current = step(current, play(card));
-    if (current.turn !== null) current = step(step(current, pass), pass);
+    if (current.phase === "respond") current = step(step(current, pass), pass);
   }
   return current;
 }

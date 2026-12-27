@@ -78,10 +78,12 @@ function Crest() {
 
 export function Felt({
   view,
+  strongest,
   covered,
   online,
 }: {
   view: PlayerView;
+  strongest: boolean;
   covered: boolean;
   online?: boolean[];
 }) {
@@ -91,17 +93,22 @@ export function Felt({
   const turn = view.turn;
   const self = turn === view.self;
   const end = turn === null;
-  const status = end
-    ? top
-      ? sr.finished(view.players[top.seat] as string)
-      : view.phase === "finished"
-        ? sr.errors.MATCH_FINISHED
-        : sr.errors.DEAL_NOT_ACTIVE
-    : self && !covered
+  const winning = strongest ? view.strongest : undefined;
+  const status = winning
+    ? winning.length === 1
+      ? sr.strongestCard
+      : sr.strongestGroup
+    : end
       ? top
-        ? sr.yourTurn
-        : sr.yourLead
-      : sr.turn(view.players[turn] as string);
+        ? sr.finished(view.players[top.seat] as string)
+        : view.phase === "finished"
+          ? sr.errors.MATCH_FINISHED
+          : sr.errors.DEAL_NOT_ACTIVE
+      : self && !covered
+        ? top
+          ? sr.yourTurn
+          : sr.yourLead
+        : sr.turn(view.players[turn] as string);
   return (
     <section className="rail">
       <div className="felt">
@@ -114,28 +121,28 @@ export function Felt({
           ))}
         </div>
         <div className="center-play" aria-live="polite">
-          {top ? (
+          {winning || top ? (
             <>
               <div className="pile">
-                {top.cardIds.map((id, i) => (
+                {(winning ?? top?.cardIds ?? []).map((id, i, cards) => (
                   <div
                     key={id}
-                    style={{ transform: `rotate(${(i - (top.cardIds.length - 1) / 2) * 5}deg)` }}
+                    style={{ transform: `rotate(${(i - (cards.length - 1) / 2) * 5}deg)` }}
                   >
                     <Card id={id} />
                   </div>
                 ))}
               </div>
               <div className="played">
-                {sr.kinds[top.kind]}
-                <span> · {sr.played(view.players[top.seat] as string)}</span>
+                {top && <>{sr.kinds[top.kind]} · </>}
+                {sr.played(view.players[top?.seat ?? turn ?? view.self] as string)}
               </div>
             </>
           ) : (
             <Crest />
           )}
           <h1>{status}</h1>
-          {!end && !top && self && !covered && (
+          {!winning && !end && !top && self && !covered && (
             <p>
               {view.mustInclude4H ? (
                 <>

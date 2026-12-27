@@ -285,7 +285,7 @@ test("a full shared match hides hands on every transition, scores nine deals and
       String((initialDealer + deal - 1) % 3),
     );
     // Exercise only visible controls. Each responder voluntarily passes.
-    await page.evaluate(async (n) => {
+    await page.evaluate(async () => {
       async function click(selector: string) {
         const control = document.querySelector<HTMLButtonElement>(selector);
         if (!control || control.disabled) throw Error(`Unavailable ${selector}`);
@@ -293,7 +293,12 @@ test("a full shared match hides hands on every transition, scores nine deals and
         await new Promise(requestAnimationFrame);
       }
       for (let i = 0; i < 16; i++) {
-        await click(i === 0 && n === 1 ? '[data-slot="0"] button' : ".card-button");
+        const low = Math.min(
+          ...Array.from(document.querySelectorAll<HTMLElement>("[data-slot]"), (el) =>
+            Number(el.dataset.slot),
+          ),
+        );
+        await click(`[data-slot="${low}"] button`);
         await click(".play");
         if (document.querySelector(".card-button")) throw Error("Exposed hand");
         if (i === 15) break;
@@ -304,7 +309,7 @@ test("a full shared match hides hands on every transition, scores nine deals and
         }
         await click(".handoff .primary");
       }
-    }, deal);
+    });
     const scores = page.getByRole("dialog");
     const ended = Date.now();
     await expect(page.locator(".center-play h1")).toContainText("izlazi!");

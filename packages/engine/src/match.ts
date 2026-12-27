@@ -123,7 +123,56 @@ export function preview(
   return { ok: true, value: combo };
 }
 
+// The pool is public. Never inspect which seats hold the outstanding cards.
+function unbeatable(actions: readonly Action[], cards: Cards) {
+  const size = cards.length;
+  if (size > 4) return false;
+  const high = Math.max(...cards);
+  const played = new Set<number>();
+  for (const action of actions)
+    if (action.type === "play") for (const id of action.cardIds) played.add(id);
+  // Walk from the strongest suit downward. A pair of the same rank can
+  // still beat this pair if its highest remaining suit is stronger.
+  for (let base = 44; base >= high - (high % 4); base -= 4) {
+    let available = 0;
+    let best = -1;
+    for (let id = base + 3; id >= base; id--) {
+      if (played.has(id)) continue;
+      if (!available) best = id;
+      if (++available === size && best > high) return false;
+    }
+  }
+  return true;
+}
+
+export function strongestCards(state: Match) {
+  if (state.phase !== "lead") return;
+  const play = state.actions.at(-3);
+  if (play?.type === "play" && unbeatable(state.actions, play.cardIds)) return play.cardIds.slice();
+  return undefined;
+}
+
 export function apply(state: Match, seat: Seat, action: Action): Result<Match> {
+  const result = applyRecorded(state, seat, action);
+  if (!result.ok || action.type !== "play") return result;
+  const next = result.value;
+  if (next.phase !== "respond" || !unbeatable(next.actions, next.top.combo.cardIds)) return result;
+  // Record the two forced passes atomically so old and new deals replay identically.
+  return {
+    ok: true,
+    value: {
+      ...next,
+      actions: [...next.actions, { type: "pass" }, { type: "pass" }],
+      phase: "lead",
+      turn: seat,
+      top: null,
+      passed: null,
+    },
+  };
+}
+
+// Replaying a saved action must never insert a second pair of passes.
+export function applyRecorded(state: Match, seat: Seat, action: Action): Result<Match> {
   if (state.phase === "finished" || state.phase === "abandoned")
     return { ok: false, error: "MATCH_FINISHED" };
   if (state.turn === null) return { ok: false, error: "DEAL_NOT_ACTIVE" };
@@ -188,12 +237,18 @@ export function lowestSeats(points: Points): Seat[] {
   return SEATS.filter((i) => points[i] === low);
 }
 
+function strongestView(state: Match): { strongest?: number[] | undefined } {
+  const strongest = strongestCards(state);
+  return strongest ? { strongest } : {};
+}
+
 export function viewFor(state: Match, playerId: string) {
   const self = state.players.indexOf(playerId);
   if (self < 0) return null;
   const sums = totals(state.scores);
   const top = state.top;
   return {
+    ...strongestView(state),
     players: state.players.slice(),
     self: self as Seat,
     hand: state.hands[self as Seat].slice(),

@@ -190,3 +190,37 @@
     width: 16px;
   }
 }
+
+.game .controls {
+  justify-content: space-between;
+  width: 100%;
+}
+.game .controls .pass,
+.game .controls .play {
+  flex: 0 1 30%;
+  padding-inline: 6px;
+}
+.game .controls .clear {
+  flex: none;
+}
+@media (min-width: 821px), (orientation: landscape) and (min-width: 560px) {
+  .game .actions {
+    position: relative;
+  }
+  .game .actions .controls {
+    gap: 8px;
+  }
+  .game .controls .pass,
+  .game .controls .play {
+    flex-basis: 20%;
+  }
+  .game .controls .clear {
+    margin-left: auto;
+  }
+  .game .actions .feedback {
+    position: absolute;
+    left: 23%;
+    max-width: 39%;
+    pointer-events: none;
+  }
+}

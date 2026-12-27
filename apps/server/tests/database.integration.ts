@@ -84,7 +84,7 @@ test("empty schema, competing seats, durable moves, rollback and restart", async
         turn === null
           ? { type: "next" }
           : turn === leader
-            ? { type: "play", cardIds: [hand[0]] }
+            ? { type: "play", cardIds: [Math.min(...hand)] }
             : { type: "pass" };
       const intent = {
         ...action,
@@ -160,6 +160,44 @@ test("empty schema, competing seats, durable moves, rollback and restart", async
     assert.equal((await commitMove(db, actor, { ...move, actionId: randomUUID() })).ok, false);
     assert.equal((await resume(db, table, host))?.version, 0);
     assert.deepEqual((await historyFor(db, host))[0]?.scores, final.view.scores);
+    // Play the public maximum in the new match, whoever was dealt it.
+    const maximum = async () => {
+      for (let v = 0; v < 4; v++) {
+        const current = await resume(db, table, host);
+        assert(current && current.view.turn !== null);
+        const who = members[current.view.turn];
+        assert(who);
+        const own = await resume(db, table, who);
+        assert(own);
+        const high = v > 0 && own.view.hand.includes(47);
+        const input = {
+          tableId: table,
+          matchId: fresh.matchId,
+          actionId: randomUUID(),
+          expectedVersion: v,
+          dealId: 1,
+          ...(v === 0 || high ? { type: "play", cardIds: [high ? 47 : 0] } : { type: "pass" }),
+        };
+        const ack = await commitMove(db, who, input);
+        assert(ack.ok);
+        if (!high) continue;
+        const next = await resume(db, table, who);
+        assert(next && next.view.turn === own.view.self);
+        assert.deepEqual(next.view.strongest, [47]);
+        const early = {
+          ...input,
+          actionId: randomUUID(),
+          expectedVersion: v + 1,
+          cardIds: [next.view.hand[0]],
+        };
+        assert.deepEqual(await commitMove(db, who, input), ack);
+        assert.deepEqual(await commitMove(db, who, early), { ok: false, error: "ILLEGAL" });
+        await new Promise((resolve) => setTimeout(resolve, 3050));
+        assert((await commitMove(db, who, early)).ok);
+        return;
+      }
+      assert.fail("Maximum was never played");
+    };
     const target = `test_${randomUUID().replaceAll("-", "")}`;
     const copy = `.tools/${target}.kzb`;
     const key = randomBytes(32).toString("base64url");
@@ -229,6 +267,7 @@ test("empty schema, competing seats, durable moves, rollback and restart", async
         [2, 0, 0],
       ],
     );
+    await maximum();
     const second = randomUUID();
     await db`insert into matches(id,table_id,request_id,status,snapshot,closed_at)
       select ${second},table_id,${randomUUID()},status,snapshot,now() from matches where id=${matchId}`;
@@ -249,7 +288,10 @@ test("empty schema, competing seats, durable moves, rollback and restart", async
     await db`update matches set status='abandoned' where id=${second}`;
     await db`update matches set status='abandoned' where id=${matchId}`;
     assert.deepEqual(await clubStandings(db, host), []);
-    assert.equal((await db`select count(*)::int n from match_actions`)[0]?.n, 422);
+    assert.equal(
+      (await db`select count(*)::int n from match_actions where match_id=${matchId}`)[0]?.n,
+      422,
+    );
   } finally {
     // Only this test's random, isolated schema is disposable.
     try {

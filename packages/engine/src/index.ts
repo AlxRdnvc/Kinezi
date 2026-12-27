@@ -6,6 +6,7 @@ export {
   nextSeat,
   dealer,
   mustInclude4H,
+  strongestCards,
   counts,
   startMatch,
   advanceDeal,

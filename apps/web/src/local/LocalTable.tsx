@@ -1,3 +1,4 @@
+import { useStrongest } from "../table/useStrongest.ts";
 import { useFinish } from "../table/useFinish.ts";
 import { type Action, type Players, SEATS } from "@kinezi/engine";
 import { useCallback, useEffect, useState } from "react";
@@ -30,6 +31,7 @@ export function LocalTable(props: TableProps) {
   const [panel, setPanel] = useState<Panel>(null);
   const { match, mode, covered } = game;
   const view = project(game);
+  const strongest = useStrongest(view);
   const done = match.turn === null;
   const showScores = useCallback(() => setPanel("scores"), []);
   const held = useFinish(view, done, showScores);
@@ -47,18 +49,19 @@ export function LocalTable(props: TableProps) {
     }
   }
   function submit(action: Action) {
-    if (view.turn === view.self)
+    if (!strongest && view.turn === view.self)
       setGame((previous) => (previous === game ? act(game, view.self, action) : previous));
   }
 
   useEffect(() => {
-    if (mode !== "practice" || panel || match.turn === null || match.turn === 0) return;
+    if (strongest || mode !== "practice" || panel || match.turn === null || match.turn === 0)
+      return;
     const timer = window.setTimeout(
       () => setGame((old) => (old === game ? computerMove(old) : old)),
       1050,
     );
     return () => window.clearTimeout(timer);
-  }, [game, mode, match.turn, panel]);
+  }, [game, mode, match.turn, panel, strongest]);
 
   useEffect(() => {
     if (!done) return;
@@ -150,7 +153,7 @@ export function LocalTable(props: TableProps) {
           </button>
         </div>
       </header>
-      <Felt view={view} covered={covered} />
+      <Felt strongest={strongest} view={view} covered={covered} />
       {done ? (
         <section
           className="handoff"
@@ -183,6 +186,7 @@ export function LocalTable(props: TableProps) {
           key={`${key}${view.self}:${view.hand.length}`}
           orderKey={key + view.self}
           view={view}
+          locked={strongest}
           submit={submit}
           hide={mode === "shared" ? () => setGame({ ...game, covered: true }) : undefined}
         />

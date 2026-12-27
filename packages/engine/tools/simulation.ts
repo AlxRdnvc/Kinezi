@@ -38,8 +38,9 @@ function transition(s: Match, seat: Seat, action: Action) {
   const result = apply(s, seat, action);
   check(result.ok, "Generated action rejected");
   const next = result.value;
+  const auto = action.type === "play" && next.phase === "lead";
   check(
-    next.actions.length === s.actions.length + 1 && next.deal === s.deal,
+    next.actions.length === s.actions.length + (auto ? 3 : 1) && next.deal === s.deal,
     "Invalid action sequence",
   );
   const following = (seat + 1) % 3;
@@ -72,19 +73,40 @@ function transition(s: Match, seat: Seat, action: Action) {
       );
     } else if (s.deal === 1 && s.actions.length === 0)
       check(action.cardIds.includes(0), "Missing 4H");
-    check(
-      next.top?.seat === seat &&
-        next.passed === null &&
-        next.top.combo.cardIds.length === action.cardIds.length &&
-        action.cardIds.every((id) => next.top?.combo.cardIds.includes(id)),
-      "Wrong public play",
-    );
-    if (!next.hands[seat].length) {
-      check(
-        next.turn === null && next.phase === (s.deal === 9 ? "finished" : "betweenDeals"),
-        "Late deal closure",
+    const size = action.cardIds.length;
+    const outstanding = next.hands.flat();
+    const canBeat =
+      size === 5 ||
+      outstanding.some(
+        (id) =>
+          id > Math.max(...action.cardIds) &&
+          outstanding.filter((other) => other >> 2 === id >> 2).length >= size,
       );
-    } else check(next.phase === "respond" && next.turn === following, "Wrong responder");
+    if (auto) {
+      check(
+        !canBeat &&
+          next.turn === seat &&
+          next.top === null &&
+          next.passed === null &&
+          next.actions.slice(-2).every((a) => a.type === "pass"),
+        "Incorrect automatic lead",
+      );
+    } else {
+      check(
+        next.top?.seat === seat &&
+          next.passed === null &&
+          next.top.combo.cardIds.length === action.cardIds.length &&
+          action.cardIds.every((id) => next.top?.combo.cardIds.includes(id)),
+        "Wrong public play",
+      );
+      if (!next.hands[seat].length) {
+        check(
+          next.turn === null && next.phase === (s.deal === 9 ? "finished" : "betweenDeals"),
+          "Late deal closure",
+        );
+      } else
+        check(canBeat && next.phase === "respond" && next.turn === following, "Wrong responder");
+    }
   }
   check(
     next.scores.length === s.scores.length + (next.turn === null ? 1 : 0),

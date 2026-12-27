@@ -84,7 +84,7 @@ test("competing next-deal requests at the same version advance exactly once", ()
     const player = String(view.turn);
     const action =
       player === actor
-        ? { type: "play", cardIds: [i === 0 ? 0 : t.project(actor).view.hand[0]] }
+        ? { type: "play", cardIds: [i === 0 ? 0 : Math.min(...t.project(actor).view.hand)] }
         : { type: "pass" };
     expect(t.act(player, { ...base, ...action, actionId: randomUUID() }).ok).toBe(true);
   }

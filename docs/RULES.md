@@ -40,7 +40,7 @@ Reject all other shapes, including two pairs, two pairs plus a kicker, triple pl
 
 ## Trick, deal and match end
 
-1. On each accepted play, remove exactly those cards, show the combination and its player, and clear previous passes. If the player has emptied their hand, **end the deal immediately**, without a response or passes. Otherwise the next seat responds.
+1. On each accepted play, remove exactly those cards, show the combination and its player, and clear previous passes. If the player has emptied their hand, **end the deal immediately**, without a response or passes. For one to four cards, remove all publicly played cards in this deal from a hypothetical full deck. If no stronger same-size play can be formed from the remaining pool, show the play for three seconds and return the free lead to its player automatically. Ignore actual hand allocation, including the leader's hand. Always allow responses to a five-card play. Otherwise the next seat responds.
 2. A responder may pass even with a stronger play available. The first consecutive pass preserves the table and advances the turn. It never excludes that player from a later response. A successful response resets the count.
 3. The second consecutive pass since the latest play ends the trick. Clear the table and passes. The latest successful player leads the next trick.
 4. Score exactly once per deal. The winner receives zero, each other player receives one penalty point per card left. No bonuses or multipliers. For example, hands of 0, 5 and 9 produce scores of 0, 5 and 9.
@@ -48,7 +48,7 @@ Reject all other shapes, including two pairs, two pairs plus a kicker, triple pl
 
 **Re-entry example.** A plays a pair, B passes, C plays a stronger pair, A passes, B plays a still stronger pair, C and A pass. B leads freely. **Short example.** A plays a pair, B and C pass. A may now lead a single.
 
-There is no turn timer. Disconnection preserves the seat and hand. Play may proceed up to the missing player's turn, then waits. No substitution, automatic play or automatic pass. An abandoned match has no result and contributes no statistics.
+There is no turn timer. Disconnection preserves the seat and hand. Play may proceed up to the missing player's turn, then waits. No substitution or timeout passes. Only publicly unbeatable plays trigger automatic passes. An abandoned match has no result and contributes no statistics.
 
 ## Independent counting oracle
 

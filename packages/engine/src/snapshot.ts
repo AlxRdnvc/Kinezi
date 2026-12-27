@@ -8,7 +8,7 @@ import {
   type Seat,
   SEATS,
   abandon,
-  apply,
+  applyRecorded,
   openDeal,
 } from "./match.ts";
 
@@ -64,7 +64,7 @@ export function restore(json: string): Match | null {
     );
     for (const action of s.actions) {
       if (state.turn === null) return null;
-      const result = apply(state, state.turn, action as Action);
+      const result = applyRecorded(state, state.turn, action as Action);
       if (!result.ok) return null;
       state = result.value;
     }

@@ -455,7 +455,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
         turn === null
           ? { type: "next" }
           : turn === leader
-            ? { type: "play", cardIds: [version === 0 ? 0 : hand[0]] }
+            ? { type: "play", cardIds: [version === 0 ? 0 : Math.min(...hand)] }
             : { type: "pass" };
       assert(
         (
@@ -637,6 +637,27 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     assert(first);
     await first.getByRole("button", { name: "4 herc" }).click({ position: { x: 9, y: 12 } });
     const sender = first === owner ? b : owner;
+    await expect(sender.locator(".quick-chat input")).toBeVisible();
+    for (const [width, height] of [
+      [375, 760],
+      [320, 568],
+      [568, 320],
+      [1366, 768],
+    ] as const) {
+      await sender.setViewportSize({ width, height });
+      const layout = await sender.evaluate<boolean>(`(()=>{
+        const box=s=>document.querySelector(s).getBoundingClientRect();
+        return box(".quick-chat input").bottom<=innerHeight &&
+          box(".quick-chat input").top>=box(".play").bottom &&
+          box(".pass").right<=box(".clear").left && box(".clear").right<=box(".play").left &&
+          document.documentElement.scrollWidth<=innerWidth;
+      })()`);
+      assert(layout, `Table layout at ${width}x${height}`);
+    }
+    await sender.setViewportSize({ width: 375, height: 760 });
+    await sender.getByLabel("Napiši poruku").fill("Brza poruka");
+    await sender.getByLabel("Napiši poruku").press("Enter");
+    await expect(first.locator(".chat-preview")).toContainText("Brza poruka");
     await sender.getByRole("button", { name: "Poruke za stolom" }).click();
     await expect(sender.getByRole("log")).not.toContainText("Hello club");
     const cards = first.locator(".card-button");
@@ -650,7 +671,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     const sample = "<img src=x onerror=alert(1)> 🎴";
     await write(sender, sample);
     await expect(first.locator(".chat-preview")).toContainText(sample);
-    await expect(first.locator(".chat-toggle b")).toHaveText("1");
+    await expect(first.locator(".chat-toggle b")).toHaveText("2");
     await first.mouse.up();
     await expect(cards.nth(12)).toHaveAttribute("aria-label", String(moved));
     await expect(first.getByRole("button", { name: "4 herc" })).toHaveAttribute(

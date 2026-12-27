@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { sr } from "../i18n/sr.ts";
 import { Suit } from "../table/Card.tsx";
 import { History } from "./History.tsx";
+import { Install } from "./Install.tsx";
 import { Lobby } from "./Lobby.tsx";
 import { Stats } from "./Standings.tsx";
 import "../styles.css";
@@ -124,6 +125,7 @@ function Club() {
             <section>
               <small>{sr.lobby.account}</small>
               <h1 className="club-name">{player.name}</h1>
+              <Install />
               <Stats personal />
               <History />
               <button className="primary" type="button" onClick={() => setProfile(false)}>

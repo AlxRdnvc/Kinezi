@@ -2,6 +2,8 @@
 
 **2026-12-27 · Phase 8 hosted trial · 32 of 40 tasks completed.** The hosted trial uses Render Free and Neon Free in Frankfurt.
 
+**2026-12-27 profile installation** — Capture the one-use browser prompt before opening the profile. Provide mobile and desktop instructions when unavailable and show installed status in standalone mode. pnpm check passed (50 tests, 13.3 s). pnpm test:club passed (2 tests, 31.3 s) including synthetic prompt, installation event and device-specific hints at 375 px. Physical home-screen installation remains part of P5.3.
+
 **2026-12-27 hosted revision** — Owner requested a clean start, name-only login, one spare table and Serbian UI. Anyone can assume any name. Added seat handoff, updated shell activation and capped voice fallback without recording. Reset only hosted game rows once before rollout, never on application startup.
 
 Local checks passed. pnpm check (50 tests, 10.6 s), pnpm test:e2e (19, 3.2 min), club and release integration via KINEZI_LOCAL_DB=1 node --test (3, 35.2 s), pnpm test:restart (29.2 s), pnpm test:load (six tables, 76 s, zero violations). Browser audio used simulated microphones.

@@ -121,6 +121,14 @@ export const en = {
     online: "Online",
   },
   club: {
+    install: "Install app",
+    installed: "KINEZI is installed on this device.",
+    installApple:
+      "Open KINEZI in Safari. Choose Share → Add to Home Screen. Enable Open as Web App if available, then tap Add.",
+    installAndroid:
+      "Open KINEZI in Chrome. Choose ⋮ → Add to Home screen, then confirm installation or shortcut creation.",
+    installDesktop:
+      "Open KINEZI in Chrome or Edge and select the install icon in the address bar. If missing, check whether the app is already installed.",
     offlineStart: "You’re offline. Reconnect to open the club.",
     label: "Private club",
     welcome: "Welcome to the club",

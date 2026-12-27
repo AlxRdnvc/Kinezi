@@ -139,7 +139,31 @@ test("name login, stats, logout and reuse across independent browser sessions", 
     await owner.getByText("Nazad na rezultate").click();
     await owner.keyboard.press("Escape");
     await owner.unroute("**/api/v1/history");
+    await owner.evaluate(`window.prompts=0;
+      dispatchEvent(Object.assign(new Event("beforeinstallprompt",{cancelable:true}),
+        {prompt:async()=>{window.prompts++}}))`);
     await owner.getByText("Moj profil").click();
+    const install = owner.getByRole("button", { name: "Instaliraj aplikaciju" });
+    await install.click();
+    assert.equal(await owner.evaluate("window.prompts"), 1);
+    await install.click();
+    await expect(owner.getByText(/adresnoj traci/)).toBeVisible();
+    assert.equal(await owner.evaluate("window.prompts"), 1);
+    for (const [device, hint] of [
+      ["iPhone", /Safariju/],
+      ["Android", /meniju ⋮/],
+    ] as const) {
+      await install.click();
+      await owner.evaluate(
+        `Object.defineProperty(navigator,"userAgent",{configurable:true,value:"${device}"})`,
+      );
+      await install.click();
+      await expect(owner.getByText(hint)).toBeVisible();
+      assert(await owner.evaluate<boolean>("document.documentElement.scrollWidth <= innerWidth"));
+    }
+    await owner.evaluate('delete navigator.userAgent; dispatchEvent(new Event("appinstalled"))');
+    await expect(install).toHaveCount(0);
+    await expect(owner.getByText(/KINEZI je instaliran/)).toBeVisible();
     await expect(owner.locator(".club .standing")).toHaveCount(1);
     await expect(owner.locator(".club .mine dd")).toHaveText([
       "4",

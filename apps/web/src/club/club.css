@@ -170,3 +170,10 @@
 .club .copy-value button {
   min-height: 48px;
 }
+.club .install-app {
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 16px;
+  border-color: #a58550;
+  color: var(--gold);
+}

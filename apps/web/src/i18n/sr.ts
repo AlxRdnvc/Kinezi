@@ -124,6 +124,14 @@ export const sr = {
     online: "Na mreži",
   },
   club: {
+    install: "Instaliraj aplikaciju",
+    installed: "KINEZI je instaliran na ovom uređaju.",
+    installApple:
+      "Otvori KINEZI u Safariju. Izaberi Podeli → Dodaj na početni ekran (Add to Home Screen). Ako vidiš opciju „Otvori kao veb-aplikaciju“, uključi je, pa dodirni Dodaj.",
+    installAndroid:
+      "Otvori KINEZI u Chrome-u. U meniju ⋮ izaberi „Dodaj na početni ekran“, pa potvrdi instalaciju ili dodavanje prečice.",
+    installDesktop:
+      "Otvori KINEZI u Chrome-u ili Edge-u i izaberi ikonicu za instalaciju u adresnoj traci. Ako je nema, proveri da li je aplikacija već instalirana.",
     offlineStart: "Nema veze sa internetom. Poveži se da otvoriš klub.",
     join: "Dobro došli u klub",
     name: "Ime u igri",

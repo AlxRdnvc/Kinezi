@@ -5,7 +5,14 @@ import test from "node:test";
 import { chromium, expect } from "@playwright/test";
 import { migrateDatabase, openDatabase } from "../apps/server/src/db.ts";
 import { clubApp } from "../apps/server/src/identity.ts";
-import { commitMove, resume } from "../apps/server/src/store.ts";
+import {
+  commitMove,
+  resume,
+  createTable,
+  reserveSeat,
+  ready,
+  start as startGame,
+} from "../apps/server/src/store.ts";
 import { VoiceBudget } from "../apps/server/src/voice-budget.ts";
 
 const host = "127.0.0.1:5195";
@@ -36,8 +43,11 @@ test("name login, stats, logout and reuse across independent browser sessions", 
     assert(!owner.url().includes("#"));
     assert(await owner.evaluate<boolean>("document.documentElement.scrollWidth <= innerWidth"));
     await owner.getByLabel("Ime u igri").fill("Ana");
+    await owner.getByText("Izaberi avatar").click();
+    await owner.getByRole("button", { name: "Avatar 15", exact: true }).click();
     await owner.getByRole("button", { name: "Uđi u lobi" }).click();
     await expect(owner.locator(".open-table")).toBeEnabled();
+    await expect(owner.locator(".friend img")).toHaveJSProperty("naturalWidth", 160);
     const cookie = (await owner.context().cookies()).find((c) => c.name === "kinezi_name");
     assert(cookie && cookie.expires > Date.now() / 1000 + 360 * 86400);
     await owner.evaluate("navigator.serviceWorker.ready.then(()=>true)");
@@ -487,6 +497,11 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
         ).ok,
       );
     }
+    await db`update matches set closed_at=now()-interval '57 seconds' where id=${original.id}`;
+    await b.reload();
+    await expect(b.getByText("Prihvati revanš")).toBeVisible();
+    await expect(b.getByText("Prihvati revanš")).toHaveCount(0);
+    await db`update matches set closed_at=now() where id=${original.id}`;
     await b.reload();
     for (const [tab, n] of [
       [owner, 0],
@@ -782,6 +797,36 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     const [match] = await db`select status,version from matches where id=${fresh.matchId}`;
     assert.equal(match?.status, "abandoned");
     assert.equal(match?.version, 2);
+    await owner.close();
+    // Recreate a finished lobby with both other players offline.
+    const newTable = async () => {
+      const id = await createTable(db, hostId, randomUUID());
+      for (const seat of seats) {
+        await reserveSeat(db, id, seat.player_id);
+        await ready(db, id, seat.player_id, true);
+      }
+      return id;
+    };
+    const closed = await newTable();
+    await db`update game_tables set status='closed' where id=${closed}`;
+    await db`update table_seats set ready=false where table_id=${closed}`;
+    await db`insert into matches(table_id,request_id,status,snapshot,closed_at) select ${closed},gen_random_uuid(),'finished',snapshot,now() from matches where id=${original.id}`;
+    await b.reload();
+    await expect(b.getByText("Prihvati revanš")).toBeVisible();
+    await expect(b.locator(".seat-row img")).toHaveJSProperty("naturalWidth", 160);
+    await b.getByText("Napusti sto", { exact: true }).click();
+    await expect(b.locator(".lobby article")).toHaveCount(0);
+    const active = await newTable();
+    const activeId = await startGame(db, active, hostId, randomUUID());
+    await b.reload();
+    await expect(b.getByText("Otvori partiju")).toBeVisible();
+    b.once("dialog", (dialog) => void dialog.accept());
+    await b.getByText("Napusti sto", { exact: true }).click();
+    await expect(b.locator(".lobby article")).toHaveCount(0);
+    assert.equal(
+      (await db`select status from matches where id=${activeId}`)[0]?.status,
+      "abandoned",
+    );
     const history = await b.request.get(`${origin}/api/v1/history`);
     const reports = (await history.json()).data;
     assert.equal(reports.length, 1);

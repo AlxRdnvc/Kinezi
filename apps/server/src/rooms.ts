@@ -32,11 +32,12 @@ async function rooms(db: Database, player: string) {
   return db<
     Row[]
   >`select t.id,t.host,t.revision,case when t.status='closed' then 'finished' else t.status end as status,m.id as match_id,coalesce(m.version,0) as version,
- json_agg(json_build_object('id',p.id,'name',p.name,'ready',s.ready,'seat',s.seat) order by s.seat) as seats
+ case when t.status='closed' then greatest(0,ceil(extract(epoch from (m.closed_at+interval '60 seconds'-clock_timestamp()))*1000)::int) else 0 end as remaining,
+ json_agg(json_build_object('photo',p.photo_id,'id',p.id,'name',p.name,'ready',s.ready,'seat',s.seat) order by s.seat) as seats
  from game_tables t join table_seats s on t.id=s.table_id join players p on s.player_id=p.id
  left join matches m on m.id=(select id from matches where table_id=t.id order by created_at desc,id desc limit 1)
  where (t.status in ('waiting','playing') or (t.status='closed' and m.status='finished'
- and m.closed_at>now()-interval '24 hours' and exists(select 1 from table_seats where table_id=t.id and not ready))) and exists(select 1 from table_seats where table_id=t.id and player_id=${player})
+ and m.closed_at>clock_timestamp()-interval '60 seconds' and exists(select 1 from table_seats where table_id=t.id and not ready))) and exists(select 1 from table_seats where table_id=t.id and player_id=${player})
  group by t.id,m.id order by t.created_at desc`;
 }
 
@@ -95,18 +96,24 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
       ? undefined
       : directory.parse(
           await db`
-      select t.id,t.status,json_agg(p.name order by s.seat) as names
+      select t.id,t.status,json_agg(p.photo_id order by s.seat) as photos,json_agg(p.name order by s.seat) as names
       from game_tables t join table_seats s on t.id=s.table_id join players p on p.id=s.player_id
       where t.status in ('waiting','playing') group by t.id order by t.created_at desc,t.id`,
         );
     const friends = online();
+    const pictures = friends.size
+      ? await db`select id,photo_id from players where id in ${db([...friends.keys()])}`
+      : [];
     await Promise.all(
       [...clients.values()]
         .filter((c) => !c.table && (!members || members.has(c.player)))
         .map(async (c) => {
           const list = await rooms(db, c.player);
           const data = lobby.parse({
-            online: [...friends.values()],
+            online: [...friends.values()].map((p) => ({
+              ...p,
+              photo: pictures.find((row) => row.id === p.id)?.photo_id ?? null,
+            })),
             tables: list.map(({ match_id, ...row }) => ({
               ...row,
               matchId: match_id,
@@ -195,6 +202,29 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
           }
         tables.delete(table);
       }
+      return {};
+    }
+    if (cmd.type === "depart") {
+      if (row.match_id !== cmd.matchId || row.status === "waiting") throw Error("STALE");
+      await transaction(db, async (sql) => {
+        const [match] =
+          await sql`select status,snapshot from matches where id=${cmd.matchId} and table_id=${table} for update`;
+        const [parent] =
+          await sql`select status,revision from game_tables where id=${table} for update`;
+        if (!match || match.status !== row.status || parent?.revision !== row.revision)
+          throw Error("STALE");
+        if (match.status === "playing") {
+          const game = restore(JSON.stringify(match.snapshot));
+          if (!game?.players.includes(player)) throw Error("DENIED");
+          await sql`update matches set status='abandoned',closed_at=now(),version=version+1,snapshot=${serialize(abandon(game))}::text::jsonb where id=${cmd.matchId}`;
+        } else {
+          await sql`delete from table_seats where table_id=${table}`;
+        }
+        await sql`update game_tables set status='closed',revision=revision+1 where id=${table}`;
+      });
+      votes.delete(table);
+      calls.close(table);
+      await publish(table);
       return {};
     }
     if (cmd.type === "vote") {

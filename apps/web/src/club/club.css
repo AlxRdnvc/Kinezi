@@ -231,3 +231,42 @@
   margin: 0;
   accent-color: var(--gold);
 }
+.avatar-list {
+  width: 100%;
+  text-align: center;
+}
+.avatar-list summary {
+  cursor: pointer;
+  color: var(--gold);
+  padding: 10px;
+}
+.avatar-list section {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+  margin-bottom: 10px;
+}
+.club .avatar-list section button {
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 2px;
+}
+.club .avatar-list button[aria-pressed="true"] {
+  outline: 2px solid var(--gold);
+}
+.club .avatar-list canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 50%;
+}
+.club .avatar-list summary canvas {
+  display: inline-block;
+  vertical-align: middle;
+  width: 40px;
+  margin-right: 10px;
+}

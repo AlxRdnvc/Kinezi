@@ -26,6 +26,10 @@ const errors: Record<RuleError, string> = {
 const suits = ["hearts", "diamonds", "spades", "clubs"];
 export const en = {
   title: "KINEZI",
+  chooseAvatar: "Choose an avatar",
+  moreAvatars: "More options",
+  departGame: "Leaving ends the game for everyone without a winner. Leave table?",
+  remaining: "Remaining",
   photo: {
     add: "Add photo",
     change: "Change photo",

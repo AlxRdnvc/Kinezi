@@ -101,7 +101,7 @@ export function rematch(
       await sql`select revision from game_tables where id=${table} and status='closed' for update`;
     if (!parent || parent.revision !== revision) throw Error("STALE");
     const [latest] =
-      await sql`select id,status,closed_at>now()-interval '24 hours' as recent from matches where table_id=${table} order by created_at desc,id desc limit 1`;
+      await sql`select id,status,closed_at>clock_timestamp()-interval '60 seconds' as recent from matches where table_id=${table} order by created_at desc,id desc limit 1`;
     if (latest?.id !== matchId || latest.status !== "finished" || !latest.recent)
       throw Error("STALE");
     const seats = await sql`select player_id,ready from table_seats where table_id=${table}`;

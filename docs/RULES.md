@@ -1,6 +1,6 @@
 # KINEZI rules
 
-**Updated, 2026-12-27.** These rules govern play. Use the owner's current instructions, the v2 handoff, section 2 of the [confirmed specification](original/PROJECT_SPEC.md) and the [owner's answers](original/Odgovori%20na%20neka%20pitanja.txt) to resolve discrepancies. The prototype is a practice game. The owner confirmed random first dealer and manual Next deal. The owner confirmed that when exactly one player is offline, both remaining players must agree to abandon the unfinished match without a winner. Disconnects alone never end a match.
+**Updated, 2026-12-27.** These rules govern play. Use the owner's current instructions, the v2 handoff, section 2 of the [confirmed specification](original/PROJECT_SPEC.md) and the [owner's answers](original/Odgovori%20na%20neka%20pitanja.txt) to resolve discrepancies. The prototype is a practice game. The owner confirmed random first dealer and manual Next deal. The owner confirmed that when exactly one player is offline, both remaining players must agree to abandon the unfinished match without a winner. Disconnects alone never end a match. A seated player can instead explicitly quit, confirming that the active match ends for all three without a winner. After deal nine, all three must accept a rematch within 60 seconds of completion. Leaving the finished table cancels the offer for everyone. Preserve completed results.
 
 ## Match and seats
 

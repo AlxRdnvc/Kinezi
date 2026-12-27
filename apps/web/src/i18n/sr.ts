@@ -26,6 +26,10 @@ const errors: Record<RuleError, string> = {
 const suits = ["herc", "karo", "pik", "tref"];
 export const sr = {
   title: "KINEZI",
+  chooseAvatar: "Izaberi avatar",
+  moreAvatars: "Novi izbor",
+  departGame: "Izlaskom prekidaš partiju za sve, bez pobednika. Napusti sto?",
+  remaining: "Preostalo",
   photo: {
     add: "Dodaj fotografiju",
     change: "Promeni fotografiju",

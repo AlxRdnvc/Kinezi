@@ -6,6 +6,7 @@ import { sr } from "../i18n/sr.ts";
 import { Suit } from "../table/Card.tsx";
 import { History } from "./History.tsx";
 import { effectsEnabled, setEffects, testSpeaker } from "../table/effects.ts";
+import { Avatars, saveAvatar } from "./Avatars.tsx";
 import { Photo } from "./Photo.tsx";
 import { Install } from "./Install.tsx";
 import { LocalTable } from "../local/LocalTable.tsx";
@@ -34,6 +35,7 @@ async function request(path: string, method = "GET", username?: string) {
   return method === "DELETE" ? null : member.parse((await response.json()).data);
 }
 function Club() {
+  const [avatar, setAvatar] = useState<number>();
   const [player, setPlayer] = useState<Member | null>();
   const [practice, setPractice] = useState(false);
   const [profile, setProfile] = useState(false);
@@ -78,7 +80,16 @@ function Club() {
       } else {
         const next = await request("login", "POST", input.data);
         history.replaceState(null, "", "/");
-        setPlayer(next);
+        if (next && !next.photo && avatar !== undefined) {
+          try {
+            setPlayer(await saveAvatar(avatar));
+          } catch {
+            setPlayer(next);
+            setProfile(true);
+            setError(sr.photo.failed);
+          }
+        } else setPlayer(next);
+        setAvatar(undefined);
       }
       if (!("BroadcastChannel" in window)) return;
       const channel = new BroadcastChannel("kinezi-name");
@@ -185,6 +196,7 @@ function Club() {
                   required
                 />
               </label>
+              <Avatars disabled={busy} choose={setAvatar} />
               <p>{t.notice}</p>
               <button className="primary" disabled={busy} type="submit">
                 {t.enter}

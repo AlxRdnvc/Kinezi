@@ -6,6 +6,7 @@ export const directory = z.array(
   z.strictObject({
     id,
     status: z.enum(["waiting", "playing"]),
+    photos: z.array(id.nullable()).max(3).optional(),
     names: z.array(z.string()).min(1).max(3),
   }),
 );
@@ -14,6 +15,7 @@ export const command = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("create"), requestId: id }),
   z.strictObject({ type: z.literal("sit"), tableId: id }),
   z.strictObject({ type: z.literal("remove"), tableId: id, target: id, revision: version }),
+  z.strictObject({ type: z.literal("depart"), tableId: id, matchId: id }),
   z.strictObject({ type: z.literal("leave"), tableId: id }),
   z.strictObject({ type: z.literal("ready"), tableId: id, ready: z.boolean() }),
   z.strictObject({
@@ -35,7 +37,7 @@ export const command = z.discriminatedUnion("type", [
 ]);
 const friend = z.strictObject({ id, name: z.string() });
 export const lobby = z.strictObject({
-  online: z.array(friend),
+  online: z.array(friend.extend({ photo: id.nullable().optional() })),
   tables: z.array(
     z.strictObject({
       id,
@@ -44,7 +46,16 @@ export const lobby = z.strictObject({
       status: z.enum(["waiting", "playing", "finished"]),
       matchId: id.nullable(),
       version,
-      seats: z.array(friend.extend({ seat: z.int().min(0).max(2), ready: z.boolean() })).max(3),
+      remaining: version.optional(),
+      seats: z
+        .array(
+          friend.extend({
+            photo: id.nullable().optional(),
+            seat: z.int().min(0).max(2),
+            ready: z.boolean(),
+          }),
+        )
+        .max(3),
       votes: z.array(id).max(2),
     }),
   ),

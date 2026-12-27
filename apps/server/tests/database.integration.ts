@@ -140,6 +140,9 @@ test("empty schema, competing seats, durable moves, rollback and restart", async
     const consent = (id: string, v: number, accept = true) =>
       rematch(db, table, id, matchId, v, accept);
     await assert.rejects(consent(outsider, rev), /DENIED/);
+    await db`update matches set closed_at=now()-interval '61 seconds' where id=${matchId}`;
+    await assert.rejects(consent(host, rev), /STALE/);
+    await db`update matches set closed_at=now() where id=${matchId}`;
     await consent(host, rev);
     await assert.rejects(consent(host, rev, false), /STALE/);
     await consent(host, rev + 1, false);

@@ -22,10 +22,12 @@ export function Network({
   tableId,
   back,
   voice,
+  offer,
   trialSocket,
 }: {
   player?: string;
   voice?: ReactNode;
+  offer?: ReactNode;
   trialSocket?: () => Socket;
   tableId?: string;
   back?: () => void;
@@ -264,9 +266,12 @@ export function Network({
         >
           {panel === "rules" ? <Rules /> : <Scores view={view} locked={locked} advance={next} />}
           {back && panel === "scores" && view.phase === "finished" && (
-            <button type="button" className="primary w-full" onClick={back}>
-              {sr.lobby.returnForRematch}
-            </button>
+            <>
+              {offer}
+              <button type="button" className="primary w-full" onClick={back}>
+                {sr.lobby.back}
+              </button>
+            </>
           )}
         </Dialog>
       )}

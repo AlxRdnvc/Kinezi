@@ -4,6 +4,7 @@ import { member, type Member, PHOTO_SIZE } from "@kinezi/protocol/identity";
 import { sr } from "../i18n/sr.ts";
 import { Portrait } from "../table/Portrait.tsx";
 
+import { Avatars, saveAvatar } from "./Avatars.tsx";
 const t = sr.photo;
 export function Photo({ player, changed }: { player: Member; changed: (p: Member) => void }) {
   const picker = useRef<HTMLInputElement>(null);
@@ -139,6 +140,17 @@ export function Photo({ player, changed }: { player: Member; changed: (p: Member
             <Camera />
             {player.photo ? t.change : t.add}
           </button>
+          <Avatars
+            disabled={busy}
+            choose={(id) => {
+              setBusy(true);
+              setError("");
+              void saveAvatar(id)
+                .then(changed)
+                .catch(() => setError(t.failed))
+                .finally(() => setBusy(false));
+            }}
+          />
           {player.photo && (
             <button type="button" className="plain" disabled={busy} onClick={() => void save()}>
               {t.remove}

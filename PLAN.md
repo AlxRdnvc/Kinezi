@@ -2,6 +2,8 @@
 
 **2026-12-27 · Phase 8 hosted trial · 32 of 40 tasks completed.** The hosted trial uses Render Free and Neon Free in Frankfurt.
 
+**2026-12-27 lobby and profile update** — Finished offers expire after one minute, including on PWA resume. Closed records retain history. Explicit departure cancels the offer or ends a live game after confirmation. Added 216 locally drawn portrait options and lobby thumbnails. pnpm check passed (55 tests, 16.9 s), pnpm build passed, KINEZI_LOCAL_DB=1 node --test tests/club.integration.ts apps/server/tests/database.integration.ts tests/release.integration.ts passed (4 tests, 34.1 s). Chrome covered expiry with a backdated finish, departure with peers offline, preserved history and profile images. Verify hosted bundle and physical PWA resume.
+
 **2026-12-27 scores and communication** — Added cumulative rows with win stars, cropped photos, move and reminder cues, voice playback recovery and quick replies. pnpm check passed (55 tests, 31.4 s). pnpm build plus local database, club and release integration passed (4 tests, 56.1 s) after allowing consecutive sends before acknowledgement. pnpm test:e2e passed 20 of 21 in 225.7 s including nine deals. Updated the obsolete three-body practice assertion and reran that case successfully (16.3 s). Chrome used simulated microphones and direct and relayed audio. Verify the hosted migration and client, then check real speakers and microphones on mobile browsers and installed apps.
 
 **2026-12-27 automatic leads and quick chat** — Publicly unbeatable plays of one to four cards return control after three seconds. Replay includes both forced passes in one version. Table chat now has a persistent composer and the clear action separates pass from play. pnpm check passed (55 tests, 14.7 s), pnpm sim --matches 10000 --seed 12345 passed (90,000 deals, 43.2 s), KINEZI_LOCAL_DB=1 pnpm test:db passed (10.7 s), pnpm build passed (7.5 s), club and release integration passed (3 tests, 31.8 s). pnpm test:e2e passed (20 tests, 3m20s) after separating scripted low-card sweeps from the forced-lead test. Screen checks used Chrome viewports. Physical testing remains open.
@@ -180,7 +182,7 @@ Profile and leaderboard use all complete nine-deal results. Rank by ascending me
 
 ### P6.3 checkpoint on 2026-12-26
 
-A completed club match offers a rematch in the lobby for 24 hours, an initial implementation default. Consent survives disconnects and can be withdrawn before the last acceptance. The leaderboard and profile now include win percentage and deals won.
+A completed club match offers a rematch in the lobby and final score dialog for 60 seconds from completion. Consent survives disconnects and can be withdrawn before the last acceptance. The leaderboard and profile now include win percentage and deals won.
 
 - `KINEZI_LOCAL_DB=1 pnpm test:db` passed in 4.79 s. Tested withdrawal, stale consent, non-member denial, competing final confirmations, same seats, a fresh ID and version, rejection of a delayed old move and unchanged prior scores.
 - `pnpm test:club` passed both cases in 32.02 s. The test played 422 transitions through the database layer, gathered consent in three browser profiles and opened the new hands. Abandoning the second game left only the first in history, with all 27 scores intact.

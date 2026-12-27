@@ -300,3 +300,27 @@
 .lobby h3 small {
   flex: none;
 }
+.mini-face {
+  flex: 0 0 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px #ffffff42;
+}
+.mini-face img,
+.mini-face svg.portrait {
+  width: 32px;
+  height: 32px;
+  display: block;
+}
+.rematch-offer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.lobby-actions.rematch-offer small {
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}

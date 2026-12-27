@@ -19,6 +19,14 @@ import { Leaderboard } from "./Standings.tsx";
 import { useVoice } from "./Voice.tsx";
 import "./lobby.css";
 
+import { Portrait } from "../table/Portrait.tsx";
+function Mini({ photo, seat }: { photo: string | null | undefined; seat: number }) {
+  return (
+    <div className="mini-face">
+      {photo ? <img src={`/api/v1/photo/${photo}`} alt="" /> : <Portrait seat={seat} />}
+    </div>
+  );
+}
 const t = sr.lobby;
 export function Lobby({
   player,
@@ -56,6 +64,19 @@ export function Lobby({
   }, []);
   const [listings, setListings] = useState<Directory>([]);
   const [data, setData] = useState<LobbyView>();
+  const [now, setNow] = useState(Date.now);
+  const received = useRef(Date.now());
+  const timed = data?.tables.some((row) => row.status === "finished");
+  useEffect(() => {
+    if (!timed) return;
+    const tick = () => setNow(Date.now());
+    const timer = setInterval(tick, 500);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [timed]);
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -85,6 +106,8 @@ export function Lobby({
     client.on("club:lobby", (raw: unknown) => {
       const result = lobby.safeParse(raw);
       if (!result.success) return;
+      received.current = Date.now();
+      setNow(received.current);
       setData(result.data);
       setConnected(true);
     });
@@ -125,10 +148,65 @@ export function Lobby({
     }
   }
   const voice = useVoice(socket, player, game, connected);
-  if (game) return <Network player={player} tableId={game} back={back} voice={voice.button} />;
+  const disabled = !connected || busy;
+  type Table = LobbyView["tables"][number];
+  const seconds = (table: Table) =>
+    Math.ceil(((table.remaining ?? 0) + received.current - now) / 1000);
+  const leave = (table: Table) => (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={() => {
+        if (table.matchId && (table.status === "finished" || window.confirm(sr.departGame)))
+          void send({ type: "depart", tableId: table.id, matchId: table.matchId });
+      }}
+    >
+      {t.leave}
+    </button>
+  );
+  function offer(table: Table) {
+    const self = table.seats.find((s) => s.id === player);
+    if (!self || table.status !== "finished" || seconds(table) <= 0) return null;
+    return (
+      <div className="lobby-actions rematch-offer">
+        <span>{t.rematchCount(table.seats.filter((s) => s.ready).length)}</span>
+        <small>
+          {sr.remaining} · {seconds(table)} s
+        </small>
+        {leave(table)}
+        <button
+          type="button"
+          disabled={disabled}
+          className={self.ready ? "plain" : "primary"}
+          onClick={() =>
+            table.matchId &&
+            send({
+              type: "rematch",
+              tableId: table.id,
+              matchId: table.matchId,
+              revision: table.revision,
+              ready: !self.ready,
+            })
+          }
+        >
+          {self.ready ? t.withdraw : t.rematch}
+        </button>
+      </div>
+    );
+  }
+  const current = data?.tables.find((row) => row.id === game);
+  if (game)
+    return (
+      <Network
+        offer={current && offer(current)}
+        player={player}
+        tableId={game}
+        back={back}
+        voice={voice.button}
+      />
+    );
   const online = new Set(data?.online.map((p) => p.id));
   const others = listings.filter((row) => !data?.tables.some((table) => table.id === row.id));
-  const disabled = !connected || busy;
   return (
     <main className="lobby">
       <div className="lobby-frame">
@@ -182,6 +260,7 @@ export function Lobby({
             {data?.online.map((p) => (
               <div className="friend" key={p.id}>
                 <i />
+                <Mini photo={p.photo} seat={0} />
                 {p.name}
                 {p.id === player && <small>{sr.you}</small>}
               </div>
@@ -192,6 +271,7 @@ export function Lobby({
             {notice && <p role="status">{notice}</p>}
             {error && <p role="alert">{error}</p>}
             {data?.tables.map((table) => {
+              if (table.status === "finished" && seconds(table) <= 0) return null;
               const own = table.host === player;
               const self = table.seats.find((s) => s.id === player);
               const host = table.seats.find((s) => s.id === table.host);
@@ -214,7 +294,11 @@ export function Lobby({
                     const seat = table.seats.find((s) => s.seat === index);
                     return (
                       <div className="seat-row" key={index}>
-                        <Suit index={index + 1} />
+                        {seat ? (
+                          <Mini photo={seat.photo} seat={index} />
+                        ) : (
+                          <Suit index={index + 1} />
+                        )}
                         <strong>{seat?.name ?? t.open}</strong>
                         {seat && (
                           <span>
@@ -264,26 +348,7 @@ export function Lobby({
                     </div>
                   )}
                   {table.status === "finished" && table.matchId ? (
-                    <div className="lobby-actions">
-                      <span>{t.rematchCount(table.seats.filter((s) => s.ready).length)}</span>
-                      <button
-                        type="button"
-                        className={self?.ready ? "plain" : "primary"}
-                        disabled={disabled}
-                        onClick={() =>
-                          table.matchId &&
-                          send({
-                            type: "rematch",
-                            tableId: id,
-                            matchId: table.matchId,
-                            revision: table.revision,
-                            ready: !self?.ready,
-                          })
-                        }
-                      >
-                        {self?.ready ? t.withdraw : t.rematch}
-                      </button>
-                    </div>
+                    offer(table)
                   ) : table.status === "waiting" ? (
                     <>
                       <div className="lobby-actions">
@@ -349,6 +414,7 @@ export function Lobby({
                         {t.play}
                         <ArrowRight />
                       </button>
+                      {leave(table)}
                       {absent && absent.id !== player && table.matchId && (
                         <div className="abandon">
                           {!!table.votes.length && <p>{t.voted}</p>}
@@ -394,7 +460,7 @@ export function Lobby({
                 </article>
               );
             })}
-            {others.map(({ id, names, status }) => {
+            {others.map(({ id, names, photos, status }) => {
               const host = names[0] ?? "";
               const open = status === "waiting" && names.length < 3;
               return (
@@ -405,7 +471,11 @@ export function Lobby({
                   </h3>
                   {[0, 1, 2].map((index) => (
                     <div key={index} className="seat-row">
-                      <Suit index={index + 1} />
+                      {names[index] ? (
+                        <Mini photo={photos?.[index]} seat={index} />
+                      ) : (
+                        <Suit index={index + 1} />
+                      )}
                       <strong>{names[index] ?? t.open}</strong>
                     </div>
                   ))}

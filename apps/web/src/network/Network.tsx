@@ -1,3 +1,4 @@
+import { useMoveFeedback } from "../table/effects.ts";
 import { useStrongest } from "../table/useStrongest.ts";
 import { useFinish } from "../table/useFinish.ts";
 import { Chat } from "../club/Chat.tsx";
@@ -17,11 +18,13 @@ import "../styles.css";
 import "./network.css";
 
 export function Network({
+  player,
   tableId,
   back,
   voice,
   trialSocket,
 }: {
+  player?: string;
   voice?: ReactNode;
   trialSocket?: () => Socket;
   tableId?: string;
@@ -36,6 +39,11 @@ export function Network({
   const held = useFinish(latest, latest?.view.turn === null, showScores);
   const snapshot = held?.value ?? latest;
   const strongest = useStrongest(snapshot?.view);
+  useMoveFeedback(
+    snapshot?.view,
+    snapshot?.version ?? 0,
+    connected && !!snapshot?.control && !strongest && !pending,
+  );
   const [composer, setComposer] = useState<HTMLDivElement | null>(null);
   const client = useRef<Socket | null>(null);
   const last = useRef<State | undefined>(undefined);
@@ -195,7 +203,9 @@ export function Network({
             </button>
           )}
           {voice}
-          {tableId && <Chat composer={composer} socket={client} connected={connected} table />}
+          {tableId && (
+            <Chat player={player} composer={composer} socket={client} connected={connected} table />
+          )}
           <button
             type="button"
             disabled={!!held}

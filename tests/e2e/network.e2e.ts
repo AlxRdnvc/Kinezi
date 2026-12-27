@@ -269,3 +269,76 @@ test("highest card stays visible and locks play for three seconds", async ({ pag
   await expect(page.locator(".play")).toBeEnabled();
   await expect(page.locator(".pass")).toBeDisabled();
 });
+
+test("turn reminders repeat only for the controller and each accepted move sounds once", async ({
+  page,
+}) => {
+  const snapshot = state.parse({
+    tableId: crypto.randomUUID(),
+    matchId: crypto.randomUUID(),
+    version: 0,
+    control: true,
+    online: [true, true, true],
+    view: {
+      players: ["Ana", "Cole", "Luka"],
+      self: 1,
+      hand: [0, 4, 5],
+      counts: [5, 3, 9],
+      deal: 1,
+      dealer: 0,
+      phase: "lead",
+      turn: 1,
+      passed: null,
+      mustInclude4H: true,
+      top: null,
+      scores: [],
+      totals: [0, 0, 0],
+      lowest: null,
+    },
+  });
+  let publish = () => {};
+  await page.addInitScript(`sessionStorage.setItem("kinezi:trial",crypto.randomUUID());window.sounds=[];window.nudges=0;
+ const start=AudioBufferSourceNode.prototype.start;
+ AudioBufferSourceNode.prototype.start=function(...args){if(this.buffer.getChannelData(0).some(x=>Math.abs(x)>.01))sounds.push(Math.round(this.buffer.duration*100));return start.apply(this,args)};
+ const animate=Element.prototype.animate;
+ Element.prototype.animate=function(...args){if(this.matches(".player.self.active"))nudges++;return animate.apply(this,args)};`);
+  await page.routeWebSocket(/socket.io/, (socket) => {
+    publish = () => socket.send(`42${JSON.stringify(["table:state", snapshot])}`);
+    socket.onMessage((frame) => {
+      if (typeof frame === "string" && frame.startsWith("40")) {
+        socket.send('40{"sid":"fixture"}');
+        publish();
+      }
+    });
+    socket.send('0{"sid":"fixture","upgrades":[],"pingInterval":150000,"pingTimeout":20000}');
+  });
+  await page.clock.install();
+  await page.goto(url);
+  await page
+    .locator(".card-button")
+    .first()
+    .click({ position: { x: 9, y: 10 } });
+  await page.clock.fastForward(15100);
+  await page.clock.fastForward(15100);
+  expect(await page.evaluate("nudges")).toBe(2);
+  snapshot.version++;
+  Object.assign(snapshot.view, {
+    phase: "respond",
+    turn: 2,
+    hand: [4, 5],
+    counts: [5, 2, 9],
+    mustInclude4H: false,
+    top: { seat: 1, kind: "single", cardIds: [0] },
+  });
+  publish();
+  await expect(page.locator(".network")).toHaveAttribute("data-version", "1");
+  publish();
+  snapshot.version++;
+  snapshot.view.turn = 0;
+  snapshot.view.passed = 2;
+  publish();
+  await expect(page.locator(".network")).toHaveAttribute("data-version", "2");
+  await page.clock.fastForward(15100);
+  expect(await page.evaluate("nudges")).toBe(2);
+  await expect.poll(() => page.evaluate("sounds")).toEqual([38, 38, 25, 38]);
+});

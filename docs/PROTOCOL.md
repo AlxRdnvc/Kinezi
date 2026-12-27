@@ -2,6 +2,12 @@
 
 The wire value `flush` denotes a straight flush only. The five ranks must form a legal run.
 
+## Profile photos and client feedback
+
+Signed-in clients PUT exactly 160 × 160 RGBA pixels to /api/v1/photo or DELETE the same resource. The server stores a generated PNG without original file metadata. GET /api/v1/photo/:id serves the current image to club members. Optional photo IDs in member records and the seat-ordered photos tuple in player views reference the image. Name-only access also allows impersonation for photo changes.
+
+Cues follow accepted versions. The local 15-second turn reminder never submits a move. Quick replies use the same channel, limits and client IDs for retries as typed messages. A check marks server acceptance only. Voice clients retry suspended output on user interaction and use the existing limited relay if direct inbound packets stall.
+
 ## Unbeatable plays
 
 The optional view.strongest contains the last public one-to-four-card play during a three-second hold. The view already has a free lead with top null. The server records two forced passes in the deal replay within the same accepted command, receipt and version. The last receipt timestamp enforces the hold even after restart. Duplicate commands still return their original receipt. Clients lock play and show the public cards before clearing the pile. The persistent table composer uses the existing chat events and shares its draft with the history dialog.

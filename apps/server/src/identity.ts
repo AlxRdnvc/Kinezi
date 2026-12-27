@@ -1,3 +1,6 @@
+import { randomUUID } from "node:crypto";
+import { makePhoto } from "./photo.ts";
+import { PHOTO_SIZE } from "@kinezi/protocol/identity";
 import { clubStandings } from "./standings.ts";
 import { historyFor } from "./store.ts";
 import { attachRooms } from "./rooms.ts";
@@ -67,9 +70,38 @@ export async function clubApp(db: Database, origin: string) {
     const key = req.cookies[cookieName];
     if (!key) return null;
     const [row] =
-      await sql`select id,name from players where normalized=${key} and disabled_at is null`;
+      await sql`select id,name,photo_id as photo from players where normalized=${key} and disabled_at is null`;
     return row ? member.parse(row) : null;
   }
+  const photoBytes = PHOTO_SIZE * PHOTO_SIZE * 4;
+  app.addContentTypeParser(
+    "application/octet-stream",
+    { parseAs: "buffer", bodyLimit: photoBytes },
+    (_, body, done) => done(null, body),
+  );
+  app.put("/api/v1/photo", { ...limited, bodyLimit: photoBytes }, async (req, res) => {
+    const player = await current(db, req);
+    if (!player) return fail(res, 401, "UNAUTHORIZED");
+    if (!Buffer.isBuffer(req.body) || req.body.length !== photoBytes)
+      return fail(res, 400, "INVALID");
+    const photo = randomUUID();
+    await db`update players set photo_id=${photo},photo_png=${makePhoto(req.body)} where id=${player.id}`;
+    return ok({ ...player, photo });
+  });
+  app.delete("/api/v1/photo", limited, async (req, res) => {
+    const player = await current(db, req);
+    if (!player) return fail(res, 401, "UNAUTHORIZED");
+    await db`update players set photo_id=null,photo_png=null where id=${player.id}`;
+    return ok({ ...player, photo: null });
+  });
+  app.get<{ Params: { id: string } }>("/api/v1/photo/:id", async (req, res) => {
+    if (!(await current(db, req))) return fail(res, 401, "UNAUTHORIZED");
+    if (!/^[a-f0-9-]{36}$/.test(req.params.id)) return fail(res, 404, "MISSING");
+    const [row] =
+      await db`select photo_png from players where photo_id::text=${req.params.id} and disabled_at is null`;
+    if (!row?.photo_png) return fail(res, 404, "MISSING");
+    return res.type("image/png").send(row.photo_png);
+  });
   app.post("/api/v1/login", limited, async (req, res) => {
     const input = login.safeParse(req.body);
     if (!input.success) return fail(res, 400, "INVALID");
@@ -77,7 +109,7 @@ export async function clubApp(db: Database, origin: string) {
     const key = normalizeName(name);
     const [player] = await db`insert into players(name,normalized) values(${name},${key})
       on conflict(normalized) do update set normalized=excluded.normalized
-      where players.disabled_at is null returning id,name`;
+      where players.disabled_at is null returning id,name,photo_id as photo`;
     if (!player) return fail(res, 403, "DENIED");
     res.setCookie(cookieName, key, persistent);
     return ok(member.parse(player));

@@ -248,3 +248,91 @@
     font-size: 11px;
   }
 }
+.chat-log {
+  padding: 8px 12px;
+}
+.chat-log > div {
+  width: fit-content;
+  max-width: 89%;
+  min-width: 95px;
+  border: 1px solid #ffffff10;
+  background: #203338;
+  margin: 7px 0;
+  padding: 8px 12px;
+  border-radius: 4px 16px 16px 16px;
+}
+.chat-log .mine-message {
+  margin-left: auto;
+  background: #105044;
+  border-radius: 16px 4px 16px 16px;
+}
+.chat-log .mine-message strong {
+  color: #b6f4d8;
+}
+.chat-log .mine-message svg {
+  display: inline;
+  margin-left: 4px;
+  color: #9bf5cc;
+}
+.chat-log time {
+  margin-left: 6px;
+}
+.chat-log > div p {
+  font-size: 16px;
+  line-height: 1.4;
+}
+.chat-sheet form {
+  position: relative;
+}
+.chat-sheet .newest {
+  position: absolute;
+  bottom: 86px;
+  right: 22px;
+  background: #146b5a;
+  border-radius: 50%;
+}
+:is(.quick-chat, .chat-sheet) .emoji-trigger {
+  border: 0;
+  width: 32px;
+  min-width: 32px;
+  color: var(--gold);
+  background: transparent;
+}
+.emoji-row {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  display: flex;
+  justify-content: space-around;
+  width: min(100%, 320px);
+  padding: 5px;
+  border-radius: 18px;
+  box-shadow: 0 3px 16px #0006;
+  background: #203438;
+  z-index: 5;
+}
+:is(.quick-chat, .chat-sheet) .emoji-row button {
+  flex: 1;
+  width: auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font-size: 23px;
+}
+:is(.quick-chat, .chat-sheet) form p[role="alert"] button {
+  width: auto;
+  min-height: 32px;
+  padding: 4px 8px;
+}
+.quick-chat input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px #efcc861c;
+}
+.chat-preview {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-height: 1.35;
+}

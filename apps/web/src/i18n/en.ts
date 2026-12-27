@@ -26,7 +26,30 @@ const errors: Record<RuleError, string> = {
 const suits = ["hearts", "diamonds", "spades", "clubs"];
 export const en = {
   title: "KINEZI",
+  photo: {
+    add: "Add photo",
+    change: "Change photo",
+    remove: "Remove photo",
+    save: "Save",
+    cancel: "Cancel",
+    zoom: "Zoom",
+    move: "Move the image and adjust zoom.",
+    invalid: "Choose a supported photo up to 16 MB.",
+    failed: "Could not save your photo. Try again.",
+  },
+  dealWin: "Deal won",
+  noDeals: "No completed deals yet.",
+  effects: "Move sounds and reminders",
+  soundTest: "Test speaker",
+  alone: "You are alone in the call. Ask the other players to join voice.",
+  unlock: "Restart audio",
+  remind: "Your turn",
+  retrySend: "Send again",
+  youChat: "You",
+  quick: "Quick replies",
   voice: {
+    unsupported:
+      "Open the game in Safari or Chrome. This window does not support microphone capture.",
     title: "Table voice",
     join: "Join voice",
     leave: "Leave voice",

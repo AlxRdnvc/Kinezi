@@ -256,7 +256,7 @@ test("practice can be played while bots rotate, dialogs pause bot actions", asyn
   expect((await order(page))[1]).toBe(cards[0]);
   const waiting = await page.locator(".opponent .active").getAttribute("data-seat");
   await button(page, "Rezultat").click();
-  await expect(page.locator("dialog tbody")).toHaveCount(3);
+  await expect(page.locator("dialog tbody")).toHaveCount(1);
   await page.clock.fastForward(3000);
   expect(await page.locator(".opponent .active").getAttribute("data-seat")).toBe(waiting);
   await page.keyboard.press("Escape");
@@ -318,7 +318,12 @@ test("a full shared match hides hands on every transition, scores nine deals and
     await expect(scores).toBeVisible({ timeout: 8500 });
     expect(Date.now() - ended).toBeGreaterThanOrEqual(5000);
     const totals = [0, 1, 2].map((i) => String(i === starter ? 0 : 16 * deal));
-    await expect(scores.locator("tfoot td")).toHaveText(totals);
+    await expect(scores.locator("tbody tr")).toHaveCount(deal);
+    await expect(scores.locator("tbody tr:last-child td")).toHaveText(
+      totals.map((t, i) => (i === starter ? "★" : t)),
+    );
+    if (deal === 9) await expect(scores.locator("tfoot td")).toHaveText(totals);
+    else await expect(scores.locator("tfoot")).toHaveCount(0);
     if (deal < 9) await scores.getByRole("button", { name: "Sledeće deljenje" }).click();
   }
   await expect(page.locator("dialog .result")).toContainText("Pobednik partije");

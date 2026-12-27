@@ -90,59 +90,47 @@ export function Scores({
             ))}
           </tr>
         </thead>
-        {[0, 1, 2].map((round) => {
-          const first = round * 3;
-          const subtotal = SEATS.map((seat) =>
-            rows.slice(first, first + 3).reduce((sum, row) => sum + (row.points[seat] ?? 0), 0),
-          );
-          return (
-            <tbody key={round}>
-              {SEATS.map((i) => {
-                const n = first + i + 1;
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={row.deal} className={row.deal % 3 === 0 ? "score-break" : ""}>
+              <th scope="row">{row.deal}</th>
+              {SEATS.map((seat) => {
+                const won = row.points[seat] === 0;
+                const sum = rows
+                  .slice(0, index + 1)
+                  .reduce((total, r) => total + (r.points[seat] ?? 0), 0);
                 return (
-                  <tr key={i} aria-current={n === view.deal ? "step" : undefined}>
-                    <th>{n}</th>
-                    {SEATS.map((seat) => (
-                      <td className={rows[n - 1]?.points[seat] === 0 ? "zero" : ""} key={seat}>
-                        {rows[n - 1]?.points[seat] ?? "—"}
-                      </td>
-                    ))}
-                  </tr>
+                  <td key={seat}>
+                    {won ? (
+                      <span
+                        className="win-star"
+                        role="img"
+                        aria-label={sr.dealWin}
+                        title={sr.dealWin}
+                      >
+                        ★
+                      </span>
+                    ) : (
+                      sum
+                    )}
+                  </td>
                 );
               })}
-              <tr className="subtotal">
-                <th>
-                  {sr.round} {round + 1}
-                </th>
-                {SEATS.map((i) => (
-                  <td key={i}>{rows.length > first ? subtotal[i] : "—"}</td>
-                ))}
-              </tr>
-              {round < 2 && rows.length >= first + 3 && (
-                <tr className="running">
-                  <th>{sr.running}</th>
-                  {SEATS.map((seat) => (
-                    <td key={seat}>
-                      {rows
-                        .slice(0, first + 3)
-                        .reduce((sum, row) => sum + (row.points[seat] ?? 0), 0)}
-                    </td>
-                  ))}
-                </tr>
-              )}
-            </tbody>
-          );
-        })}
-        <tfoot>
-          <tr>
-            <th>{sr.total}</th>
-            {view.totals.map((points, i) => (
-              <td key={view.players[i]}>{points}</td>
-            ))}
-          </tr>
-        </tfoot>
+            </tr>
+          ))}
+        </tbody>
+        {rows.length === 9 && (
+          <tfoot>
+            <tr>
+              <th>{sr.total}</th>
+              {view.totals.map((points, i) => (
+                <td key={view.players[i]}>{points}</td>
+              ))}
+            </tr>
+          </tfoot>
+        )}
       </table>
-      <p className="note">{sr.lowest}</p>
+      <p className="note">{rows.length ? sr.lowest : sr.noDeals}</p>
       {view.turn === null && advance && (
         <button type="button" className="primary w-full" disabled={locked} onClick={advance}>
           {end ? sr.rematch : sr.next}

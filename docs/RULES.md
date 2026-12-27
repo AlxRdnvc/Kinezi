@@ -4,7 +4,7 @@
 
 ## Match and seats
 
-Exactly three players occupy fixed seats for nine deals. Play proceeds counter-clockwise. With your seat at the bottom, the next player is upper right, then upper left, then you. Choose the first dealer randomly at the start of each match. The dealer marker advances one seat counter-clockwise after each deal, so everyone deals three times. It has no effect on cards, turns, scoring or who opens. The scoreboard groups deals 1–3, 4–6 and 7–9. No rule or total resets at a group boundary.
+Exactly three players occupy fixed seats for nine deals. Play proceeds counter-clockwise. With your seat at the bottom, the next player is upper right, then upper left, then you. Choose the first dealer randomly at the start of each match. The dealer marker advances one seat counter-clockwise after each deal, so everyone deals three times. It has no effect on cards, turns, scoring or who opens. The scoreboard groups deals 1–3, 4–6 and 7–9. No rule or total resets at a group boundary. Show cumulative penalties on each completed row, replacing the winner’s cell with a star while carrying that total forward. Separate groups with lines and show a numeric totals footer only after deal nine.
 
 For every deal the server securely shuffles one complete deck of 48 different cards. Deal all cards, 16 per player. Hands are private. No threes, jokers, wild cards or leftover pile. Rank takes precedence over suit. In ascending order the ranks are **4 5 6 7 8 9 10 J Q K A 2** and suits are **♥ Hearts < ♦ Diamonds < ♠ Spades < ♣ Clubs**. The extremes are 4♥ and 2♣.
 

@@ -152,10 +152,16 @@ export async function resume(db: Database, table: string, player: string) {
   if (!view) return null;
   if (view.strongest && !(await holding(db, row))) delete view.strongest;
   const names = await db<
-    { id: string; name: string }[]
-  >`select id,name from players where id in ${db([...game.players])}`;
+    { id: string; name: string; photo: string | null }[]
+  >`select id,name,photo_id as photo from players where id in ${db([...game.players])}`;
   view.players = game.players.map((id) => names.find((p) => p.id === id)?.name ?? "");
-  return { tableId: table, matchId: row.id, version: row.version, view };
+  const photos = game.players.map((id) => names.find((p) => p.id === id)?.photo ?? null);
+  return {
+    tableId: table,
+    matchId: row.id,
+    version: row.version,
+    view: photos.some(Boolean) ? { ...view, photos } : view,
+  };
 }
 
 function failure(error: Extract<Ack, { ok: false }>["error"]): Ack {

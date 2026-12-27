@@ -10,6 +10,7 @@ export const name = z
       /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._'-]*$/u.test(s),
   );
 export const login = z.strictObject({ name });
-export const member = z.strictObject({ id: z.uuid(), name });
+export const PHOTO_SIZE = 160;
+export const member = z.strictObject({ id: z.uuid(), name, photo: z.uuid().nullable().optional() });
 export type Member = z.infer<typeof member>;
 export const normalizeName = (value: string) => value.toLowerCase().normalize("NFKC");

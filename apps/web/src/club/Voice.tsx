@@ -4,6 +4,7 @@ import type { Socket } from "socket.io-client";
 import { Headphones, Mic, MicOff, PhoneOff } from "lucide-react";
 import { Dialog } from "../table/Dialogs.tsx";
 import { sr } from "../i18n/sr.ts";
+import { testSpeaker } from "../table/effects.ts";
 import { Call, type Speaker } from "./call.ts";
 import "./voice.css";
 
@@ -48,17 +49,19 @@ export function useVoice(
       if (!instance || call.current === instance) {
         leave();
         setError(
-          reason === "NotAllowedError"
-            ? t.permission
-            : reason === "NotReadableError"
-              ? t.busy
-              : reason === "NotFoundError"
-                ? t.missing
-                : reason === "duplicate"
-                  ? t.duplicate
-                  : reason === "limit"
-                    ? t.limit
-                    : t.error,
+          reason === "unsupported"
+            ? t.unsupported
+            : reason === "NotAllowedError" || reason === "SecurityError"
+              ? t.permission
+              : reason === "NotReadableError"
+                ? t.busy
+                : reason === "NotFoundError"
+                  ? t.missing
+                  : reason === "duplicate"
+                    ? t.duplicate
+                    : reason === "limit"
+                      ? t.limit
+                      : t.error,
         );
         setOpen(true);
       }
@@ -91,6 +94,15 @@ export function useVoice(
             <Dialog title={t.title} close={() => setOpen(false)}>
               <div className="voice-panel">
                 {error && <p role="alert">{error}</p>}
+                <button
+                  type="button"
+                  onClick={() => {
+                    call.current?.unlock();
+                    testSpeaker();
+                  }}
+                >
+                  {sr.soundTest}
+                </button>
                 {!table ? (
                   <>
                     <p>{t.notice}</p>
@@ -101,6 +113,12 @@ export function useVoice(
                 ) : (
                   <>
                     {!members.length && <p>{t.wait}</p>}
+                    {members.length === 1 && <p role="status">{sr.alone}</p>}
+                    {members.length > 1 && (
+                      <button type="button" onClick={() => call.current?.unlock()}>
+                        {sr.unlock}
+                      </button>
+                    )}
                     {members.map((m) => (
                       <div
                         key={m.id}

@@ -5,6 +5,8 @@ import { createRoot } from "react-dom/client";
 import { sr } from "../i18n/sr.ts";
 import { Suit } from "../table/Card.tsx";
 import { History } from "./History.tsx";
+import { effectsEnabled, setEffects, testSpeaker } from "../table/effects.ts";
+import { Photo } from "./Photo.tsx";
 import { Install } from "./Install.tsx";
 import { LocalTable } from "../local/LocalTable.tsx";
 import { Lobby } from "./Lobby.tsx";
@@ -100,7 +102,8 @@ function Club() {
     channel.onmessage = () => location.reload();
     return () => channel.close();
   }, []);
-  if (player && practice) return <LocalTable name={player.name} back={() => setPractice(false)} />;
+  if (player && practice)
+    return <LocalTable name={player.name} photo={player.photo} back={() => setPractice(false)} />;
   if (player && !profile)
     return (
       <Lobby
@@ -129,6 +132,20 @@ function Club() {
             <section>
               <small>{sr.lobby.account}</small>
               <h1 className="club-name">{player.name}</h1>
+              <Photo player={player} changed={setPlayer} />
+              <div className="sound-settings">
+                <label>
+                  <input
+                    type="checkbox"
+                    defaultChecked={effectsEnabled()}
+                    onChange={(e) => setEffects(e.target.checked)}
+                  />
+                  {sr.effects}
+                </label>
+                <button type="button" onClick={testSpeaker}>
+                  {sr.soundTest}
+                </button>
+              </div>
               <Install />
               <Stats personal />
               <History />

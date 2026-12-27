@@ -1,3 +1,4 @@
+import { useMoveFeedback } from "../table/effects.ts";
 import { useStrongest } from "../table/useStrongest.ts";
 import { useFinish } from "../table/useFinish.ts";
 import { type Action, type Players, SEATS } from "@kinezi/engine";
@@ -19,7 +20,7 @@ function clearOrders(key: string) {
 type Panel = "scores" | "rules" | "newMatch" | null;
 type TableProps =
   | { preview: { Setup: typeof NewMatch; labels: typeof localText } }
-  | { name: string; back: () => void };
+  | { name: string; photo?: string | null | undefined; back: () => void };
 export function LocalTable(props: TableProps) {
   const preview = "preview" in props ? props.preview : null;
   const [game, setGame] = useState(() => {
@@ -30,8 +31,12 @@ export function LocalTable(props: TableProps) {
   });
   const [panel, setPanel] = useState<Panel>(null);
   const { match, mode, covered } = game;
-  const view = project(game);
+  const view = {
+    ...project(game),
+    photos: "photo" in props ? [props.photo ?? null, null, null] : undefined,
+  };
   const strongest = useStrongest(view);
+  useMoveFeedback(view, match.actions.length, !strongest && !covered && !panel);
   const done = match.turn === null;
   const showScores = useCallback(() => setPanel("scores"), []);
   const held = useFinish(view, done, showScores);

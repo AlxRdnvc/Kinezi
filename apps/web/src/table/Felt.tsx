@@ -25,6 +25,17 @@ export function Player({
     >
       <div className="avatar">
         <Portrait seat={seat} />
+        {view.photos?.[seat] && (
+          <img
+            className="portrait photo"
+            alt=""
+            src={`/api/v1/photo/${view.photos[seat]}`}
+            onError={(e) => {
+              e.currentTarget.hidden = true;
+            }}
+            key={view.photos[seat]}
+          />
+        )}
         {seat === view.dealer && (
           <span className="dealer" role="img" title={sr.dealer} aria-label={sr.dealer}>
             {sr.dealerMark}

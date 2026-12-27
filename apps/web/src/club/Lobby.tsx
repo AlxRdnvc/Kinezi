@@ -125,7 +125,7 @@ export function Lobby({
     }
   }
   const voice = useVoice(socket, player, game, connected);
-  if (game) return <Network tableId={game} back={back} voice={voice.button} />;
+  if (game) return <Network player={player} tableId={game} back={back} voice={voice.button} />;
   const online = new Set(data?.online.map((p) => p.id));
   const others = listings.filter((row) => !data?.tables.some((table) => table.id === row.id));
   const disabled = !connected || busy;
@@ -138,7 +138,7 @@ export function Lobby({
             {sr.title}
           </div>
           {voice.button}
-          <Chat socket={socket} connected={connected} />
+          <Chat player={player} socket={socket} connected={connected} />
           <button
             type="button"
             onClick={() => {

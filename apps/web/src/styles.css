@@ -556,12 +556,16 @@
   th {
     font-weight: 600;
   }
-  .running {
-    color: var(--gold);
+  .scores .score-break {
+    border-bottom: 2px solid #bc995f;
   }
-  .subtotal {
-    background: #223435;
-    color: #c5d7cf;
+  .scores tbody tr:last-child {
+    background: #ffffff09;
+  }
+  .scores .win-star {
+    color: var(--gold);
+    font-size: 18px;
+    line-height: 1;
   }
   thead,
   tfoot {
@@ -717,4 +721,14 @@
   .game .hand-head:has(.hide-hand) .running-score {
     display: none;
   }
+}
+.avatar .photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.avatar .dealer {
+  z-index: 2;
 }

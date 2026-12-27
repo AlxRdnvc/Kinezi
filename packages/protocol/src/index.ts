@@ -29,6 +29,7 @@ export const state = z.strictObject({
   online: triple(z.boolean()),
   view: z.strictObject({
     players: triple(z.string().min(1).max(24)),
+    photos: triple(id.nullable()).optional(),
     self: seat,
     hand: cards(16),
     counts: points,

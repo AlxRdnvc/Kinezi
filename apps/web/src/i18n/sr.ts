@@ -7,7 +7,7 @@ export const kinds: Record<Kind, string> = {
   poker: "Poker",
   kenta: "Kenta",
   full: "Ful",
-  flush: "Boja",
+  flush: "Fleška",
 };
 const errors: Record<RuleError, string> = {
   INVALID_INPUT: "Proveri izbor karata.",
@@ -239,7 +239,7 @@ export const sr = {
     ],
     [
       "Pet karata",
-      "Kenta < Ful < Boja. Kenta je pet uzastopnih vrednosti bez dvojke. Ful čine triling i par, a jačinu određuje triling. Pet karata istog znaka čini boju, čak i kad su u nizu. Kod kente i boje odlučuje najviša karta, pa njen znak.",
+      "Kenta < Ful < Fleška. Kenta je pet uzastopnih vrednosti. Ako su svih pet karata u nizu istog znaka, to je fleška. Dvojka ne ulazi u niz. Pet karata istog znaka bez niza nije dozvoljeno. Ful čine triling i par, a jačinu određuje triling. Kod nizova odlučuje najviša karta, pa njen znak.",
     ],
     [
       "Tvoje karte",

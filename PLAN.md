@@ -2,6 +2,8 @@
 
 **2026-12-27 · Phase 8 hosted trial · 32 of 40 tasks completed.** The hosted trial uses Render Free and Neon Free in Frankfurt.
 
+**2026-12-27 five-card correction** — Only mixed runs, full houses and straight flushes are legal. This supersedes the original shape counts. Regression tests reject the reported clubs and a broken suited opening. Passed pnpm check (52 tests, 16.3 s), pnpm exhaustive (8.6 s, 10,516 legal shapes across all sizes including 28 straight flushes), pnpm sim --matches 10000 --seed 12345 (90,000 deals, 35.9 s simulation), pnpm build (9.9 s) and targeted Playwright practice and full-house tests (2, 27.6 s).
+
 **2026-12-27 practice and table readability** — The lobby starts an ephemeral two-bot match with the signed-in name. Shared table components emphasize the current turn, show exact remaining backs and a two-row running score. The name cookie renews for 365 days. Navigation bypasses cached HTML, resume compares builds and defers reload during play. Passed pnpm check (50, 14 s), pnpm test:e2e (19, 3m38s), pnpm build (8 s), club and release integration with KINEZI_LOCAL_DB=1 node --test (3, 33 s). Includes simulated update, practice isolation and score initials. Physical phones remain unverified.
 
 **2026-12-27 profile installation** — Capture the one-use browser prompt before opening the profile. Provide mobile and desktop instructions when unavailable and show installed status in standalone mode. pnpm check passed (50 tests, 13.3 s). pnpm test:club passed (2 tests, 31.3 s) including synthetic prompt, installation event and device-specific hints at 375 px. Physical home-screen installation remains part of P5.3.

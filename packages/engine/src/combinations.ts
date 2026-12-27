@@ -16,13 +16,15 @@ export function classify(ids: Cards): Combo | null {
     const kind = sets[ids.length - 1] as Kind;
     return { kind, cardIds, strength: ids.length <= 2 ? high : rank(high) };
   }
-  if (cardIds.every((c) => suit(c) === suit(high)))
-    return { kind: "flush", cardIds, strength: high };
   const ranks = cardIds.map(rank);
   const [a, b, c, d, e] = ranks as [number, number, number, number, number];
   if (a === b && d === e && (c === a || c === e)) return { kind: "full", cardIds, strength: c };
   if (e < 11 && ranks.every((r, i) => r === a + i))
-    return { kind: "kenta", cardIds, strength: high };
+    return {
+      kind: cardIds.every((id) => suit(id) === suit(high)) ? "flush" : "kenta",
+      cardIds,
+      strength: high,
+    };
   return null;
 }
 

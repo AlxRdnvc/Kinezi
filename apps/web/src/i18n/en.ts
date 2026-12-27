@@ -7,7 +7,7 @@ export const kinds: Record<Kind, string> = {
   poker: "Poker",
   kenta: "Kenta",
   full: "Full house",
-  flush: "Flush",
+  flush: "Straight flush",
 };
 const errors: Record<RuleError, string> = {
   INVALID_INPUT: "Check your selection.",
@@ -272,7 +272,7 @@ export const en = {
     ],
     [
       "Five cards",
-      "Kenta < Full house < Flush. A Kenta is five consecutive ranks without a 2. A full house is a triple and a pair, ranked by the triple. Any five of one suit are a flush, even in sequence. Compare runs or flushes by highest rank, then its suit.",
+      "Kenta < Full house < Straight flush. Five consecutive ranks make a Kenta, or a straight flush if all five share a suit. A 2 cannot be part of a run. A suit alone is insufficient. Compare runs by highest rank, then its suit. A full house is a triple and a pair, ranked by the triple.",
     ],
     [
       "Your hand",

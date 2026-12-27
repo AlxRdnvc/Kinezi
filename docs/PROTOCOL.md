@@ -1,5 +1,7 @@
 # Private club protocol v1
 
+The wire value `flush` denotes a straight flush only. The five ranks must form a legal run.
+
 ## Hosted club override, 2026-12-27
 
 This supersedes earlier invitation, recovery, table creation and direct-only voice requirements. The owner requested a fresh, trust-based club. POST /api/v1/login accepts only a name. NFKC normalization, whitespace cleanup and lowercasing determine the unique player lookup. The HttpOnly kinezi_name cookie expires after 365 days, refreshed on login and successful GET /api/v1/me. Logout clears it. The cookie contains the normalized name, with no authentication secret. Any visitor can assume any identity, including host privileges and access to that player's hand. Never restore legacy profiles into this public mode.

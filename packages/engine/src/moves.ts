@@ -1,4 +1,4 @@
-import { type Cards, cardError, rank, suit } from "./cards.ts";
+import { type Cards, cardError, rank } from "./cards.ts";
 import { type Combo, beats, classify } from "./combinations.ts";
 import { type Match, type Seat, type Action, mustInclude4H } from "./match.ts";
 
@@ -34,10 +34,8 @@ export function legalPlays(hand: Cards, top: Combo | null, opening: boolean): Ca
   if (size === 1 || hand.length < 2) return result;
 
   const byRank = Array.from({ length: 12 }, (): number[] => []);
-  const bySuit = Array.from({ length: 4 }, (): number[] => []);
   for (const id of hand) {
     byRank[rank(id)]?.push(id);
-    bySuit[suit(id)]?.push(id);
   }
   if (size !== 5) {
     for (const group of byRank) {
@@ -46,9 +44,6 @@ export function legalPlays(hand: Cards, top: Combo | null, opening: boolean): Ca
   }
   if ((size && size < 5) || hand.length < 5) return result;
 
-  for (const group of bySuit) if (group.length >= 5) choose(group, 5, offer);
-  if (top?.kind === "flush") return result;
-
   for (const triples of byRank) {
     if (triples.length < 3) continue;
     for (const pairs of byRank) {
@@ -56,13 +51,12 @@ export function legalPlays(hand: Cards, top: Combo | null, opening: boolean): Ca
       choose(triples, 3, (triple) => choose(pairs, 2, (pair) => offer([...triple, ...pair])));
     }
   }
-  if (top?.kind === "full") return result;
 
-  // All same-suit runs were already generated in the flush pass.
+  // Suited runs can also beat a full house or a lower straight flush.
   const run: number[] = [];
   function extend(r: number) {
     if (run.length === 5) {
-      if (!run.every((id) => suit(id) === suit(run[0] as number))) offer(run);
+      offer(run);
       return;
     }
     for (const id of byRank[r] as number[]) {

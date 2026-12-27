@@ -1,6 +1,6 @@
 # KINEZI rules
 
-**Confirmed, 2026-12-25.** These rules govern play. Use the owner's current instructions, the v2 handoff, section 2 of the [confirmed specification](original/PROJECT_SPEC.md) and the [owner's answers](original/Odgovori%20na%20neka%20pitanja.txt) to resolve discrepancies. The prototype is a practice game. The owner confirmed random first dealer and manual Next deal. The owner confirmed that when exactly one player is offline, both remaining players must agree to abandon the unfinished match without a winner. Disconnects alone never end a match.
+**Updated, 2026-12-27.** These rules govern play. Use the owner's current instructions, the v2 handoff, section 2 of the [confirmed specification](original/PROJECT_SPEC.md) and the [owner's answers](original/Odgovori%20na%20neka%20pitanja.txt) to resolve discrepancies. The prototype is a practice game. The owner confirmed random first dealer and manual Next deal. The owner confirmed that when exactly one player is offline, both remaining players must agree to abandon the unfinished match without a winner. Disconnects alone never end a match.
 
 ## Match and seats
 
@@ -8,13 +8,13 @@ Exactly three players occupy fixed seats for nine deals. Play proceeds counter-c
 
 For every deal the server securely shuffles one complete deck of 48 different cards. Deal all cards, 16 per player. Hands are private. No threes, jokers, wild cards or leftover pile. Rank takes precedence over suit. In ascending order the ranks are **4 5 6 7 8 9 10 J Q K A 2** and suits are **♥ Hearts < ♦ Diamonds < ♠ Spades < ♣ Clubs**. The extremes are 4♥ and 2♣.
 
-- **Deal 1 only.** Whoever holds 4♥ leads and must include it in the very first play. Any legal shape containing it works, including a full house with 4♥ in either part or a hearts flush.
+- **Deal 1 only.** Whoever holds 4♥ leads and must include it in the very first play. Any legal shape containing it works, including a full house with 4♥ in either part or a hearts straight flush.
 - **Deals 2 through 9.** The previous deal winner leads with any valid play. Holding 4♥ confers no obligation.
 - **Later tricks in any deal.** The last successful player before two passes leads freely, even with a weaker combination than the one that closed the trick.
 
 ## Plays and responses
 
-Only the player on turn may act. A play contains distinct cards currently in that player's hand. Order of selection is irrelevant. A leader must play. A responder may pass or play **the same number of cards, strictly stronger**. At sizes one to four, the category must match. At size five, compare category first, **Kenta < Full house < Flush**, then strength within that category. Equal strength never beats a play.
+Only the player on turn may act. A play contains distinct cards currently in that player's hand. Order of selection is irrelevant. A leader must play. A responder may pass or play **the same number of cards, strictly stronger**. At sizes one to four, the category must match. At size five, compare category first, **Kenta < Full house < Straight flush**, then strength within that category. Equal strength never beats a play.
 
 | Cards | Name | Required shape | Strength in priority order |
 | --- | --- | --- | --- |
@@ -24,18 +24,18 @@ Only the player on turn may act. A play contains distinct cards currently in tha
 | 4 | Poker | Four of one rank | Rank only. Only a higher Poker can beat it |
 | 5 | Kenta | Five consecutive ranks in more than one suit, no 2 | Highest rank, then suit of that highest card |
 | 5 | Full house | Triple plus a pair of a different rank | Triple rank only |
-| 5 | Flush | One suit, any five ranks including 2 | Highest rank, then suit of that card |
+| 5 | Straight flush (Fleška) | Five consecutive ranks of one suit, no 2 | Highest rank, then suit of that card |
 
-The seven Kenta sequences are `4–8`, `5–9`, `6–10`, `7–J`, `8–Q`, `9–K` and `10–A` with all intermediate ranks. No wraparound. Five same-suit cards always count as a Flush, including 10–J–Q–K–A and J–Q–K–A–2. There is no separate straight or royal flush bonus. A 2 works in every category except Kenta. A full house can use 2s as the pair or the triple.
+The seven Kenta sequences are `4–8`, `5–9`, `6–10`, `7–J`, `8–Q`, `9–K` and `10–A` with all intermediate ranks. No wraparound. A same-suit run is a straight flush. Five cards of one suit without a run are invalid, including 4♣ 8♣ 9♣ K♣ 2♣. Neither type of run can contain a 2. A full house can use 2s as the pair or the triple.
 
-Reject all other shapes, including two pairs, two pairs plus a kicker, triple plus an extra card, Poker plus a kicker, mixed-suit broken runs, short or long straights, empty plays and six or more cards. Reject malformed or duplicate IDs even if the apparent shape looks valid. Passing is a separate action.
+Reject all other shapes, including two pairs, two pairs plus a kicker, triple plus an extra card, Poker plus a kicker, broken runs of any suit, short or long straights, empty plays and six or more cards. Reject malformed or duplicate IDs even if the apparent shape looks valid. Passing is a separate action.
 
 ### Comparison examples for tests
 
 - 8♣ beats 8♠. 2♥ beats A♣. The pair 5♥ 5♣ beats 5♦ 5♠.
 - A mixed Kenta ending in 9♥ beats one ending in 8♣. At equal high rank, 9♠ beats 9♦ regardless of the lower cards.
 - Three 2s with two 4s beat three aces with two kings. Two different players would need six cards of one rank to tie the triple, but the deck contains only four.
-- Any Flush beats that full house. A flush ending in A♣ beats one ending in A♠. Never compare lower kickers.
+- Any straight flush beats that full house. A straight flush ending in A♣ beats one ending in A♠. Never compare lower kickers.
 - Four 2s cannot answer a single, a pair, a triple or any five-card play.
 
 ## Trick, deal and match end
@@ -62,6 +62,6 @@ For unordered subsets, `C(n,k)` counts choices without replacement. These expect
 | Poker | 12 × C(4,4) | 12 |
 | Kenta | 7 × (4⁵ − 4), excluding the four uniform suit assignments per sequence | 7,140 |
 | Full house | 12 × C(4,3) × 11 × C(4,2) | 3,168 |
-| Flush | 4 × C(12,5), including 28 same-suit runs | 3,168 |
+| Straight flush | 4 suits × 7 runs | 28 |
 
-The three size-five categories are disjoint and sum to 13,476. Of C(48,5) = 1,712,304 five-card subsets, 1,698,828 are invalid. All sizes together yield **13,656** legal shapes before turn, ownership, opening and response checks. Phase 0 checked the arithmetic. Phase 1 verified the engine on every subset of sizes one through five, including agreement on each valid comparison key. Reproduce with `pnpm exhaustive`.
+The three size-five categories are disjoint and sum to 10,336. Of C(48,5) = 1,712,304 five-card subsets, 1,701,968 are invalid. All sizes together yield **10,516** legal shapes before turn, ownership, opening and response checks. Phase 0 checked the arithmetic. Phase 1 verified the engine on every subset of sizes one through five, including agreement on each valid comparison key. Reproduce with `pnpm exhaustive`.

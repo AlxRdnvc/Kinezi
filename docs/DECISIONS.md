@@ -1,5 +1,9 @@
 # Decisions and open questions
 
+## Five-card correction, 2026-12-27
+
+The owner excluded plain flushes. Both runs use the existing seven sequences through ace. Preserve category order and the existing network identifier for straight flushes.
+
 ## Hosted club override, 2026-12-27
 
 This supersedes earlier invitation, recovery, table creation and direct-only voice requirements. The owner requested a fresh, trust-based club. POST /api/v1/login accepts only a name. NFKC normalization, whitespace cleanup and lowercasing determine the unique player lookup. The HttpOnly kinezi_name cookie contains the normalized name, with no authentication secret. Any visitor can assume any identity, including host privileges and access to that player's hand. Never restore legacy profiles into this public mode.

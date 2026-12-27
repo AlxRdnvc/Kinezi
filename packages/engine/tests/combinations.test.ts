@@ -34,6 +34,8 @@ test("rejects invalid IDs, kickers, two pairs, broken runs, twos and wraps in mi
     [0, 4, 8, 13, 16, 21],
     [0, 5, 8, 12, 20],
     [28, 32, 36, 40, 45],
+    [28, 32, 36, 40, 44],
+    [3, 7, 15, 19, 43],
     [36, 40, 44, 0, 5],
     [4, 5, 8, 12, 16],
   ])
@@ -68,8 +70,7 @@ test("canonical classification respects the full hierarchy and ignores order", (
       [0, 4, 8, 12, 16],
       [1, 5, 9, 13, 17],
       [24, 28, 32, 36, 40],
-      [3, 7, 15, 19, 43],
-      [28, 32, 36, 40, 44],
+      [27, 31, 35, 39, 43],
     ],
   ];
   for (const group of groups)
@@ -89,10 +90,6 @@ test("canonical classification respects the full hierarchy and ignores order", (
     [
       [0, 1, 2, 4, 5],
       [1, 2, 3, 44, 45],
-    ],
-    [
-      [0, 4, 8, 12, 40],
-      [16, 20, 24, 28, 40],
     ],
   ] as const) {
     expect(beats(combo(a), combo(b))).toBe(false);

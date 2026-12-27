@@ -40,10 +40,9 @@ export function reference(ids: readonly number[]) {
   if (ids.length <= 4 && counts.size === 1)
     return { tier: ids.length - 1, key: ids.length >= 3 ? high >> 2 : high };
   if (ids.length === 5) {
-    if (suits.size === 1) return { tier: 6, key: high };
     if (counts.size === 2) for (const [r, n] of counts) if (n === 3) return { tier: 5, key: r };
     if (counts.size === 5 && runs.has([...counts.keys()].sort((a, b) => a - b).join(",")))
-      return { tier: 4, key: high };
+      return { tier: suits.size === 1 ? 6 : 4, key: high };
   }
   return null;
 }

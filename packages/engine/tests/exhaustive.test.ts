@@ -32,10 +32,10 @@ test("every size 1–5 subset agrees with the independent classifier", () => {
     poker: 12,
     kenta: 7140,
     full: 3168,
-    flush: 3168,
+    flush: 28,
   });
-  expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(13656);
+  expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(10516);
   expect(five).toBe(1712304);
-  expect(invalidFive).toBe(1698828);
+  expect(invalidFive).toBe(1701968);
   console.log({ counts, five, invalidFive });
 }, 120000);

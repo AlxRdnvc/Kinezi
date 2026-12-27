@@ -11,7 +11,7 @@ test("4 hearts holder opens in every valid shape, even as the full house pair", 
     [0, 4, 9, 12, 16],
     [0, 2, 3, 4, 5],
     [0, 2, 4, 5, 6],
-    [0, 4, 8, 12, 44],
+    [0, 4, 8, 12, 16],
   ]) {
     const s = start(arranged([], [], ids));
     expect(s.turn).toBe(2);
@@ -21,6 +21,16 @@ test("4 hearts holder opens in every valid shape, even as the full house pair", 
     expect(next.turn).toBe(0);
     expect(next.hands[2]).toHaveLength(16 - ids.length);
   }
+});
+
+test("reject a broken suited opening and a broken suited response", () => {
+  const broken = [0, 4, 8, 12, 44];
+  const clubs = [3, 19, 23, 39, 47];
+  const error = { ok: false, error: "INVALID_COMBINATION" };
+  const game = start(arranged([...broken, 13, 16], clubs));
+  expect(apply(game, 0, play(...broken))).toEqual(error);
+  const response = step(game, play(0, 4, 8, 13, 16));
+  expect(apply(response, 1, play(...clubs))).toEqual(error);
 });
 
 test("a pass does not remove the responder and every successful play clears passes", () => {

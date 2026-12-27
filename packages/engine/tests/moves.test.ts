@@ -36,7 +36,16 @@ function compare(hand: Cards, top: Cards | null, opening = false) {
   expect(actual).toEqual(referencePlays(hand, top, opening));
 }
 
-test("structured hands cover full houses, intersecting runs and flushes without duplicates", () => {
+test("4, 8, 9, K, 2 of clubs is neither a play nor a bot option", () => {
+  const clubs = [3, 19, 23, 39, 47];
+  expect(classify(clubs)).toBeNull();
+  expect(legalPlays(clubs, null, false)).not.toContainEqual(clubs);
+  const suited = [3, 7, 11, 15, 19];
+  expect(legalPlays(suited, classify([0, 1, 2, 4, 5]), false)).toEqual([suited]);
+  expect(legalPlays(suited, classify([0, 4, 8, 12, 16]), false)).toEqual([suited]);
+});
+
+test("structured hands cover full houses, intersecting runs and straight flushes without duplicates", () => {
   for (const hand of [
     [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 1, 2, 3, 5],
     [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 16, 17, 44, 45],

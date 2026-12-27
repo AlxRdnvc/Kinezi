@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { PlayerView } from "./view.ts";
 
+const playing = new Set<AudioBufferSourceNode>();
 let audio: AudioContext | undefined;
 const key = "kinezi:effects";
 export function effectsEnabled() {
@@ -19,6 +20,7 @@ export function setEffects(value: boolean) {
     /* This tab still honors the choice. */
   }
   if (value) testSpeaker();
+  else for (const source of playing) source.stop();
 }
 function unlock() {
   try {
@@ -42,28 +44,60 @@ function effect(kind: "cards" | "pass" | "alert", test = false) {
   const duration = kind === "cards" ? 0.25 : 0.38;
   const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
   const data = buffer.getChannelData(0);
-  let last = 0;
+  // A paper slide, flexing corners and a softer impact against felt.
+  const pitch = 0.96 + Math.random() * 0.08;
+  const gap = 0.135 + Math.random() * 0.018;
+  let slow = 0,
+    fast = 0;
   for (let i = 0; i < data.length; i++) {
     const t = i / ctx.sampleRate;
     const noise = Math.random() * 2 - 1;
-    const high = noise - last;
-    last = noise;
-    let sample = 0;
-    for (const offset of kind === "cards" ? [0, 0.043, 0.075] : [0, 0.145]) {
-      const x = t - offset;
-      if (x < 0) continue;
-      const wave = (hz: number) => Math.sin(2 * Math.PI * hz * x);
-      if (kind === "cards")
-        sample += 0.06 * high * Math.exp(-x * 26) + 0.19 * wave(168) * Math.exp(-x * 54);
-      else if (kind === "pass")
-        sample += (0.38 * wave(198) + 0.2 * wave(413) + 0.09 * noise) * Math.exp(-x * 39);
-      else sample += 0.19 * wave(780) * Math.exp(-x * 14);
+    slow += 0.095 * (noise - slow);
+    fast += 0.52 * (noise - fast);
+    const rub = fast - slow;
+    const edge = noise - fast;
+    if (kind === "cards") {
+      const slide = Math.sin(Math.PI * Math.min(1, t / 0.155));
+      let sample = 0.16 * rub * slide * (0.8 + 0.2 * Math.sin(t * 191));
+      for (const offset of [0.046, 0.063, 0.092]) {
+        const x = t - offset;
+        if (x < 0) continue;
+        const strength = offset === 0.046 ? 1 : offset === 0.063 ? 0.7 : 0.38;
+        const phase = 2 * Math.PI * pitch * x;
+        sample +=
+          strength *
+          (0.39 * edge * Math.exp(-x * 250) +
+            (0.32 * rub + 0.105 * Math.sin(phase * 1090)) * Math.exp(-x * 96) +
+            (0.22 * Math.sin(phase * 178) + 0.09 * Math.sin(phase * 407)) * Math.exp(-x * 66));
+      }
+      data[i] = sample;
+    } else if (kind === "pass") {
+      // Two fingertip strikes. A short skin transient excites damped wood resonances.
+      const second = t >= gap;
+      const x = second ? t - gap : t;
+      const phase = 2 * Math.PI * x * pitch * (second ? 1.047 : 1);
+      const attack = 1 - Math.exp(-x * 3600);
+      data[i] =
+        (second ? 0.83 : 1) *
+        attack *
+        ((0.32 * rub + 0.15 * edge) * Math.exp(-x * 375) +
+          0.25 * Math.sin(phase * 183) * Math.exp(-x * 45) +
+          0.28 * Math.sin(phase * 367) * Math.exp(-x * 72) +
+          0.18 * Math.sin(phase * 741) * Math.exp(-x * 100) +
+          0.12 * Math.sin(phase * 1294) * Math.exp(-x * 155));
+    } else {
+      for (const offset of [0, 0.145]) {
+        const x = t - offset;
+        if (x >= 0)
+          data[i] = (data[i] ?? 0) + 0.19 * Math.sin(2 * Math.PI * 780 * x) * Math.exp(-x * 14);
+      }
     }
-    data[i] = sample;
   }
   const source = ctx.createBufferSource();
   source.buffer = buffer;
   source.connect(ctx.destination);
+  playing.add(source);
+  source.onended = () => playing.delete(source);
   source.start();
 }
 export function testSpeaker() {

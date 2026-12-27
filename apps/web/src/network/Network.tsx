@@ -1,3 +1,4 @@
+import { SoundButton } from "../table/SoundButton.tsx";
 import { useMoveFeedback } from "../table/effects.ts";
 import { useStrongest } from "../table/useStrongest.ts";
 import { useFinish } from "../table/useFinish.ts";
@@ -175,7 +176,7 @@ export function Network({
       <header>
         <div className="brand-group">
           {back ? (
-            <button className="plain back" type="button" onClick={back}>
+            <button className="back" type="button" onClick={back}>
               {sr.lobby.back}
             </button>
           ) : (
@@ -190,9 +191,11 @@ export function Network({
           </span>
         </div>
         <div className="progress">
-          {sr.deal} <b>{view.deal}</b> <span>/ 9</span>
+          <strong className="deal-label">{sr.deal} </strong>
+          <b>{view.deal}</b> <span>/ 9</span>
         </div>
         <div className="nav-buttons flex items-center">
+          <SoundButton />
           {connected && !control && view.turn === null && (
             <button
               type="button"

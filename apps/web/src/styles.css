@@ -732,3 +732,68 @@
 .avatar .dealer {
   z-index: 2;
 }
+
+.game header .back {
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid #cba568;
+  border-radius: 11px;
+  background: linear-gradient(#34413e, #1c292b);
+  box-shadow:
+    inset 0 1px #ffffff1c,
+    0 2px 3px #0005;
+  color: #ffda98;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.game .nav-buttons .sound-toggle {
+  width: 40px;
+  padding: 0;
+}
+.game .deal-label {
+  font-weight: inherit;
+}
+@media (max-width: 900px) {
+  .game header {
+    grid-template-columns: auto 1fr auto;
+  }
+  .game .nav-buttons {
+    gap: 4px;
+  }
+  .game .nav-buttons button:not(.take) {
+    width: 34px;
+    padding: 0;
+  }
+  .game .nav-buttons span {
+    display: none;
+  }
+  .game header .back {
+    padding: 0 8px;
+    font-size: 12px;
+    min-height: 32px;
+  }
+  .game .progress {
+    text-align: center;
+  }
+}
+@media (max-width: 410px) {
+  .network .deal-label {
+    display: none;
+  }
+  .game .nav-buttons {
+    gap: 2px;
+  }
+  .game .nav-buttons button:not(.take) {
+    width: 32px;
+  }
+  .network .connection {
+    font-size: 10px;
+    gap: 2px;
+  }
+}
+@media (max-width: 355px) {
+  .game .deal-label,
+  .game .ticks {
+    display: none;
+  }
+}

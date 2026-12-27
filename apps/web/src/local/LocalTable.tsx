@@ -1,3 +1,4 @@
+import { SoundButton } from "../table/SoundButton.tsx";
 import { useMoveFeedback } from "../table/effects.ts";
 import { useStrongest } from "../table/useStrongest.ts";
 import { useFinish } from "../table/useFinish.ts";
@@ -100,7 +101,7 @@ export function LocalTable(props: TableProps) {
           {"back" in props ? (
             <button
               type="button"
-              className="plain back"
+              className="back"
               onClick={() => {
                 clearOrders(key);
                 props.back();
@@ -129,7 +130,8 @@ export function LocalTable(props: TableProps) {
         </div>
         <div className="progress">
           <div>
-            {sr.deal} <b>{view.deal}</b> <span>/ 9</span>
+            <strong className="deal-label">{sr.deal} </strong>
+            <b>{view.deal}</b> <span>/ 9</span>
           </div>
           <div className="ticks" aria-hidden="true">
             {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
@@ -138,6 +140,7 @@ export function LocalTable(props: TableProps) {
           </div>
         </div>
         <div className="nav-buttons flex items-center">
+          <SoundButton />
           <button
             type="button"
             disabled={!!held}

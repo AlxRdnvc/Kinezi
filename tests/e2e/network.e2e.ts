@@ -321,6 +321,11 @@ test("turn reminders repeat only for the controller and each accepted move sound
   await page.clock.fastForward(15100);
   await page.clock.fastForward(15100);
   expect(await page.evaluate("nudges")).toBe(2);
+  await page.getByRole("button", { name: "Isključi zvuk igre" }).click();
+  await page.clock.fastForward(15100);
+  expect(await page.evaluate("sounds")).toEqual([38, 38]);
+  expect(await page.evaluate("localStorage.getItem('kinezi:effects')")).toBe("off");
+  await page.getByRole("button", { name: "Uključi zvuk igre" }).click();
   snapshot.version++;
   Object.assign(snapshot.view, {
     phase: "respond",
@@ -339,6 +344,6 @@ test("turn reminders repeat only for the controller and each accepted move sound
   publish();
   await expect(page.locator(".network")).toHaveAttribute("data-version", "2");
   await page.clock.fastForward(15100);
-  expect(await page.evaluate("nudges")).toBe(2);
-  await expect.poll(() => page.evaluate("sounds")).toEqual([38, 38, 25, 38]);
+  expect(await page.evaluate("nudges")).toBe(3);
+  await expect.poll(() => page.evaluate("sounds")).toEqual([38, 38, 38, 25, 38]);
 });

@@ -43,6 +43,8 @@ export const sr = {
   },
   dealWin: "Pobeda u deljenju",
   noDeals: "Još nema završenih deljenja.",
+  muteGame: "Isključi zvuk igre",
+  unmuteGame: "Uključi zvuk igre",
   effects: "Zvuk poteza i podsetnika",
   soundTest: "Proveri zvučnik",
   alone: "Samo ti si u pozivu. Neka i ostali igrači otvore mikrofon i izaberu „Uključi se“.",

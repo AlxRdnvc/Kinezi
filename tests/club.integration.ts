@@ -679,7 +679,9 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
       await sender.setViewportSize({ width, height });
       const layout = await sender.evaluate<boolean>(`(()=>{
         const box=s=>document.querySelector(s).getBoundingClientRect();
-        return box(".quick-chat input").bottom<=innerHeight &&
+        return box(".sound-toggle").width>=32 && box(".back").height>=32 &&
+          box(".back").right<=box(".progress").left && box(".nav-buttons").right<=innerWidth &&
+          box(".quick-chat input").bottom<=innerHeight &&
           box(".quick-chat input").top>=box(".play").bottom &&
           box(".pass").right<=box(".clear").left && box(".clear").right<=box(".play").left &&
           document.documentElement.scrollWidth<=innerWidth;

@@ -43,6 +43,8 @@ export const en = {
   },
   dealWin: "Deal won",
   noDeals: "No completed deals yet.",
+  muteGame: "Mute game sounds",
+  unmuteGame: "Enable game sounds",
   effects: "Move sounds and reminders",
   soundTest: "Test speaker",
   alone: "You are alone in the call. Ask the other players to join voice.",

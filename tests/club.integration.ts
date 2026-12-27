@@ -673,7 +673,13 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     for (const [width, height] of [
       [375, 760],
       [320, 568],
+      [360, 640],
+      [390, 844],
+      [430, 932],
+      [768, 1024],
       [568, 320],
+      [844, 390],
+      [1024, 768],
       [1366, 768],
     ] as const) {
       await sender.setViewportSize({ width, height });
@@ -698,6 +704,13 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await expect(first.locator(".chat-preview")).toContainText("Brza poruka");
     await sender.getByRole("button", { name: "Poruke za stolom" }).click();
     await expect(sender.getByRole("log")).not.toContainText("Hello club");
+    await expect(sender.locator(".table-history:modal")).toHaveCount(0);
+    await expect(sender.locator(".quick-chat input")).toBeVisible();
+    assert(
+      await sender.evaluate(
+        `document.querySelector(".table-history").getBoundingClientRect().bottom<=document.querySelector(".center-play h1").getBoundingClientRect().top`,
+      ),
+    );
     const cards = first.locator(".card-button");
     const source = await cards.first().boundingBox(),
       target = await cards.nth(12).boundingBox();
@@ -710,6 +723,11 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await write(sender, sample);
     await expect(first.locator(".chat-preview")).toContainText(sample);
     await expect(first.locator(".chat-toggle b")).toHaveText("3");
+    assert(
+      await first.evaluate(
+        `document.querySelector(".table-preview").getBoundingClientRect().top>=document.querySelector(".play").getBoundingClientRect().bottom`,
+      ),
+    );
     await first.mouse.up();
     await expect(cards.nth(12)).toHaveAttribute("aria-label", String(moved));
     await expect(first.getByRole("button", { name: "4 herc" })).toHaveAttribute(
@@ -720,6 +738,18 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await expect(sender.getByRole("log")).toContainText(sample);
     await expect(sender.locator(".chat-log img")).toHaveCount(0);
     await sender.keyboard.press("Escape");
+    await expect(sender.locator(".table-history")).toHaveCount(0);
+    await sender.getByLabel("Napiši poruku").fill("Sačuvaj nacrt");
+    await sender.locator(".chat-toggle").click();
+    await sender
+      .locator(".card-button")
+      .first()
+      .click({ position: { x: 8, y: 10 } });
+    await expect(sender.locator(".table-history")).toHaveCount(0);
+    await expect(sender.locator(".card-button").first()).toHaveAttribute("aria-pressed", "true");
+    await expect(sender.getByLabel("Napiši poruku")).toHaveValue("Sačuvaj nacrt");
+    await expect(first.locator(".table-preview")).toHaveCount(0, { timeout: 8000 });
+    await expect(first.locator(".chat-toggle b")).toHaveText("3");
     await outsider.getByRole("button", { name: "Poruke u lobiju" }).click();
     await expect(outsider.getByRole("log")).toContainText("Hello club");
     await expect(outsider.getByRole("log")).not.toContainText(sample);

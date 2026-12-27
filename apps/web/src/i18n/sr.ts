@@ -80,6 +80,8 @@ export const sr = {
     limit: "Rezervni zvuk nije dostupan. Pokušaj ponovo preko druge mreže.",
   },
   chat: {
+    unsent: "Nije poslato",
+    latest: "Najnovije poruke",
     lobby: "Poruke u lobiju",
     table: "Poruke za stolom",
     message: "Napiši poruku",

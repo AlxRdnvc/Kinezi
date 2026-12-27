@@ -73,6 +73,8 @@ export const en = {
     wait: "Waiting for microphone access…",
   },
   chat: {
+    unsent: "Not sent",
+    latest: "Latest messages",
     lobby: "Lobby chat",
     table: "Table chat",
     message: "Write a message",

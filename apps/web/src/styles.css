@@ -797,3 +797,77 @@
     display: none;
   }
 }
+
+/* Reserve the hand and controls before distributing spare height to the felt. */
+@media (orientation: portrait) and (max-width: 820px), (max-width: 559px) {
+  .game header {
+    min-height: clamp(54px, 7.5dvh, 64px);
+  }
+  .game .rail {
+    flex: 1 0 auto;
+    min-height: clamp(190px, 30dvh, 260px);
+  }
+  .game.network:has(.quick-chat) .rail {
+    min-height: clamp(176px, 29dvh, 255px);
+  }
+  .game .hand-area {
+    margin-top: clamp(14px, 2.1dvh, 20px);
+  }
+  .game .hand-grid {
+    --w: min(17cqw, max(13.2cqw, 8dvh));
+    row-gap: clamp(12px, 1.85dvh, 22px);
+    margin-top: clamp(15px, 2.2dvh, 21px);
+  }
+  .game .actions {
+    margin-top: clamp(7px, 1.4dvh, 12px);
+    gap: clamp(4px, 0.7dvh, 7px);
+  }
+  .game .controls button {
+    min-height: clamp(41px, 5.6dvh, 48px);
+  }
+  .game .feedback {
+    font-size: clamp(12px, 3.4vw, 14px);
+  }
+}
+@media (orientation: portrait) and (min-height: 716px) and (max-width: 820px) {
+  .game .center-play h1 {
+    font-size: clamp(22px, 3.1dvh, 32px);
+  }
+  .game .pile > div {
+    width: clamp(44px, 6.7dvh, 82px);
+  }
+}
+@media (min-width: 821px) and (min-height: 666px) {
+  .game header {
+    min-height: clamp(68px, 9.5dvh, 94px);
+  }
+  .game .hand-area {
+    margin-top: clamp(18px, 3dvh, 36px);
+  }
+  .game .hand-grid {
+    --w: max(6.5cqw, min(8.5cqw, 13.6dvh, 106px));
+    margin-top: clamp(19px, 3dvh, 42px);
+  }
+  .game .actions {
+    margin-top: clamp(16px, 2.8dvh, 32px);
+  }
+  .game .controls button {
+    min-height: 48px;
+  }
+  .game.network .rail {
+    flex-basis: clamp(230px, 34dvh, 310px);
+  }
+}
+@supports not (height: 100dvh) {
+  .game {
+    height: min(100vh, 1030px);
+  }
+  .quick-chat {
+    --chat-size: 40px;
+  }
+}
+@media (orientation: portrait) and (min-width: 480px) and (max-width: 820px) {
+  .game .opponent {
+    min-width: 36%;
+  }
+}

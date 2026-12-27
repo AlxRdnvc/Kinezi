@@ -24,6 +24,7 @@ export function Chat({
 }) {
   const title = table ? t.table : t.lobby;
   const dialog = useRef<HTMLDialogElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -34,16 +35,80 @@ export function Chat({
   const [quick, setQuick] = useState(false);
   const [below, setBelow] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  // Keep the input mounted across history toggles and keyboard resizes.
   useEffect(() => {
     const viewport = window.visualViewport;
+    if (!composer || !viewport) return;
+    let frame = 0;
     const follow = () => {
-      const field = input.current;
-      if (field && document.activeElement === field && !open)
-        field.scrollIntoView({ block: "nearest" });
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (document.activeElement !== input.current || viewport.scale !== 1) return;
+        const delta =
+          composer.getBoundingClientRect().bottom - viewport.offsetTop - viewport.height;
+        if (delta > 0) {
+          input.current?.scrollIntoView({ block: "nearest" });
+          window.scrollBy(0, delta + 4);
+        }
+      });
     };
-    viewport?.addEventListener("resize", follow);
-    return () => viewport?.removeEventListener("resize", follow);
-  }, [open]);
+    viewport.addEventListener("resize", follow);
+    composer.addEventListener("focusin", follow);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener("resize", follow);
+      composer.removeEventListener("focusin", follow);
+    };
+  }, [composer]);
+  useEffect(() => {
+    if (!table || (!open && !quick)) return;
+    const dismiss = () => {
+      setOpen(false);
+      setQuick(false);
+    };
+    const outside = (event: Event) => {
+      const node = event.target;
+      if (
+        node instanceof Node &&
+        !dialog.current?.contains(node) &&
+        !toggle.current?.contains(node) &&
+        !composer?.contains(node)
+      )
+        dismiss();
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (dialog.current?.contains(document.activeElement)) toggle.current?.focus();
+        dismiss();
+      }
+    };
+    let timeout = 0;
+    const panel = dialog.current;
+    const reset = () => {
+      clearTimeout(timeout);
+      timeout = window.setTimeout(() => {
+        if (
+          panel?.contains(document.activeElement) ||
+          (window.matchMedia("(hover:hover)").matches && panel?.matches(":hover")) ||
+          document.activeElement === input.current
+        )
+          reset();
+        else dismiss();
+      }, 12000);
+    };
+    reset();
+    panel?.addEventListener("scroll", reset, true);
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      clearTimeout(timeout);
+      panel?.removeEventListener("scroll", reset, true);
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [table, open, quick, composer]);
   const [failed, setFailed] = useState<Outgoing[]>([]);
   const bottom = useRef(true);
   useEffect(() => {
@@ -79,14 +144,14 @@ export function Chat({
   }, [preview]);
   useLayoutEffect(() => {
     if (!open) return;
-    dialog.current?.showModal();
+    if (!table) dialog.current?.showModal();
     setPreview(null);
     setUnread(0);
     setBelow(false);
     setQuick(false);
     bottom.current = true;
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [open]);
+  }, [open, table]);
   const last = messages.at(-1)?.id;
   useLayoutEffect(() => {
     if ((last || pending.length) && bottom.current && log.current)
@@ -126,7 +191,12 @@ export function Chat({
       ) : (
         failed.length > 0 && (
           <p role="alert">
-            {t.failed}{" "}
+            {table ? t.unsent : t.failed}{" "}
+            {table && (
+              <button type="button" aria-label={sr.close} onClick={() => setFailed([])}>
+                <X />
+              </button>
+            )}
             <button type="button" onClick={() => void submit(failed[0]?.text, failed[0])}>
               {sr.retrySend}
             </button>
@@ -156,9 +226,17 @@ export function Chat({
           ))}
         </div>
       )}
+      {table && preview && !open && !draft && !quick && (
+        <div className="chat-preview table-preview" role="status" key={preview.id}>
+          <strong>{preview.author.name}</strong> <bdi>{preview.text}</bdi>
+        </div>
+      )}
       <input
         ref={input}
-        onFocus={() => setQuick(false)}
+        onFocus={() => {
+          setQuick(false);
+          if (table) setPreview(null);
+        }}
         enterKeyHint="send"
         aria-label={t.message}
         placeholder={pending.length ? sr.pending : t.message}
@@ -188,8 +266,9 @@ export function Chat({
   );
   return (
     <>
-      {composer && !open && createPortal(field, composer)}
-      {preview &&
+      {composer && (table || !open) && createPortal(field, composer)}
+      {!table &&
+        preview &&
         !open &&
         createPortal(
           <div className="chat-preview" role="status">
@@ -198,12 +277,14 @@ export function Chat({
           document.body,
         )}
       <button
+        ref={toggle}
+        aria-expanded={open}
         className="chat-toggle"
         type="button"
         aria-label={title}
         aria-haspopup="dialog"
         onClick={() => {
-          setOpen(true);
+          setOpen(!open);
         }}
       >
         <MessageCircle />
@@ -212,14 +293,24 @@ export function Chat({
       {open &&
         createPortal(
           <dialog
-            className="chat-sheet"
+            open={table || undefined}
+            className={table ? "chat-sheet table-history" : "chat-sheet"}
             ref={dialog}
             aria-label={title}
             onClose={() => setOpen(false)}
           >
             <div className="chat-heading">
               <h2>{title}</h2>
-              <button type="button" aria-label={sr.close} onClick={() => dialog.current?.close()}>
+              <button
+                type="button"
+                aria-label={sr.close}
+                onClick={() => {
+                  if (table) {
+                    setOpen(false);
+                    toggle.current?.focus();
+                  } else dialog.current?.close();
+                }}
+              >
                 <X />
               </button>
             </div>
@@ -256,7 +347,7 @@ export function Chat({
               <button
                 type="button"
                 className="newest"
-                aria-label={t.table}
+                aria-label={t.latest}
                 onClick={() => {
                   if (log.current) log.current.scrollTop = log.current.scrollHeight;
                   setBelow(false);
@@ -265,9 +356,11 @@ export function Chat({
                 <ArrowDown />
               </button>
             )}
-            {field}
+            {!table && field}
           </dialog>,
-          document.body,
+          table
+            ? (composer?.parentElement?.querySelector(".rail") ?? document.body)
+            : document.body,
         )}
     </>
   );

@@ -129,7 +129,7 @@ export function Backs({ count }: { count: number }) {
           <span
             key={offset}
             style={{
-              transform: `translateX(${offset * 54}%) translateY(${offset * offset * 0.23}%) rotate(${offset * 1.5}deg)`,
+              transform: `translateX(${offset * 64}%) translateY(${offset * offset * 0.11}%) rotate(${offset * 0.85}deg)`,
             }}
           >
             <Suit index={3} />

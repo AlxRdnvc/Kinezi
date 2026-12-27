@@ -16,6 +16,8 @@ Delays of 30 and 150 ms are injected around requests. A retry models a lost ackn
 
 Run `pnpm dev:club` with local PostgreSQL running. Open http://127.0.0.1:5194/ locally or share the bare hosted URL with friends. Enter a name to create or resume a player. Anyone with the URL can play as any named player. Use separate browser profiles to simulate several people.
 
+Choose **Vežbaj** for an unsaved practice match against two local bots. Practice never reserves a seat or contributes to club scores. **U lobi** ends practice. Name preferences last up to one year after each visit. Fresh navigations request the live shell, with offline fallback. On resume, a changed build reloads outside play or upon returning to the lobby.
+
 Select the empty table to host or choose a waiting table to join. All three players mark themselves ready and the host starts play. Hosts can free a guest seat before play. Reopen saved matches from the lobby.
 
 Run `pnpm test:club` for isolated profile, recovery and multiplayer checks on port 5195 with a temporary database schema.

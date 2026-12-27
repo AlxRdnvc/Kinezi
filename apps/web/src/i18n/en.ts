@@ -67,6 +67,8 @@ export const en = {
     first: "Finish a match to see your statistics.",
   },
   lobby: {
+    practice: "Practice",
+    bots: ["Ada (bot)", "Luka (bot)", "Mina (bot)"],
     title: "Club lobby",
     back: "Back to lobby",
     here: "Online now",

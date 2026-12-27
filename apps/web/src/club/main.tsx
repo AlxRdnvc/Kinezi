@@ -6,6 +6,7 @@ import { sr } from "../i18n/sr.ts";
 import { Suit } from "../table/Card.tsx";
 import { History } from "./History.tsx";
 import { Install } from "./Install.tsx";
+import { LocalTable } from "../local/LocalTable.tsx";
 import { Lobby } from "./Lobby.tsx";
 import { Stats } from "./Standings.tsx";
 import "../styles.css";
@@ -32,6 +33,7 @@ async function request(path: string, method = "GET", username?: string) {
 }
 function Club() {
   const [player, setPlayer] = useState<Member | null>();
+  const [practice, setPractice] = useState(false);
   const [profile, setProfile] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -98,11 +100,13 @@ function Club() {
     channel.onmessage = () => location.reload();
     return () => channel.close();
   }, []);
+  if (player && practice) return <LocalTable name={player.name} back={() => setPractice(false)} />;
   if (player && !profile)
     return (
       <Lobby
         key={player.id}
         player={player.id}
+        practice={() => setPractice(true)}
         showAccount={() => setProfile(true)}
         expired={expired}
       />

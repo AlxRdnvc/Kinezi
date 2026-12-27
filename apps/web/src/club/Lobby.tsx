@@ -5,13 +5,14 @@ import {
   type LobbyView,
   lobby,
 } from "@kinezi/protocol/lobby";
-import { ArrowRight, Check, Plus, UserRound } from "lucide-react";
+import { ArrowRight, Bot, Check, Plus, UserRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { sr } from "../i18n/sr.ts";
 import { Network } from "../network/Network.tsx";
 import { Suit } from "../table/Card.tsx";
 import { Chat } from "./Chat.tsx";
+import { refreshIfChanged } from "./fresh.ts";
 import { History } from "./History.tsx";
 
 import { Leaderboard } from "./Standings.tsx";
@@ -21,10 +22,12 @@ import "./lobby.css";
 const t = sr.lobby;
 export function Lobby({
   player,
+  practice,
   showAccount,
   expired,
 }: {
   player: string;
+  practice: () => void;
   showAccount: () => void;
   expired: () => void;
 }) {
@@ -61,6 +64,9 @@ export function Lobby({
   const [game, setGame] = useState<string | null>(() =>
     new URLSearchParams(location.search).get("play"),
   );
+  useEffect(() => {
+    if (!game) refreshIfChanged();
+  }, [game]);
   const createRequest = useRef(crypto.randomUUID());
 
   const socket = useRef<Socket | null>(null);
@@ -154,6 +160,17 @@ export function Lobby({
             <small>{connected ? t.online : sr.connecting}</small>
             <h1>{t.title}</h1>
           </div>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => {
+              voice.leave();
+              practice();
+            }}
+          >
+            <Bot />
+            {t.practice}
+          </button>
         </div>
         <div className="lobby-grid">
           <aside>

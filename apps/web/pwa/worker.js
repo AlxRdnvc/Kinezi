@@ -34,12 +34,13 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-  const home = request.mode === "navigate" && url.pathname === "/";
+  const home =
+    request.mode === "navigate" && (url.pathname === "/" || url.pathname === "/index.html");
   if (!home && (url.search || !paths.includes(url.pathname))) return;
   // Never persist navigation URLs, profile data, socket traffic or runtime responses.
   if (home) {
     event.respondWith(
-      fetch(request).catch(
+      fetch(request, { cache: "no-store" }).catch(
         async () => (await (await caches.open(cacheName)).match("/index.html")) ?? Response.error(),
       ),
     );

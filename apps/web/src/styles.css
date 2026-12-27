@@ -613,40 +613,108 @@
     -1px 1px 2px #001711aa,
     inset 0 0 0 1px #102d3c;
 }
+
 .game .player.active {
-  background: #ffe39521;
-  border-radius: 32px 10px 10px 32px;
+  background: linear-gradient(100deg, #ffe6a1, #f3bf62);
+  color: #10251e;
+  border-radius: 32px 12px 12px 32px;
+  padding-right: 8px;
   box-shadow:
-    0 0 0 5px #ffd67825,
-    0 0 24px #ffbc3545;
+    0 0 0 3px #ffe29d,
+    0 0 22px #ffbf4390;
+}
+.game .player.active :is(strong, .player-details, .name span:not(.offline)) {
+  color: #10251e;
+}
+.game .player.active strong {
+  font-size: 1.2em;
+  font-weight: 800;
+  line-height: 1.1;
 }
 .game .player.active .portrait {
-  transform: scale(1.25);
+  transform: scale(1.36);
   box-shadow:
-    0 0 0 2px #15362b,
-    0 0 0 5px #ffdc78,
-    0 0 20px #ffce57aa;
+    0 0 0 2px #12372a,
+    0 0 0 5px #ffdb82,
+    0 0 18px #ffd061;
 }
-.game .active .avatar::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  transform: translateX(-50%);
-  top: calc(-12% - 14px);
-  border: 9px solid transparent;
-  border-top: 11px solid #ffdc78;
-  border-bottom: 0;
+.game .player-info,
+.game .player,
+.game .name {
+  min-width: 0;
+  max-width: 100%;
 }
 .game .player.active .player-info {
-  padding-left: 5px;
+  padding-left: 6px;
 }
-@media (max-width: 700px), (max-height: 500px) {
+.game .player-details {
+  font-variant-numeric: tabular-nums;
+}
+.game .pass-label {
+  color: var(--gold);
+  font-weight: 700;
+}
+.game .opponent .backs {
+  height: clamp(15px, min(4.15vw, 4.5dvh), 34px);
+}
+.running-score {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(2.35em, auto));
+  flex: none;
+  background: #102426;
+  border: 1px solid #41605a;
+  border-radius: 9px;
+  font:
+    600 14px / 1.2 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.running-score li + li {
+  border-left: 1px solid #41605a;
+}
+.running-score b {
+  display: block;
+  color: #abcac4;
+  font-size: 0.85em;
+}
+.running-score .current b {
+  color: var(--gold);
+}
+.game .hand-head {
+  gap: 6px;
+}
+@media (max-width: 820px), (max-height: 500px) {
   .game .player.active .portrait {
-    transform: scale(1.12);
+    transform: scale(1.24);
   }
-  .game .active .avatar::before {
-    top: -12px;
-    border-width: 7px 7px 0;
+  .running-score {
+    font-size: 11px;
+  }
+  .game .player.active {
+    padding-right: 4px;
+  }
+  .game .player.active .player-info {
+    padding-left: 3px;
+  }
+  .game .opponent .player-details {
+    gap: 3px;
+  }
+  .game .pass-label {
+    font-size: 10px;
+  }
+}
+@media (max-width: 480px) {
+  .game .self .name span {
+    display: none;
+  }
+  .game .self {
+    margin-left: 5px;
+  }
+  .game .hand-tools button.sort {
+    padding-inline: 6px;
+  }
+  .game .hand-head:has(.hide-hand) .running-score {
+    display: none;
   }
 }

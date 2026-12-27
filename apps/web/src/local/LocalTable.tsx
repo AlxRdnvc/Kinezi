@@ -2,11 +2,11 @@ import { useFinish } from "../table/useFinish.ts";
 import { type Action, type Players, SEATS } from "@kinezi/engine";
 import { useCallback, useEffect, useState } from "react";
 import { ChartNoAxesColumn, ChevronDown, BookOpen, Users, Eye, ArrowRight } from "lucide-react";
-import { sr, localText } from "../i18n/sr.ts";
+import { sr, type localText } from "../i18n/sr.ts";
 import { Suit } from "../table/Card.tsx";
 import { Felt } from "../table/Felt.tsx";
 import { Hand } from "../table/Hand.tsx";
-import { NewMatch } from "./NewMatch.tsx";
+import type { NewMatch } from "./NewMatch.tsx";
 import { Dialog, Rules, Scores } from "../table/Dialogs.tsx";
 import { saveOrder } from "../table/order.ts";
 import { type Mode, act, computerMove, newGame, nextDeal, project } from "./game.ts";
@@ -16,8 +16,17 @@ function clearOrders(key: string) {
 }
 
 type Panel = "scores" | "rules" | "newMatch" | null;
-export function LocalTable() {
-  const [game, setGame] = useState(() => newGame());
+type TableProps =
+  | { preview: { Setup: typeof NewMatch; labels: typeof localText } }
+  | { name: string; back: () => void };
+export function LocalTable(props: TableProps) {
+  const preview = "preview" in props ? props.preview : null;
+  const [game, setGame] = useState(() => {
+    if ("preview" in props) return newGame();
+    const bots = sr.lobby.bots.filter((name) => name.toLowerCase() !== props.name.toLowerCase());
+    if (!bots[0] || !bots[1]) throw Error("Missing practice players");
+    return newGame("practice", [props.name, bots[0], bots[1]]);
+  });
   const [panel, setPanel] = useState<Panel>(null);
   const { match, mode, covered } = game;
   const view = project(game);
@@ -80,20 +89,35 @@ export function LocalTable() {
     <main className="game">
       <header>
         <div className="brand-group">
-          <div className="brand">
-            <Suit index={3} />
-            {sr.title}
-          </div>
-          <button
-            type="button"
-            aria-label={localText.newMatch}
-            className="mode plain"
-            onClick={() => setPanel("newMatch")}
-          >
-            <Users />
-            {localText[mode]}
-            <ChevronDown />
-          </button>
+          {"back" in props ? (
+            <button
+              type="button"
+              className="plain back"
+              onClick={() => {
+                clearOrders(key);
+                props.back();
+              }}
+            >
+              {sr.lobby.back}
+            </button>
+          ) : (
+            <>
+              <div className="brand">
+                <Suit index={3} />
+                {sr.title}
+              </div>
+              <button
+                type="button"
+                aria-label={props.preview.labels.newMatch}
+                className="mode plain"
+                onClick={() => setPanel("newMatch")}
+              >
+                <Users />
+                {props.preview.labels[mode]}
+                <ChevronDown />
+              </button>
+            </>
+          )}
         </div>
         <div className="progress">
           <div>
@@ -171,7 +195,7 @@ export function LocalTable() {
               ? sr.ruleTitle
               : panel === "scores"
                 ? sr.scoreboard
-                : localText.newMatch
+                : (preview?.labels.newMatch ?? sr.lobby.practice)
           }
         >
           {panel === "rules" ? (
@@ -179,7 +203,7 @@ export function LocalTable() {
           ) : panel === "scores" ? (
             <Scores view={view} advance={advance} />
           ) : (
-            <NewMatch mode={mode} players={match.players} start={restart} />
+            preview && <preview.Setup mode={mode} players={match.players} start={restart} />
           )}
         </Dialog>
       )}

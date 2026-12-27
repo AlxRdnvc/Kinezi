@@ -40,11 +40,9 @@ export function Player({
         <div className="player-details">
           <Layers size={14} />
           {sr.cards(view.counts[seat])}
-          <i />
-          {sr.points(view.totals[seat] as number)}
+          {seat === view.passed && <span className="pass-label">{sr.passed}</span>}
         </div>
       </div>
-      {seat === view.passed && <span className="passed">{sr.passed}</span>}
     </div>
   );
 }

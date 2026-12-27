@@ -4,9 +4,9 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { chromium, expect } from "@playwright/test";
 import { migrateDatabase, openDatabase } from "../apps/server/src/db.ts";
-import { VoiceBudget } from "../apps/server/src/voice-budget.ts";
 import { clubApp } from "../apps/server/src/identity.ts";
 import { commitMove, resume } from "../apps/server/src/store.ts";
+import { VoiceBudget } from "../apps/server/src/voice-budget.ts";
 
 const host = "127.0.0.1:5195";
 const origin = `http://${host}`;
@@ -38,7 +38,35 @@ test("name login, stats, logout and reuse across independent browser sessions", 
     await owner.getByLabel("Ime u igri").fill("Ana");
     await owner.getByRole("button", { name: "Uđi u lobi" }).click();
     await expect(owner.locator(".open-table")).toBeEnabled();
+    const cookie = (await owner.context().cookies()).find((c) => c.name === "kinezi_name");
+    assert(cookie && cookie.expires > Date.now() / 1000 + 360 * 86400);
     await owner.evaluate("navigator.serviceWorker.ready.then(()=>true)");
+    await owner.reload();
+    await owner.getByRole("button", { name: "Vežbaj" }).click();
+    await expect(owner.locator(".self strong")).toHaveText("Ana");
+    await expect(owner.locator(".opponent .name strong")).toHaveCount(2);
+    await expect(owner.locator(".running-score b")).toHaveText(["AN", "AD", "L"]);
+    await expect(owner.locator(".running-score span")).toHaveText(["0", "0", "0"]);
+    await expect(owner.locator(".player.active")).toHaveCount(1);
+    await expect(owner.locator(".card-button")).toHaveCount(16);
+    await owner.getByText("U lobi").click();
+    await expect(owner.locator(".open-table")).toBeEnabled();
+    assert.equal((await db`select count(*)::int as n from game_tables`)[0]?.n, 0);
+    await owner.route(
+      `${origin}/`,
+      (route) =>
+        route.request().isNavigationRequest()
+          ? route.continue()
+          : route.fulfill({
+              contentType: "text/html",
+              body: '<script src="/assets/index-next.js"></script>',
+            }),
+      { times: 1 },
+    );
+    const reload = owner.waitForEvent("domcontentloaded", { timeout: 8000 });
+    await owner.evaluate('document.dispatchEvent(new Event("visibilitychange"))');
+    await reload;
+    await expect(owner.locator(".open-table")).toBeEnabled();
     await owner.context().setOffline(true);
     await owner.reload();
     await expect(owner.getByRole("alert")).toContainText("Nema veze");

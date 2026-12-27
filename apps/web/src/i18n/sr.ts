@@ -75,6 +75,8 @@ export const sr = {
     first: "Završi partiju da vidiš svoju statistiku.",
   },
   lobby: {
+    practice: "Vežbaj",
+    bots: ["Ada (bot)", "Luka (bot)", "Mina (bot)"],
     title: "Lobi kluba",
     update: "Učitaj novu verziju",
     back: "U lobi",
@@ -257,13 +259,14 @@ export const trialText = {
   trialHelp:
     "Otvori ovu adresu u tri različite kartice. Svaki igrač ulazi jednom. Ne zatvaraj kartice tokom partije.",
 };
+export const defaultPlayers = ["Cole", "Nikola", "Ana"] as const;
 export const localText = {
   practice: "Vežba",
   shared: "Igra na smenu",
   newMatch: "Nova partija",
   start: "Počni partiju",
   mode: "Način igre",
-  players: ["Cole", "Nikola", "Ana"] as const,
+  players: defaultPlayers,
   practiceInfo: "Igraj protiv dva računarska protivnika.",
   sharedInfo: "Tri igrača dele jedan uređaj. Karte se skrivaju između poteza.",
   change: "Nova partija zamenjuje trenutnu.",

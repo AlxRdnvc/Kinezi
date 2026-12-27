@@ -29,6 +29,7 @@ export async function clubApp(db: Database, origin: string) {
     sameSite: "lax" as const,
     secure,
   };
+  const persistent = { ...options, maxAge: 365 * 24 * 60 * 60 };
   const app = Fastify({ logger: false, bodyLimit: 2048 });
   await app.register(cookie);
   await app.register(rateLimit, { global: false });
@@ -78,7 +79,7 @@ export async function clubApp(db: Database, origin: string) {
       on conflict(normalized) do update set normalized=excluded.normalized
       where players.disabled_at is null returning id,name`;
     if (!player) return fail(res, 403, "DENIED");
-    res.setCookie(cookieName, key, options);
+    res.setCookie(cookieName, key, persistent);
     return ok(member.parse(player));
   });
   app.delete("/api/v1/sessions/current", async (_, res) => {
@@ -98,6 +99,7 @@ export async function clubApp(db: Database, origin: string) {
   app.get("/api/v1/me", async (req, res) => {
     const player = await current(db, req);
     if (!player) return fail(res, 401, "UNAUTHORIZED");
+    res.setCookie(cookieName, normalizeName(player.name), persistent);
     return ok(player);
   });
   return app;

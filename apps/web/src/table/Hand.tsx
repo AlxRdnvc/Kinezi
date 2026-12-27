@@ -1,5 +1,5 @@
-import { type Action, type Cards, classify, preview } from "@kinezi/engine";
 import {
+  type CollisionDetection,
   DndContext,
   DragOverlay,
   PointerSensor,
@@ -7,11 +7,11 @@ import {
   useDroppable,
   useSensor,
   useSensors,
-  type CollisionDetection,
 } from "@dnd-kit/core";
+import { type Action, type Cards, classify, preview, SEATS } from "@kinezi/engine";
 import {
-  ArrowRight,
   ArrowDownUp,
+  ArrowRight,
   CheckCircle2,
   ChevronDown,
   ChevronsRight,
@@ -20,10 +20,10 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sr } from "../i18n/sr.ts";
-import type { PlayerView } from "./view.ts";
-import { Player } from "./Felt.tsx";
 import { Card } from "./Card.tsx";
+import { Player } from "./Felt.tsx";
 import { readOrder, reorder, saveOrder, sortHand } from "./order.ts";
+import type { PlayerView } from "./view.ts";
 
 function HandCard({
   id,
@@ -79,6 +79,31 @@ const visibleCard: CollisionDetection = ({ pointerCoordinates }) => {
   const id = slotAt(x, y);
   return id === null ? [] : [{ id }];
 };
+
+function RunningScore({ view }: { view: PlayerView }) {
+  const names = view.players.map((name) => Array.from(name.trim().toLocaleUpperCase("sr-Latn")));
+  return (
+    <ul className="running-score" aria-label={sr.scores}>
+      {SEATS.map((seat) => {
+        const chars = names[seat] ?? [];
+        const repeated = names.some((other, index) => index !== seat && other[0] === chars[0]);
+        const label = chars.slice(0, repeated ? 2 : 1).join("");
+        const title = `${view.players[seat]} · ${sr.points(view.totals[seat] as number)}`;
+        return (
+          <li
+            key={seat}
+            title={title}
+            aria-label={title}
+            className={seat === view.turn ? "current" : ""}
+          >
+            <b>{label}</b>
+            <span>{view.totals[seat]}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 function Selection({ ids, view }: { ids: Cards; view: PlayerView }) {
   const shape = classify(ids);
@@ -173,6 +198,7 @@ export function Hand({
     <section className="hand-area" aria-label={sr.hand}>
       <div className="hand-head flex items-center justify-between">
         <Player seat={view.self} view={view} />
+        <RunningScore view={view} />
         <div className="hand-tools flex items-center gap-2">
           {hide && (
             <button type="button" className="plain hide-hand" onClick={hide}>

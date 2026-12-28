@@ -31,7 +31,16 @@ test("empty schema, competing seats, durable moves, rollback and restart", async
     const request = randomUUID();
     const table = await createTable(db, host, request);
     assert.equal(await createTable(db, host, request), table);
+    const competing = await Promise.allSettled([
+      reserveSeat(db, table, b),
+      createTable(db, b, randomUUID()),
+    ]);
+    assert.equal(competing.filter((result) => result.status === "fulfilled").length, 1);
+    if (competing[1]?.status === "fulfilled") {
+      await db`update game_tables set status='closed' where id=${competing[1].value}`;
+    }
     assert.equal(await reserveSeat(db, table, b), 1);
+    await assert.rejects(createTable(db, b, randomUUID()), /SEATED/);
     const seats = await Promise.allSettled([c, d].map((id) => reserveSeat(db, table, id)));
     assert.equal(seats.filter((s) => s.status === "fulfilled").length, 1);
     const members = [host, b, seats[0]?.status === "fulfilled" ? c : d];

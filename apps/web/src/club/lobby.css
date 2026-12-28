@@ -324,3 +324,32 @@
   font-variant-numeric: tabular-nums;
   color: var(--gold);
 }
+.lobby .ready-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #ffd486;
+  color: #1d241e;
+  font-weight: 750;
+  padding: 12px 16px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.ready-check:has(:checked) {
+  background: #95ebbf;
+}
+.lobby .ready-check input {
+  margin: 0;
+  width: 23px;
+  height: 23px;
+  accent-color: #075141;
+}
+.ready-note {
+  width: 100%;
+  text-align: right;
+}
+.lobby .lobby-grid .open-table:disabled,
+.lobby .sit:disabled {
+  opacity: 0.65;
+  cursor: default;
+}

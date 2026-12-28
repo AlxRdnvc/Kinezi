@@ -29,12 +29,31 @@ function decode(row: Row) {
   return game;
 }
 
+// Serialize competing joins from different devices even across different tables.
+async function available(sql: Database, player: string, except?: string) {
+  await sql`select id from players where id=${player} for update`;
+  const [busy] = await sql`select 1 from table_seats s join game_tables t on t.id=s.table_id
+    where s.player_id=${player} and t.id is distinct from ${except ?? null}::uuid
+    and (t.status in ('waiting','playing') or exists (
+      select 1 from matches where table_id=t.id and status='finished'
+      and closed_at>clock_timestamp()-interval '60 seconds'
+      and id=(select id from matches where table_id=t.id order by created_at desc,id desc limit 1)
+    )) limit 1`;
+  if (busy) throw Error("SEATED");
+}
+
 export async function createTable(db: Database, host: string, request: string) {
   return transaction(db, async (sql) => {
+    await sql`select id from players where id=${host} for update`;
+    const [prior] = await sql<
+      { id: string }[]
+    >`select id from game_tables where host=${host} and request_id=${request}`;
+    if (prior) return prior.id;
+    await available(sql, host);
     const [table] = await sql<
       { id: string }[]
     >`insert into game_tables(host,request_id) values(${host},${request})
- on conflict(host,request_id) do update set host=excluded.host returning id`;
+ returning id`;
     if (!table) throw Error("CREATE_FAILED");
     await sql`insert into table_seats(table_id,seat,player_id) values(${table.id},0,${host}) on conflict do nothing`;
     return table.id;
@@ -44,6 +63,7 @@ export async function createTable(db: Database, host: string, request: string) {
 // Lock the same parent row as start.
 export async function reserveSeat(db: Database, table: string, player: string) {
   return transaction(db, async (sql) => {
+    await available(sql, player, table);
     const [parent] = await sql`select status from game_tables where id=${table} for update`;
     const seats = await sql<
       { seat: Seat; player_id: string }[]
@@ -58,12 +78,29 @@ export async function reserveSeat(db: Database, table: string, player: string) {
     return seat;
   });
 }
-export async function ready(db: Database, table: string, player: string, value: boolean) {
+export async function ready(
+  db: Database,
+  table: string,
+  player: string,
+  value: boolean,
+  present?: (id: string) => boolean,
+) {
   await transaction(db, async (sql) => {
     const [parent] = await sql`select status from game_tables where id=${table} for update`;
     if (parent?.status !== "waiting") throw Error("FROZEN");
     const changed =
       await sql`update table_seats set ready=${value} where table_id=${table} and player_id=${player} and ready<>${value}`;
+    if (value && present) {
+      const seats = await sql<
+        { player_id: string }[]
+      >`select player_id from table_seats where table_id=${table} and ready`;
+      if (!seats.some((s) => s.player_id === player)) throw Error("DENIED");
+      if (seats.length === 3) {
+        if (!seats.every((s) => present(s.player_id))) throw Error("OFFLINE");
+        await beginGame(sql, table, randomUUID());
+        return;
+      }
+    }
     if (changed.count) await sql`update game_tables set revision=revision+1 where id=${table}`;
   });
 }

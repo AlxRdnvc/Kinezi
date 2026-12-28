@@ -8,7 +8,7 @@ import { control, intent, state, sync } from "@kinezi/protocol";
 import { type Command, clubAuth, command, lobby, directory } from "@kinezi/protocol/lobby";
 import { type Database, transaction } from "./db.ts";
 import { Connections } from "./connections.ts";
-import { commitMove, createTable, ready, rematch, reserveSeat, resume, start } from "./store.ts";
+import { commitMove, createTable, ready, rematch, reserveSeat, resume } from "./store.ts";
 
 type Client = {
   socket: Socket;
@@ -73,6 +73,10 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
     allowRequest: (req, done) =>
       done(null, req.headers.host === origin.host && req.headers.origin === origin.origin),
   });
+  // Waiting seats belong to the live process. Never restore stale reservations.
+  app.addHook("onReady", async () => {
+    await db`update game_tables set status='closed',revision=revision+1 where status='waiting'`;
+  });
   const calls = new Calls(db);
   const chat = new Chat();
   const clients = new Map<string, Client>();
@@ -92,15 +96,16 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
         )
       : undefined;
     // Keep discovery separate from membership checks and private lobby projections.
-    const listings = tableId
-      ? undefined
-      : directory.parse(
-          await db`
+    const friends = online();
+    const listings =
+      tableId || !friends.size
+        ? undefined
+        : directory.parse(
+            await db`
       select t.id,t.status,json_agg(p.photo_id order by s.seat) as photos,json_agg(p.name order by s.seat) as names
       from game_tables t join table_seats s on t.id=s.table_id join players p on p.id=s.player_id
-      where t.status in ('waiting','playing') group by t.id order by t.created_at desc,t.id`,
-        );
-    const friends = online();
+      where t.status in ('waiting','playing') and p.id in ${db([...friends.keys()])} group by t.id order by t.created_at desc,t.id`,
+          );
     const pictures = friends.size
       ? await db`select id,photo_id from players where id in ${db([...friends.keys()])}`
       : [];
@@ -193,6 +198,12 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
     const row = (await rooms(db, player)).find((r) => r.id === table);
     if (!row) throw Error("DENIED");
     if (cmd.type === "rematch") {
+      if (
+        cmd.ready &&
+        row.seats.every((s) => s.ready || s.id === player) &&
+        !row.seats.every((s) => online().has(s.id))
+      )
+        throw Error("OFFLINE");
       const started = await rematch(db, table, player, cmd.matchId, cmd.revision, cmd.ready);
       if (started) {
         for (const c of clients.values())
@@ -277,8 +288,8 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
       for (const c of clients.values())
         if (!c.table && c.player === cmd.target) c.socket.emit("club:removed", table);
     }
-    if (cmd.type === "ready") await ready(db, table, player, cmd.ready);
-    if (cmd.type === "start") await start(db, table, player, cmd.requestId, cmd.revision);
+    if (cmd.type === "ready") await ready(db, table, player, cmd.ready, (id) => online().has(id));
+    if (cmd.type === "start") throw Error("FROZEN");
     if (cmd.type === "leave")
       await transaction(db, async (sql) => {
         const [parent] =
@@ -292,6 +303,54 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
         }
       });
     return {};
+  }
+  // Hide an empty game immediately, but allow a brief whole-table network outage.
+  const emptyTimers = new Map<string, { timer: NodeJS.Timeout; players: string[] }>();
+  let closing = false;
+  async function checkEmptyGames(player: string) {
+    if (closing) return;
+    const games = await db<
+      { id: string; players: string[] }[]
+    >`select t.id,array_agg(s.player_id) players from game_tables t join table_seats s on t.id=s.table_id where t.status='playing' and exists(select 1 from table_seats where table_id=t.id and player_id=${player}) group by t.id`;
+    for (const { id, players } of games) {
+      if (players.some((p) => online().has(p)) || closing || emptyTimers.has(id)) continue;
+      const timer = setTimeout(() => {
+        emptyTimers.delete(id);
+        queue(id, async () => {
+          await transaction(db, async (sql) => {
+            const [match] =
+              await sql`select id,snapshot from matches where table_id=${id} and status='playing' for update`;
+            if (!match || closing) return;
+            const game = restore(JSON.stringify(match.snapshot));
+            if (!game || game.players.some((p) => online().has(p))) return;
+            await sql`update matches set status='abandoned',closed_at=now(),version=version+1,snapshot=${serialize(abandon(game))}::text::jsonb where id=${match.id}`;
+            await sql`update game_tables set status='closed',revision=revision+1 where id=${id}`;
+          });
+          notify();
+        });
+      }, 30000);
+      emptyTimers.set(id, { timer, players });
+    }
+  }
+  async function vacate(player: string) {
+    await transaction(db, async (sql) => {
+      await sql`select id from players where id=${player} for update`;
+      const rows = await sql<
+        { id: string; host: string }[]
+      >`select t.id,t.host from game_tables t join table_seats s on s.table_id=t.id where s.player_id=${player} and t.status='waiting' for update of t`;
+      for (const row of rows) {
+        await sql`delete from table_seats where table_id=${row.id} and player_id=${player}`;
+        const [next] =
+          await sql`select player_id from table_seats where table_id=${row.id} order by seat limit 1`;
+        if (!next)
+          await sql`update game_tables set status='closed',revision=revision+1 where id=${row.id}`;
+        else {
+          if (row.host === player)
+            await sql`update table_seats set seat=0 where table_id=${row.id} and player_id=${next.player_id}`;
+          await sql`update game_tables set host=${row.host === player ? next.player_id : row.host},revision=revision+1 where id=${row.id}`;
+        }
+      }
+    });
   }
   io.use(async (socket, next) => {
     const input = clubAuth.safeParse(socket.handshake.auth);
@@ -318,13 +377,21 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
     const { table, player } = c;
     const wasOnline = online().has(player);
     clients.set(socket.id, c);
+    for (const [id, entry] of emptyTimers)
+      if (entry.players.includes(player)) {
+        clearTimeout(entry.timer);
+        emptyTimers.delete(id);
+      }
     if (!wasOnline) for (const [id, v] of votes) if (v.absent === player) votes.delete(id);
     if (!table || !wasOnline) notify();
     socket.on("disconnect", () => {
       clients.delete(socket.id);
       if (!online().has(player))
         for (const [id, v] of votes) if (v.members.includes(player)) votes.delete(id);
-      if (!table || !online().has(player)) notify();
+      if (!online().has(player)) {
+        refreshQueue = refreshQueue.then(() => vacate(player)).then(() => checkEmptyGames(player));
+        notify();
+      } else if (!table) notify();
       if (table)
         queue(table, async () => {
           tables.get(table)?.disconnect(socket.id);
@@ -435,7 +502,10 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
     });
   });
   app.addHook("preClose", async () => {
+    closing = true;
+    for (const { timer } of emptyTimers.values()) clearTimeout(timer);
     io.disconnectSockets(true);
+    await refreshQueue;
     io.engine.close();
   });
 }

@@ -103,11 +103,18 @@ export function Lobby({
       forceNew: true,
     });
     socket.current = client;
+    let waiting: string | undefined;
     client.on("club:lobby", (raw: unknown) => {
       const result = lobby.safeParse(raw);
       if (!result.success) return;
       received.current = Date.now();
       setNow(received.current);
+      const started = result.data.tables.find((r) => r.id === waiting && r.status === "playing");
+      waiting = result.data.tables.find((r) => r.status === "waiting")?.id;
+      if (started) {
+        history.replaceState(null, "", `/?play=${started.id}`);
+        setGame(started.id);
+      }
       setData(result.data);
       setConnected(true);
     });
@@ -206,6 +213,7 @@ export function Lobby({
       />
     );
   const online = new Set(data?.online.map((p) => p.id));
+  const seated = data?.tables.some((r) => r.status !== "finished" || seconds(r) > 0);
   const others = listings.filter((row) => !data?.tables.some((table) => table.id === row.id));
   return (
     <main className="lobby">
@@ -274,10 +282,11 @@ export function Lobby({
               if (table.status === "finished" && seconds(table) <= 0) return null;
               const own = table.host === player;
               const self = table.seats.find((s) => s.id === player);
-              const host = table.seats.find((s) => s.id === table.host);
+              const present = table.seats.filter((s) => online.has(s.id));
+              const host = present.find((s) => s.id === table.host) ?? present[0];
               const missing = table.seats.filter((s) => !online.has(s.id));
               const absent = missing.length === 1 ? missing[0] : undefined;
-              const allReady = table.seats.length === 3 && table.seats.every((s) => s.ready);
+              const count = present.filter((s) => s.ready).length;
               const id = table.id;
 
               const target = table.seats.find(
@@ -288,10 +297,10 @@ export function Lobby({
                 <article key={id}>
                   <h3>
                     {t.titleFor(host?.name ?? "")}
-                    <small>{table.seats.length}/3</small>
+                    <small>{present.length}/3</small>
                   </h3>
                   {[0, 1, 2].map((index) => {
-                    const seat = table.seats.find((s) => s.seat === index);
+                    const seat = present.find((s) => s.seat === index);
                     return (
                       <div className="seat-row" key={index}>
                         {seat ? (
@@ -299,7 +308,9 @@ export function Lobby({
                         ) : (
                           <Suit index={index + 1} />
                         )}
-                        <strong>{seat?.name ?? t.open}</strong>
+                        <strong>
+                          {seat?.name ?? (table.status === "waiting" ? t.open : t.reserved)}
+                        </strong>
                         {seat && (
                           <span>
                             {!online.has(seat.id)
@@ -360,30 +371,19 @@ export function Lobby({
                         >
                           {own ? t.close : t.leave}
                         </button>
-                        <button
-                          type="button"
-                          disabled={disabled}
-                          onClick={() => send({ type: "ready", tableId: id, ready: !self?.ready })}
-                        >
-                          {self?.ready ? t.undo : t.ready}
-                        </button>
-                        {own && (
-                          <button
-                            type="button"
-                            className="primary"
-                            disabled={!allReady || disabled}
-                            onClick={() =>
-                              send({
-                                type: "start",
-                                tableId: id,
-                                revision: table.revision,
-                                requestId: crypto.randomUUID(),
-                              })
+                        <label className="ready-check">
+                          <input
+                            type="checkbox"
+                            aria-label={t.ready}
+                            checked={!!self?.ready}
+                            disabled={disabled}
+                            onChange={(e) =>
+                              send({ type: "ready", tableId: id, ready: e.target.checked })
                             }
-                          >
-                            {t.start}
-                          </button>
-                        )}
+                          />
+                          {t.ready} · {count}/3
+                        </label>
+                        <small className="ready-note">{t.autoStart}</small>
                       </div>
                       {confirm === id && (
                         <div className="lobby-actions">
@@ -476,7 +476,9 @@ export function Lobby({
                       ) : (
                         <Suit index={index + 1} />
                       )}
-                      <strong>{names[index] ?? t.open}</strong>
+                      <strong>
+                        {names[index] ?? (status === "waiting" ? t.open : t.reserved)}
+                      </strong>
                     </div>
                   ))}
                   <div className="lobby-actions">
@@ -485,7 +487,7 @@ export function Lobby({
                         type="button"
                         className="primary sit"
                         aria-label={t.sit(host)}
-                        disabled={disabled}
+                        disabled={disabled || seated}
                         onClick={() => send({ type: "sit", tableId: id })}
                       >
                         {t.join}
@@ -501,13 +503,13 @@ export function Lobby({
             <button
               type="button"
               className="open-table"
-              disabled={disabled}
+              disabled={disabled || seated}
               onClick={() => send({ type: "create", requestId: createRequest.current })}
             >
               <Plus />
               <span>
                 <strong>{t.spare}</strong>
-                <small>{t.hostHint}</small>
+                <small>{seated ? t.seated : t.hostHint}</small>
               </span>
               <b>0/3</b>
             </button>

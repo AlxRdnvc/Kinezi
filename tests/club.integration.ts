@@ -344,7 +344,8 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
       await p.goto(origin);
       await p.getByLabel("Ime u igri").fill(username);
       await p.getByRole("button", { name: "Uđi u lobi" }).click();
-      await expect(p.locator(".open-table")).toBeEnabled();
+      await expect(p.locator(".open-table")).toBeVisible();
+      await expect(p.locator(".lobby-heading small")).toHaveText("Na mreži");
     };
     await register(owner, "Cole");
     await owner.getByText("Moj profil").click();
@@ -369,6 +370,18 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await expect(b.locator(".chat-toggle b")).toHaveCount(0);
     await b.keyboard.press("Escape");
     await expect(owner.locator(".open-table")).toHaveCount(1);
+    const visitor = await page();
+    await register(visitor, "Tea");
+    await visitor.locator(".open-table").click();
+    await b.getByRole("button", { name: "Pridruži se stolu · Tea" }).click();
+    await expect(b.getByRole("checkbox")).toBeVisible();
+    await visitor.close();
+    await expect(b.getByText("Zatvori sto")).toBeVisible();
+    await expect(owner.locator(".directory-table")).not.toContainText("Tea");
+    await b.goto("about:blank");
+    await expect(owner.locator(".directory-table")).toHaveCount(0);
+    await b.goto(origin);
+    await expect(b.locator(".open-table")).toBeEnabled();
     await owner.locator(".open-table").click();
     await expect(owner.getByText("Zatvori sto")).toBeVisible();
     await expect(outsider.locator(".open-table")).toHaveCount(1);
@@ -425,20 +438,20 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     const box = await title.boundingBox();
     assert(box);
     await b.mouse.click(box.x + 15, box.y + 10);
-    await expect(b.getByRole("button", { name: "Spreman", exact: true })).toBeVisible();
+    await expect(b.getByRole("checkbox", { name: "Spreman", exact: true })).toBeVisible();
     await c.getByRole("button", { name: "Pridruži se stolu · Cole" }).click();
-    await expect(c.getByRole("button", { name: "Spreman", exact: true })).toBeVisible();
+    await expect(c.getByRole("checkbox", { name: "Spreman", exact: true })).toBeVisible();
     await expect(outsider.locator(".directory-table")).toHaveCount(1);
     await expect(outsider.locator(".directory-table .sit")).toHaveCount(0);
     assert.equal(await attempt(outsider, { type: "sit", tableId: waiting.id }), false);
-    const start = owner.getByRole("button", { name: "Počni partiju" });
-    await expect(start).toBeDisabled();
-    for (const tab of [owner, b, c])
-      await tab.getByRole("button", { name: "Spreman", exact: true }).click();
-    await expect(start).toBeEnabled();
-    await start.click();
-    await expect(owner.getByText("Otvori partiju")).toBeVisible();
-    await expect(owner.getByRole("button", { name: /Ukloni / })).toHaveCount(0);
+    await expect(owner.locator(".open-table")).toBeDisabled();
+    assert.equal(await attempt(owner, { type: "create", requestId: randomUUID() }), false);
+    await expect(owner.getByRole("button", { name: "Počni partiju" })).toHaveCount(0);
+    await owner.getByRole("checkbox", { name: "Spreman" }).click();
+    await expect(owner.getByRole("checkbox", { name: "Spreman" })).toBeChecked();
+    await Promise.all([b, c].map((tab) => tab.getByRole("checkbox", { name: "Spreman" }).click()));
+    for (const tab of [owner, b, c]) await expect(tab.locator(".card-button")).toHaveCount(16);
+    await b.getByText("U lobi").click();
     const voice = async (tab: typeof owner) =>
       tab.getByRole("button", { name: "Razgovor za stolom" }).click();
     const joinVoice = async (tab: typeof owner) => {
@@ -447,7 +460,6 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
       await expect(tab.getByText("Isključi mikrofon", { exact: true })).toBeVisible();
     };
     for (const tab of [owner, c]) {
-      await tab.getByText("Otvori partiju").click();
       await joinVoice(tab);
       await tab.keyboard.press("Escape");
     }
@@ -903,6 +915,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     assert.equal(match?.status, "abandoned");
     assert.equal(match?.version, 2);
     await owner.close();
+    await expect(b.locator(".friend").filter({ hasText: "Cole" })).toHaveCount(0);
     // Recreate a finished lobby with both other players offline.
     const newTable = async () => {
       const id = await createTable(db, hostId, randomUUID());
@@ -918,7 +931,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await db`insert into matches(table_id,request_id,status,snapshot,closed_at) select ${closed},gen_random_uuid(),'finished',snapshot,now() from matches where id=${original.id}`;
     await b.reload();
     await expect(b.getByText("Prihvati revanš")).toBeVisible();
-    await expect(b.locator(".seat-row img")).toHaveJSProperty("naturalWidth", 160);
+    await expect(b.locator(".seat-row").filter({ hasText: "Cole" })).toHaveCount(0);
     await b.getByText("Napusti sto", { exact: true }).click();
     await expect(b.locator(".lobby article")).toHaveCount(0);
     const active = await newTable();

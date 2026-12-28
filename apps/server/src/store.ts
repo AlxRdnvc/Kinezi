@@ -11,6 +11,7 @@ import {
   strongestCards,
   startMatch,
   viewFor,
+  publicView,
 } from "@kinezi/engine";
 import { STRONGEST_MS, type Ack, intent, matchHistory } from "@kinezi/protocol";
 import { transaction, type Database } from "./db.ts";
@@ -187,6 +188,25 @@ export async function resume(db: Database, table: string, player: string) {
   const game = decode(row);
   const view = viewFor(game, player);
   if (!view) return null;
+  return decorate(db, row, game, table, view);
+}
+
+export async function observe(db: Database, table: string) {
+  const [row] = await db<
+    Row[]
+  >`select id,version,status,snapshot from matches where table_id=${table} order by created_at desc,id desc limit 1`;
+  if (!row || row.status === "abandoned") return null;
+  const game = decode(row);
+  return decorate(db, row, game, table, publicView(game));
+}
+
+async function decorate<T extends ReturnType<typeof publicView>>(
+  db: Database,
+  row: Row,
+  game: Match,
+  table: string,
+  view: T,
+) {
   if (view.strongest && !(await holding(db, row))) delete view.strongest;
   const names = await db<
     { id: string; name: string; photo: string | null }[]

@@ -62,3 +62,58 @@
     max-width: 116px;
   }
 }
+.watch-notice {
+  position: absolute;
+  z-index: 9;
+  bottom: 0;
+  left: 50%;
+  transform: translate(-50%, 50%);
+  background: #14302c;
+  color: #ffde9b;
+  padding: 4px 14px;
+  border: 1px solid #d4ae6a;
+  border-radius: 20px;
+  font-size: 13px;
+  max-width: 96%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.watch-seat {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: clamp(12px, 3dvh, 28px) 0;
+  gap: 12px;
+}
+.watch-seat .opponent {
+  gap: 10px;
+  width: 44%;
+}
+.watch-results {
+  width: 50%;
+  max-width: 340px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid #446560;
+  border-radius: 10px;
+  background: #102826;
+  text-align: center;
+  font-size: 13px;
+  padding: 6px 0;
+}
+.watch-results span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.watch-results b,
+.seat-score {
+  color: var(--gold);
+}
+.seat-score {
+  display: inline-block;
+  min-width: 2em;
+}

@@ -1,11 +1,17 @@
 import { z } from "zod";
 const id = z.uuid();
 const version = z.int().nonnegative();
-export const clubAuth = z.strictObject({ protocol: z.literal(1), tableId: id.optional() });
+export const clubAuth = z.strictObject({
+  protocol: z.literal(1),
+  tableId: id.optional(),
+  observe: z.literal(true).optional(),
+});
 export const directory = z.array(
   z.strictObject({
     id,
     status: z.enum(["waiting", "playing"]),
+    deal: z.int().min(1).max(9).nullable().optional(),
+    totals: z.array(z.int().min(0).max(144)).max(3).optional(),
     photos: z.array(id.nullable()).max(3).optional(),
     names: z.array(z.string()).min(1).max(3),
   }),

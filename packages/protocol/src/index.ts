@@ -39,7 +39,7 @@ export const state = z.strictObject({
     turn: seat.nullable(),
     passed: seat.nullable(),
     mustInclude4H: z.boolean(),
-    strongest: cards(4).min(1).optional(),
+    strongest: cards(5).min(1).optional(),
     top: z
       .strictObject({
         seat,
@@ -52,6 +52,9 @@ export const state = z.strictObject({
     lowest: z.array(seat).max(3).nullable(),
   }),
 });
+export const observation = state
+  .omit({ control: true })
+  .extend({ view: state.shape.view.omit({ self: true, hand: true }) });
 export const ack = z.discriminatedUnion("ok", [
   z.strictObject({
     ok: z.literal(true),

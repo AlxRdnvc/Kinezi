@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { SoundButton } from "../table/SoundButton.tsx";
 import { useMoveFeedback } from "../table/effects.ts";
 import { useStrongest } from "../table/useStrongest.ts";
@@ -6,12 +7,12 @@ import { Chat } from "../club/Chat.tsx";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import { io, type Socket } from "socket.io-client";
-import { ack, state, type State, type Intent } from "@kinezi/protocol";
+import { ack, state, observation, type State, type Intent } from "@kinezi/protocol";
 import type { Action } from "@kinezi/engine";
 import { ChartNoAxesColumn, BookOpen, Wifi, WifiOff } from "lucide-react";
 import { sr } from "../i18n/sr.ts";
-import { Suit } from "../table/Card.tsx";
-import { Felt } from "../table/Felt.tsx";
+import { Suit, Backs } from "../table/Card.tsx";
+import { Felt, Player } from "../table/Felt.tsx";
 import { Hand } from "../table/Hand.tsx";
 import { Dialog, Scores, Rules } from "../table/Dialogs.tsx";
 import { saveOrder } from "../table/order.ts";
@@ -24,15 +25,18 @@ export function Network({
   back,
   voice,
   offer,
+  observer = false,
   trialSocket,
 }: {
   player?: string;
   voice?: ReactNode;
   offer?: ReactNode;
+  observer?: boolean;
   trialSocket?: () => Socket;
   tableId?: string;
   back?: () => void;
 }) {
+  const [arrival, setArrival] = useState("");
   const [message, setMessage] = useState("");
   const [latest, setSnapshot] = useState<State>();
   const [connected, setConnected] = useState(false);
@@ -58,7 +62,7 @@ export function Network({
       : tableId
         ? io({
             path: "/api/v1/socket.io",
-            auth: { protocol: 1, tableId },
+            auth: { protocol: 1, tableId, ...(observer ? { observe: true } : {}) },
             transports: ["websocket"],
             forceNew: true,
           })
@@ -71,8 +75,21 @@ export function Network({
       if (error.message !== "DENIED") return;
       back?.();
     });
-    socket.on("table:state", (input: unknown) => {
-      const parsed = state.safeParse(input);
+    let timer = 0;
+    socket.on("table:watching", (name: unknown) => {
+      if (typeof name !== "string") return;
+      clearTimeout(timer);
+      setArrival(name);
+      timer = window.setTimeout(() => setArrival(""), 3000);
+    });
+    socket.on(observer ? "table:observe" : "table:state", (input: unknown) => {
+      const publicState = observer ? observation.safeParse(input).data : null;
+      if (observer && !publicState) return;
+      const parsed = state.safeParse(
+        publicState
+          ? { ...publicState, control: false, view: { ...publicState.view, self: 0, hand: [] } }
+          : input,
+      );
       if (!parsed.success) return;
       const next = parsed.data;
       const prev = last.current;
@@ -92,11 +109,12 @@ export function Network({
         saveOrder(orderKey(prev), null);
     });
     return () => {
+      clearTimeout(timer);
       socket.removeAllListeners();
       socket.disconnect();
       client.current = null;
     };
-  }, [trialSocket, tableId, back]);
+  }, [trialSocket, tableId, back, observer]);
 
   useEffect(() => {
     const socket = client.current;
@@ -145,6 +163,7 @@ export function Network({
       </main>
     );
   const { view, control, online, matchId, tableId: activeId, version } = snapshot;
+  const rail = composer?.parentElement?.querySelector(".rail");
   const locked = strongest || !!held || !connected || !control || !!pending;
   function submit(move: Action | { type: "next" }) {
     if (locked || busy.current || !client.current?.connected || snapshot !== last.current) return;
@@ -168,9 +187,11 @@ export function Network({
     ? sr.connecting
     : pending
       ? sr.pending
-      : !control
-        ? sr.readOnly
-        : message || sr.online;
+      : observer
+        ? sr.lobby.observe
+        : !control
+          ? sr.readOnly
+          : message || sr.online;
   return (
     <main className="game network" data-version={version} data-self={view.self}>
       <header>
@@ -196,7 +217,7 @@ export function Network({
         </div>
         <div className="nav-buttons flex items-center">
           <SoundButton />
-          {connected && !control && view.turn === null && (
+          {!observer && connected && !control && view.turn === null && (
             <button
               type="button"
               className="take"
@@ -231,8 +252,31 @@ export function Network({
           </button>
         </div>
       </header>
-      <Felt strongest={strongest} view={view} covered={false} online={online} />
-      {view.turn === null ? (
+      <Felt strongest={strongest} view={view} covered={observer} online={online} />
+      {arrival &&
+        rail &&
+        createPortal(
+          <div className="watch-notice" role="status">
+            {sr.lobby.watching(arrival)}
+          </div>,
+          rail,
+        )}
+      {observer ? (
+        <section className="watch-seat">
+          <div className="opponent">
+            <Player view={view} seat={0} watching offline={!online[0]} />
+            <Backs count={view.counts[0]} />
+          </div>
+          <div className="watch-results">
+            {view.players.map((name, i) => (
+              <div key={name}>
+                <span>{name}</span>
+                <b>{view.totals[i]}</b>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : view.turn === null ? (
         <section
           className="handoff"
           inert={!!held}
@@ -267,7 +311,11 @@ export function Network({
           title={panel === "scores" ? sr.scoreboard : sr.ruleTitle}
           close={() => setPanel(null)}
         >
-          {panel === "rules" ? <Rules /> : <Scores view={view} locked={locked} advance={next} />}
+          {panel === "rules" ? (
+            <Rules />
+          ) : (
+            <Scores view={view} locked={locked} advance={observer ? undefined : next} />
+          )}
           {back && panel === "scores" && view.phase === "finished" && (
             <>
               {offer}

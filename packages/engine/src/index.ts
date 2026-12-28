@@ -16,6 +16,7 @@ export {
   totals,
   lowestSeats,
   viewFor,
+  publicView,
   type Seat,
   type Players,
   type Points,

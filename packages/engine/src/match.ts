@@ -148,27 +148,24 @@ function unbeatable(actions: readonly Action[], cards: Cards) {
 export function strongestCards(state: Match) {
   if (state.phase !== "lead") return;
   const play = state.actions.at(-3);
-  if (play?.type === "play" && unbeatable(state.actions, play.cardIds)) return play.cardIds.slice();
+  if (
+    play?.type === "play" &&
+    (unbeatable(state.actions, play.cardIds) ||
+      SEATS.every((i) => i === state.turn || state.hands[i].length < play.cardIds.length))
+  )
+    return play.cardIds.slice();
   return undefined;
 }
 
 export function apply(state: Match, seat: Seat, action: Action): Result<Match> {
-  const result = applyRecorded(state, seat, action);
-  if (!result.ok || action.type !== "play") return result;
-  const next = result.value;
-  if (next.phase !== "respond" || !unbeatable(next.actions, next.top.combo.cardIds)) return result;
-  // Record the two forced passes atomically so old and new deals replay identically.
-  return {
-    ok: true,
-    value: {
-      ...next,
-      actions: [...next.actions, { type: "pass" }, { type: "pass" }],
-      phase: "lead",
-      turn: seat,
-      top: null,
-      passed: null,
-    },
-  };
+  let result = applyRecorded(state, seat, action);
+  while (result.ok && result.value.phase === "respond") {
+    const next = result.value;
+    const ids = next.top.combo.cardIds;
+    if (next.hands[next.turn].length >= ids.length && !unbeatable(next.actions, ids)) break;
+    result = applyRecorded(next, next.turn, { type: "pass" });
+  }
+  return result;
 }
 
 // Replaying a saved action must never insert a second pair of passes.
@@ -245,13 +242,15 @@ function strongestView(state: Match): { strongest?: number[] | undefined } {
 export function viewFor(state: Match, playerId: string) {
   const self = state.players.indexOf(playerId);
   if (self < 0) return null;
+  return { ...publicView(state), self: self as Seat, hand: state.hands[self as Seat].slice() };
+}
+export function publicView(state: Match) {
   const sums = totals(state.scores);
   const top = state.top;
   return {
     ...strongestView(state),
     players: state.players.slice(),
-    self: self as Seat,
-    hand: state.hands[self as Seat].slice(),
+
     counts: counts(state.hands),
     deal: state.deal,
     dealer: dealer(state),

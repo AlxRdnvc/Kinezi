@@ -2,7 +2,7 @@
 
 ## Unbeatable trick, 2026-12-27
 
-Use only the public pool of unplayed cards. If a stronger combination could be distributed across seats, require responses to avoid disclosing the actual distribution. Five-card plays always require normal responses. Empty hands take precedence and retain the final-play delay.
+Use only the public pool of unplayed cards. If a stronger combination could be distributed across seats, require responses to avoid disclosing the actual distribution. Five-card plays require normal responses from players with at least five cards. The owner extended automatic passes to all sizes when the responding player holds too few cards. Empty hands take precedence and retain the final-play delay.
 
 ## Five-card correction, 2026-12-27
 

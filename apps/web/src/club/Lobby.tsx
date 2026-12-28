@@ -5,7 +5,7 @@ import {
   type LobbyView,
   lobby,
 } from "@kinezi/protocol/lobby";
-import { ArrowRight, Bot, Check, Plus, UserRound } from "lucide-react";
+import { Eye, ArrowRight, Bot, Check, Plus, UserRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { sr } from "../i18n/sr.ts";
@@ -82,6 +82,7 @@ export function Lobby({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [watch, setWatch] = useState<string | null>(null);
   const [game, setGame] = useState<string | null>(() =>
     new URLSearchParams(location.search).get("play"),
   );
@@ -94,6 +95,7 @@ export function Lobby({
   const back = useCallback(() => {
     history.replaceState(null, "", "/");
     setGame(null);
+    setWatch(null);
   }, []);
   useEffect(() => {
     const client = io({
@@ -113,6 +115,7 @@ export function Lobby({
       waiting = result.data.tables.find((r) => r.status === "waiting")?.id;
       if (started) {
         history.replaceState(null, "", `/?play=${started.id}`);
+        setWatch(null);
         setGame(started.id);
       }
       setData(result.data);
@@ -202,6 +205,7 @@ export function Lobby({
     );
   }
   const current = data?.tables.find((row) => row.id === game);
+  if (watch) return <Network key={watch} player={player} tableId={watch} back={back} observer />;
   if (game)
     return (
       <Network
@@ -282,6 +286,7 @@ export function Lobby({
               if (table.status === "finished" && seconds(table) <= 0) return null;
               const own = table.host === player;
               const self = table.seats.find((s) => s.id === player);
+              const listing = listings.find((r) => r.id === table.id);
               const present = table.seats.filter((s) => online.has(s.id));
               const host = present.find((s) => s.id === table.host) ?? present[0];
               const missing = table.seats.filter((s) => !online.has(s.id));
@@ -297,7 +302,12 @@ export function Lobby({
                 <article key={id}>
                   <h3>
                     {t.titleFor(host?.name ?? "")}
-                    <small>{present.length}/3</small>
+                    <small>
+                      {table.status === "playing" && listing?.deal
+                        ? sr.deal + " " + listing?.deal + "/9 · "
+                        : null}
+                      {present.length}/3
+                    </small>
                   </h3>
                   {[0, 1, 2].map((index) => {
                     const seat = present.find((s) => s.seat === index);
@@ -309,6 +319,9 @@ export function Lobby({
                           <Suit index={index + 1} />
                         )}
                         <strong>
+                          {seat && table.status === "playing" && (
+                            <b className="seat-score">{listing?.totals?.[present.indexOf(seat)]}</b>
+                          )}
                           {seat?.name ?? (table.status === "waiting" ? t.open : t.reserved)}
                         </strong>
                         {seat && (
@@ -460,7 +473,7 @@ export function Lobby({
                 </article>
               );
             })}
-            {others.map(({ id, names, photos, status }) => {
+            {others.map(({ id, names, photos, status, deal, totals }) => {
               const host = names[0] ?? "";
               const open = status === "waiting" && names.length < 3;
               return (
@@ -477,6 +490,9 @@ export function Lobby({
                         <Suit index={index + 1} />
                       )}
                       <strong>
+                        {status === "playing" && names[index] && (
+                          <b className="seat-score">{totals?.[index]}</b>
+                        )}
                         {names[index] ?? (status === "waiting" ? t.open : t.reserved)}
                       </strong>
                     </div>
@@ -493,8 +509,26 @@ export function Lobby({
                         {t.join}
                         <ArrowRight />
                       </button>
+                    ) : status === "playing" ? (
+                      <>
+                        <small>
+                          {t.playing} · {sr.deal} {deal}/9
+                        </small>
+                        <button
+                          type="button"
+                          className="primary"
+                          disabled={disabled}
+                          onClick={() => {
+                            voice.leave();
+                            setWatch(id);
+                          }}
+                        >
+                          <Eye />
+                          {t.observe}
+                        </button>
+                      </>
                     ) : (
-                      <small>{status === "playing" ? t.playing : t.full}</small>
+                      <small>{t.full}</small>
                     )}
                   </div>
                 </article>

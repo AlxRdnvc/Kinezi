@@ -130,6 +130,8 @@ export const sr = {
     spare: "Slobodan sto",
     hostHint: "Sedni prvi i postani domaćin",
     join: "Sedni za sto",
+    observe: "Posmatraj",
+    watching: (name: string) => name + " posmatra partiju",
     reserved: "Mesto rezervisano",
     autoStart: "Igra počinje čim sva tri igrača označe da su spremna.",
     seated: "Prvo napusti trenutni sto",

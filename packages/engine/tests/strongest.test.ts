@@ -47,3 +47,28 @@ test("suit, depleted ranks and five-card exceptions", () => {
     expect(step(step(game, pass), pass).turn).toBe(0);
   }
 });
+test("skip only responders with too few cards, including five-card plays", () => {
+  for (const ids of [
+    [0, 1],
+    [0, 1, 2],
+    [0, 1, 2, 3],
+    [0, 1, 2, 4, 5],
+  ]) {
+    const initial = start(arranged(ids));
+    const short = [20];
+    const one = step(
+      { ...initial, hands: [initial.hands[0], short, initial.hands[2]] },
+      play(...ids),
+    );
+    expect(one).toMatchObject({ turn: 2, passed: 1 });
+    expect(step(one, pass).turn).toBe(0);
+    const second = step(
+      { ...initial, hands: [initial.hands[0], initial.hands[1], short] },
+      play(...ids),
+    );
+    expect(step(second, pass)).toMatchObject({ phase: "lead", turn: 0 });
+    const both = step({ ...initial, hands: [initial.hands[0], short, [40]] }, play(...ids));
+    expect(both).toMatchObject({ phase: "lead", turn: 0 });
+    expect(viewFor(both, "a")?.strongest).toEqual(ids);
+  }
+});

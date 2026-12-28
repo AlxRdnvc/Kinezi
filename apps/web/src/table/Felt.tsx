@@ -8,13 +8,15 @@ import { Backs, Card, Suit } from "./Card.tsx";
 export function Player({
   view,
   seat,
+  watching = false,
   offline,
 }: {
   view: PlayerView;
   seat: Seat;
+  watching?: boolean;
   offline?: boolean;
 }) {
-  const self = seat === view.self;
+  const self = !watching && seat === view.self;
   const active = seat === view.turn;
   const name = view.players[seat];
   return (

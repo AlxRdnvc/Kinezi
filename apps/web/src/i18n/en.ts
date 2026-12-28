@@ -125,6 +125,8 @@ export const en = {
     link: "Create table link",
     renew: "Replace link",
     tableLink: "Private table link",
+    observe: "Observe",
+    watching: (name: string) => name + " is watching the game",
     reserved: "Reserved seat",
     autoStart: "Play starts when all three players are ready.",
     seated: "Leave your current table first",

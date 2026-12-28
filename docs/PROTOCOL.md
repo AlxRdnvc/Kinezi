@@ -10,7 +10,7 @@ Cues follow accepted versions. The local 15-second turn reminder never submits a
 
 ## Unbeatable plays
 
-The optional view.strongest contains the last public one-to-four-card play during a three-second hold. The view already has a free lead with top null. The server records two forced passes in the deal replay within the same accepted command, receipt and version. The last receipt timestamp enforces the hold even after restart. Duplicate commands still return their original receipt. Clients lock play and show the public cards before clearing the pile. The persistent table composer uses the existing chat events and shares its draft with the history dialog.
+The optional view.strongest contains the last publicly unbeatable play of up to five cards during a three-second hold. The view already has a free lead with top null. The server records one or two forced passes in the deal replay within the same accepted command, receipt and version. The last receipt timestamp enforces the hold even after restart. Duplicate commands still return their original receipt. Clients lock play and show the public cards before clearing the pile. The persistent table composer uses the existing chat events and shares its draft with the history dialog.
 
 ## Hosted club override, 2026-12-27
 
@@ -53,7 +53,8 @@ Authenticated `GET /api/v1/standings` returns `{ok:true,data}` with one row per 
 
 The [club schemas](../packages/protocol/src/lobby.ts) use the session cookie on same-origin `/api/v1/socket.io`. Connect with `{protocol:1}` for the lobby. Keep this socket open while playing. Add `tableId` on a second connection for a seated player. The table uses the development game events and receipt semantics described above.
 
-- `club:tables` sends authenticated lobby connections an array of waiting and playing tables. Each row contains only the table ID, status and online seated display names and nullable photo IDs in seat order, online host first. No closed tables or match IDs appear in this directory.
+- A nonmember of a playing table may connect with `{protocol:1,tableId,observe:true}`. Observers receive `table:observe` with public state only, excluding hand, self and control. They share table chat without control, game actions or voice. Seated clients receive `table:watching` with the arriving name.
+- `club:tables` sends authenticated lobby connections an array of waiting and playing tables. Each row contains the table ID, status, current deal, cumulative totals and online seated display names and nullable photo IDs in seat order, online host first. No closed tables or match IDs appear in this directory.
 - `sit` takes a table ID. Any active club member can claim the first available seat while waiting. Repeated requests from a seated player return their existing seat. `remove` takes table ID, target player ID and current revision. Only the host can free another seat before start. The affected member receives `club:removed` with the table ID. This frees a seat without banning the member.
 - `club:lobby` contains online names, IDs and optional photo references plus the caller's waiting, playing and rematch-eligible finished tables with seats, readiness, revision, match version and votes. No hands are included.
 - `club:command` takes a discriminated object with a `type` field. The acknowledgement is `{ok:true,data}` or `{ok:false}`. Create takes a request ID. All other commands take a table ID.

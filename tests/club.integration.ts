@@ -281,6 +281,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
       .type("application/javascript")
       .send(worker.replace('const version = "', 'const version = "next-'));
   });
+  const watchedFrames: string[] = [];
   let cut = false,
     attempts = 0;
   const page = async () => {
@@ -311,8 +312,10 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     const tab = await context.newPage();
     await tab.routeWebSocket(/socket.io/, (client) => {
       const server = client.connectToServer();
+      let watching = false;
       let acting = false;
       client.onMessage((frame) => {
+        if (typeof frame === "string" && frame.includes('"observe":true')) watching = true;
         if (typeof frame === "string" && frame.includes('"game:act"')) {
           acting = true;
           attempts++;
@@ -320,6 +323,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
         server.send(frame);
       });
       server.onMessage((frame) => {
+        if (watching && typeof frame === "string") watchedFrames.push(frame);
         if (!cut && acting && typeof frame === "string" && frame.startsWith("43")) {
           cut = true;
           void context.setOffline(true);
@@ -451,6 +455,17 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await expect(owner.getByRole("checkbox", { name: "Spreman" })).toBeChecked();
     await Promise.all([b, c].map((tab) => tab.getByRole("checkbox", { name: "Spreman" }).click()));
     for (const tab of [owner, b, c]) await expect(tab.locator(".card-button")).toHaveCount(16);
+    await expect(outsider.locator(".directory-table .seat-score")).toHaveText(["0", "0", "0"]);
+    await expect(outsider.locator(".directory-table")).toContainText("1/9");
+    const watch = async () => outsider.getByRole("button", { name: "Posmatraj" }).click();
+    await watch();
+    await expect(outsider.locator(".opponent")).toHaveCount(3);
+    await expect(outsider.locator(".card-button,.take,.play,.pass")).toHaveCount(0);
+    await expect(owner.locator(".watch-notice")).toContainText("Gost");
+    await write(outsider, "Pozdrav sa tribina");
+    await expect(owner.locator(".felt-chat")).toContainText("Pozdrav sa tribina");
+    await expect(owner.locator(".watch-notice")).toHaveCount(0, { timeout: 4500 });
+    await outsider.getByText("U lobi").click();
     await b.getByText("U lobi").click();
     const voice = async (tab: typeof owner) =>
       tab.getByRole("button", { name: "Razgovor za stolom" }).click();
@@ -828,6 +843,9 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await outsider.getByRole("button", { name: "Pošalji poruku" }).click();
     await expect(outsider.getByRole("alert")).toContainText("Poruka nije potvrđena");
     await expect(outsider.getByRole("log")).not.toContainText("Rate limited");
+    await outsider.keyboard.press("Escape");
+    await watch();
+    await expect(outsider.locator(".watch-seat")).toBeVisible();
     await first.locator(".play").click();
     for (const tab of [owner, b, c])
       await expect(tab.locator(".network")).toHaveAttribute("data-version", "1");
@@ -836,6 +854,14 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await expect.poll(() => attempts, { timeout: 10000 }).toBe(2);
     await expect(first.locator(".connection")).toHaveText("Na mreži");
     await checkChatLayout(true);
+    await expect(outsider.locator(".pile > div")).toHaveCount(1);
+    assert(watchedFrames.some((f) => f.includes("table:observe")));
+    assert(
+      !watchedFrames.some((f) =>
+        /table:state|"(hand|hands|self|control|snapshot|initial)":/.test(f),
+      ),
+    );
+    await outsider.getByText("U lobi").click();
     // Simulate a backgrounded third player without advancing socket timers.
     await write(first, "Na redu si!");
     await expect(compact(observer)).toContainText("Na redu si!");

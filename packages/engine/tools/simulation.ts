@@ -39,14 +39,21 @@ function transition(s: Match, seat: Seat, action: Action) {
   check(result.ok, "Generated action rejected");
   const next = result.value;
   const auto = action.type === "play" && next.phase === "lead";
+  const following = ((seat + 1) % 3) as Seat;
+  const sizeNeeded =
+    action.type === "play" ? action.cardIds.length : (s.top?.combo.cardIds.length ?? 0);
+  const skip =
+    next.turn !== null &&
+    s.hands[following].length < sizeNeeded &&
+    (action.type === "play" || s.passed === null);
   check(
-    next.actions.length === s.actions.length + (auto ? 3 : 1) && next.deal === s.deal,
+    next.actions.length === s.actions.length + (auto ? 3 : skip ? 2 : 1) && next.deal === s.deal,
     "Invalid action sequence",
   );
-  const following = (seat + 1) % 3;
+
   if (action.type === "pass") {
     check(s.phase === "respond", "Leader passed");
-    if (s.passed === null) {
+    if (s.passed === null && !skip) {
       check(
         next.phase === "respond" &&
           next.turn === following &&
@@ -84,7 +91,7 @@ function transition(s: Match, seat: Seat, action: Action) {
       );
     if (auto) {
       check(
-        !canBeat &&
+        (!canBeat || SEATS.every((i) => i === seat || s.hands[i].length < size)) &&
           next.turn === seat &&
           next.top === null &&
           next.passed === null &&
@@ -94,7 +101,7 @@ function transition(s: Match, seat: Seat, action: Action) {
     } else {
       check(
         next.top?.seat === seat &&
-          next.passed === null &&
+          next.passed === (skip ? following : null) &&
           next.top.combo.cardIds.length === action.cardIds.length &&
           action.cardIds.every((id) => next.top?.combo.cardIds.includes(id)),
         "Wrong public play",
@@ -105,7 +112,13 @@ function transition(s: Match, seat: Seat, action: Action) {
           "Late deal closure",
         );
       } else
-        check(canBeat && next.phase === "respond" && next.turn === following, "Wrong responder");
+        check(
+          canBeat &&
+            next.phase === "respond" &&
+            next.turn === (skip ? (following + 1) % 3 : following) &&
+            next.hands[next.turn].length >= size,
+          "Wrong responder",
+        );
     }
   }
   check(

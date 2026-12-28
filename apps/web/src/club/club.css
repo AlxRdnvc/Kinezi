@@ -6,40 +6,29 @@
   padding: max(var(--gutter), env(safe-area-inset-top))
     max(var(--gutter), env(safe-area-inset-right)) max(var(--gutter), env(safe-area-inset-bottom))
     max(var(--gutter), env(safe-area-inset-left));
-  background: radial-gradient(ellipse at top, #154e42, #0a161a 75%);
+  background: radial-gradient(ellipse at 50% 20%, #064930, #040b07 78%);
 }
 .club article {
   width: min(440px, 100%);
   min-width: 0;
-  background: #111f22;
-  border: 1px solid #50615b;
+  background: var(--panel);
+  border: 1px solid var(--rim);
   border-radius: 26px;
   box-shadow: 0 24px 80px #050c0c99;
   overflow: hidden;
 }
-.club .brand {
-  justify-content: center;
-  padding: 26px 0 21px;
-  background: radial-gradient(ellipse at bottom, #18644f, #0d4136);
-  letter-spacing: 0.14em;
-}
-.seals {
+.club-banner {
+  position: relative;
   display: flex;
-  gap: 12px;
   align-items: center;
   justify-content: center;
-  color: #dfbc7a;
-  background: linear-gradient(#125040 50%, transparent 50%);
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px 0;
+  background: radial-gradient(ellipse at 50% 120%, #0b3e27, #06100a 78%);
 }
-.seals:before,
-.seals:after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: #b59960;
-}
-.seals svg {
-  width: 14px;
+.club-banner .card-fan {
+  width: 122px;
 }
 .club-body {
   padding: 24px clamp(20px, 5vw, 34px);
@@ -52,7 +41,7 @@
   font-weight: 700;
 }
 .club h1 {
-  font: 500 31px / 1.14 var(--serif);
+  font: bold 31px / 1.14 var(--serif);
   margin: 6px 0 20px;
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -77,8 +66,8 @@
   font-weight: 400;
   line-height: 1.5;
   font-size: 16px;
-  background: #0a171a;
-  border: 1px solid #3a5151;
+  background: #04140c;
+  border: 1px solid var(--line-gold);
   border-radius: 10px;
   padding: 11px 14px;
   margin: 7px 0 16px;

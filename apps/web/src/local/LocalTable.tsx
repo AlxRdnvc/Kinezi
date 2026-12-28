@@ -1,10 +1,19 @@
+import { DealProgress } from "../table/Ornaments.tsx";
 import { SoundButton } from "../table/SoundButton.tsx";
 import { useMoveFeedback } from "../table/effects.ts";
 import { useStrongest } from "../table/useStrongest.ts";
 import { useFinish } from "../table/useFinish.ts";
 import { type Action, type Players, SEATS } from "@kinezi/engine";
 import { useCallback, useEffect, useState } from "react";
-import { ChartNoAxesColumn, ChevronDown, BookOpen, Users, Eye, ArrowRight } from "lucide-react";
+import {
+  ChartNoAxesColumn,
+  ChevronLeft,
+  ChevronDown,
+  BookOpen,
+  Users,
+  Eye,
+  ArrowRight,
+} from "lucide-react";
 import { sr, type localText } from "../i18n/sr.ts";
 import { Suit } from "../table/Card.tsx";
 import { Felt } from "../table/Felt.tsx";
@@ -107,6 +116,7 @@ export function LocalTable(props: TableProps) {
                 props.back();
               }}
             >
+              <ChevronLeft />
               {sr.lobby.back}
             </button>
           ) : (
@@ -128,17 +138,7 @@ export function LocalTable(props: TableProps) {
             </>
           )}
         </div>
-        <div className="progress">
-          <div>
-            <strong className="deal-label">{sr.deal} </strong>
-            <b>{view.deal}</b> <span>/ 9</span>
-          </div>
-          <div className="ticks" aria-hidden="true">
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
-              <i key={n} className={n <= view.deal ? "on" : ""} />
-            ))}
-          </div>
-        </div>
+        <DealProgress deal={view.deal} />
         <div className="nav-buttons flex items-center">
           <SoundButton />
           <button

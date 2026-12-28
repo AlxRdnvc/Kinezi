@@ -3,7 +3,8 @@ import { Layers } from "lucide-react";
 import { sr } from "../i18n/sr.ts";
 import type { PlayerView } from "./view.ts";
 import { Portrait } from "./Portrait.tsx";
-import { Backs, Card, Suit } from "./Card.tsx";
+import { Corners, Monogram } from "./Ornaments.tsx";
+import { Backs, Card } from "./Card.tsx";
 
 export function Player({
   view,
@@ -60,45 +61,20 @@ export function Player({
   );
 }
 
-function Crest() {
-  return (
-    <div className="crest" aria-hidden="true">
-      <span />
-      <svg aria-hidden="true" viewBox="0 0 112 80">
-        {[false, true].map((mirror) => (
-          <g
-            key={String(mirror)}
-            fill="currentColor"
-            transform={mirror ? "translate(112 0) scale(-1 1)" : ""}
-          >
-            <path d="M53 71Q9 60 18 19Q9 61 54 73" />
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <g key={i} transform={`rotate(${i * 15} 56 32) translate(0 0)`}>
-                <path d="M51 71Q41 72 36 63Q46 63 51 71M49 71Q40 80 29 73Q39 70 49 71" />
-              </g>
-            ))}
-          </g>
-        ))}
-        <path d="M56 0L59 5L56 10L53 5Z" fill="currentColor" />
-        <svg aria-hidden="true" x="33" y="14" width="46" height="46" viewBox="0 0 24 24">
-          <Suit index={3} />
-        </svg>
-      </svg>
-      <span />
-    </div>
-  );
-}
-
 export function Felt({
   view,
   strongest,
   covered,
   online,
+  arrival,
+  notice,
 }: {
   view: PlayerView;
   strongest: boolean;
   covered: boolean;
   online?: boolean[];
+  arrival?: string;
+  notice?: string;
 }) {
   const right = nextSeat(view.self),
     left = nextSeat(right);
@@ -124,7 +100,11 @@ export function Felt({
         : sr.turn(view.players[turn] as string);
   return (
     <section className="rail">
+      <Corners />
       <div className="felt">
+        <div className="crest" aria-hidden="true">
+          <Monogram />
+        </div>
         <div className="opponents">
           {[left, right].map((seat) => (
             <div key={seat} className="opponent">
@@ -134,7 +114,7 @@ export function Felt({
           ))}
         </div>
         <div className="center-play" aria-live="polite">
-          {winning || top ? (
+          {(winning || top) && (
             <>
               <div className="pile">
                 {(winning ?? top?.cardIds ?? []).map((id, i, cards) => (
@@ -147,15 +127,13 @@ export function Felt({
                 ))}
               </div>
               <div className="played">
-                {top && <>{sr.kinds[top.kind]} · </>}
-                {sr.played(view.players[top?.seat ?? turn ?? view.self] as string)}
+                {view.players[top?.seat ?? turn ?? view.self]}
+                {top && <span> · {sr.kinds[top.kind]}</span>}
               </div>
             </>
-          ) : (
-            <Crest />
           )}
-          <h1>{status}</h1>
-          {!winning && !end && !top && self && !covered && (
+
+          {!winning && !end && !top && self && !covered && !arrival && !notice && (
             <p>
               {view.mustInclude4H ? (
                 <>
@@ -166,6 +144,10 @@ export function Felt({
               )}
             </p>
           )}
+          <h1>
+            {arrival && <span className="watch-notice">{sr.lobby.watching(arrival)}</span>}
+            <span>{!winning && !end && notice ? notice : status}</span>
+          </h1>
         </div>
       </div>
     </section>

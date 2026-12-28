@@ -374,9 +374,17 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await expect(b.locator(".chat-toggle b")).toHaveCount(0);
     await b.keyboard.press("Escape");
     await expect(owner.locator(".open-table")).toHaveCount(1);
+    await expect(owner.locator(".club-tabs button")).toHaveCount(4);
+    await owner.getByRole("button", { name: "Igrači", exact: true }).click();
+    await expect(owner.locator("dialog .roster .friend")).toHaveCount(4);
+    await owner.keyboard.press("Escape");
+    await expect(owner.locator(".lobby-nav .account-button img")).toHaveJSProperty(
+      "naturalWidth",
+      160,
+    );
     const visitor = await page();
     await register(visitor, "Tea");
-    await visitor.locator(".open-table").click();
+    await visitor.getByRole("button", { name: "Novi sto" }).click();
     await b.getByRole("button", { name: "Pridruži se stolu · Tea" }).click();
     await expect(b.getByRole("checkbox")).toBeVisible();
     await visitor.close();
@@ -455,13 +463,30 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await expect(owner.getByRole("checkbox", { name: "Spreman" })).toBeChecked();
     await Promise.all([b, c].map((tab) => tab.getByRole("checkbox", { name: "Spreman" }).click()));
     for (const tab of [owner, b, c]) await expect(tab.locator(".card-button")).toHaveCount(16);
+    await expect(owner.locator(".nav-buttons > button")).toHaveCount(3);
+    await expect(owner.locator(".nav-buttons .chat-toggle")).toBeVisible();
+    await expect(owner.locator(".ticks i.on")).toHaveCount(1);
+    await expect(owner.locator(".ticks i")).toHaveCount(9);
+    assert(
+      await owner.evaluate<boolean>(`(()=>{
+      const element=document.querySelector(".ticks");
+      const marks=[...element.children].map(n=>n.getBoundingClientRect());
+      const gaps=marks.slice(1).map((item,i)=>item.left-marks[i].right);
+      return gaps.every((gap,i)=>i===2||i===5 ? gap>gaps[0]+2 : Math.abs(gap-gaps[0])<1);
+    })()`),
+    );
+    await owner.locator(".nav-buttons > button").nth(1).click();
+    await expect(owner.locator("dialog .scores")).toBeVisible();
+    await owner.getByRole("button", { name: "Pravila" }).click();
+    await expect(owner.locator("dialog .rules")).toBeVisible();
+    await owner.keyboard.press("Escape");
     await expect(outsider.locator(".directory-table .seat-score")).toHaveText(["0", "0", "0"]);
     await expect(outsider.locator(".directory-table")).toContainText("1/9");
     const watch = async () => outsider.getByRole("button", { name: "Posmatraj" }).click();
     await watch();
     await expect(outsider.locator(".opponent")).toHaveCount(3);
     await expect(outsider.locator(".card-button,.take,.play,.pass")).toHaveCount(0);
-    await expect(owner.locator(".watch-notice")).toContainText("Gost");
+    await expect(owner.locator(".center-play h1 .watch-notice")).toContainText("Gost");
     await write(outsider, "Pozdrav sa tribina");
     await expect(owner.locator(".felt-chat")).toContainText("Pozdrav sa tribina");
     await expect(owner.locator(".watch-notice")).toHaveCount(0, { timeout: 4500 });
@@ -480,6 +505,11 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     }
     await expect(c.locator(".opponent .photo")).toHaveJSProperty("naturalWidth", 160);
     await voice(owner);
+    await owner.getByRole("button", { name: "Isključi sve zvukove" }).click();
+    await expect(owner.getByText("Uključi zvuk igre", { exact: true })).toBeVisible();
+    await expect(owner.getByText("Isključi mikrofon", { exact: true })).toBeVisible();
+    await owner.getByRole("button", { name: "Uključi sve zvukove" }).click();
+    await expect(owner.getByText("Isključi zvuk igre", { exact: true })).toBeVisible();
     await expect(owner.locator(".voice-person[data-connected=true]")).toHaveCount(2, {
       timeout: 12000,
     });
@@ -750,6 +780,9 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
       [360, 640],
       [390, 844],
       [430, 932],
+      [320, 540],
+      [675, 678],
+      [720, 670],
       [768, 1024],
       [568, 320],
       [844, 390],

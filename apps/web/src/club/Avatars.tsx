@@ -16,7 +16,10 @@ function draw(canvas: HTMLCanvasElement, id: number) {
     ] ?? "#241e29";
   const hue = (id * 137) % 360;
   c.setTransform(PHOTO_SIZE / 100, 0, 0, PHOTO_SIZE / 100, 0, 0);
-  c.fillStyle = `hsl(${hue} 53% 77%)`;
+  const backdrop = c.createRadialGradient(46, 38, 8, 50, 48, 58);
+  backdrop.addColorStop(0, `hsl(${hue} 42% 66%)`);
+  backdrop.addColorStop(1, `hsl(${hue} 55% 17%)`);
+  c.fillStyle = backdrop;
   c.fillRect(0, 0, 100, 100);
   function oval(x: number, y: number, w: number, h: number, color: string) {
     const ctx = c;

@@ -5,6 +5,7 @@ import { auth } from "@kinezi/protocol";
 import { sr as common, trialText as sr } from "../i18n/sr.ts";
 import { Suit } from "../table/Card.tsx";
 import { Network } from "./Network.tsx";
+import "../theme.css";
 const key = "kinezi:trial";
 function stored() {
   try {

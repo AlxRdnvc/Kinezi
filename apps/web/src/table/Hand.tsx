@@ -10,9 +10,10 @@ import {
 } from "@dnd-kit/core";
 import { type Action, type Cards, classify, preview, SEATS } from "@kinezi/engine";
 import { ArrowDownUp, ArrowRight, CheckCircle2, ChevronDown, ChevronsRight, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import { sr } from "../i18n/sr.ts";
 import { Card } from "./Card.tsx";
+import { scoreLabels } from "./scoreLabels.ts";
 import { Player } from "./Felt.tsx";
 import { readOrder, reorder, saveOrder, sortHand } from "./order.ts";
 import type { PlayerView } from "./view.ts";
@@ -73,13 +74,11 @@ const visibleCard: CollisionDetection = ({ pointerCoordinates }) => {
 };
 
 function RunningScore({ view }: { view: PlayerView }) {
-  const names = view.players.map((name) => Array.from(name.trim().toLocaleUpperCase("sr-Latn")));
+  const labels = scoreLabels(view.players);
   return (
     <ul className="running-score" aria-label={sr.scores}>
       {SEATS.map((seat) => {
-        const chars = names[seat] ?? [];
-        const repeated = names.some((other, index) => index !== seat && other[0] === chars[0]);
-        const label = chars.slice(0, repeated ? 2 : 1).join("");
+        const label = labels[seat];
         const title = `${view.players[seat]} · ${sr.points(view.totals[seat] as number)}`;
         return (
           <li
@@ -255,7 +254,15 @@ export function Hand({
           setDrag(null);
         }}
       >
-        <div className="hand-grid" data-testid="hand">
+        <div
+          className="hand-grid"
+          data-testid="hand"
+          style={
+            order.length > 8
+              ? ({ "--columns": Math.ceil(order.length / 2) } as CSSProperties)
+              : undefined
+          }
+        >
           {order.map((id, index) => (
             <HandCard
               key={id}

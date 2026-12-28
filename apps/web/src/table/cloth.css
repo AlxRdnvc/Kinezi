@@ -1,0 +1,244 @@
+/* The three rows use the gap between the opponents and the current play.
+   Reserve the same space with and without messages to keep the cards still. */
+.game .felt {
+  container: cloth / size;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.game .felt .felt-chat {
+  grid-row: 2;
+  grid-column: 1;
+  place-self: center;
+  display: flex;
+  width: min(80%, 480px);
+  min-height: 42px;
+  justify-content: space-between;
+  text-align: left;
+  font-size: clamp(13px, 4.7cqh, 17px);
+  line-height: clamp(15px, 6.7cqh, 28px);
+  color: #fff;
+  background: rgb(1 18 10 / 20%);
+  border: none;
+  padding: 0 5px;
+  text-shadow: 0 1px 2px #002d21;
+  font-weight: 500;
+}
+.game .felt .felt-chat > * {
+  opacity: 0.86;
+}
+.game .felt .felt-chat:focus-visible > * {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .game .felt .felt-chat:hover > * {
+    opacity: 1;
+  }
+}
+.game .felt-chat svg {
+  flex: none;
+  width: 1.35em;
+  height: 1.35em;
+}
+.felt-lines {
+  min-width: 0;
+  flex: 1;
+}
+.felt-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.58em;
+}
+.felt-chat .felt-line strong,
+.felt-line bdi {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.felt-chat .felt-line strong {
+  flex: none;
+  max-width: 35%;
+  font-weight: 750;
+  color: #ffdf80;
+}
+.felt-chat .felt-line strong[data-author="self"] {
+  color: #b4ff99;
+}
+.felt-chat .felt-line strong[data-author="second"] {
+  color: #9af3ff;
+}
+
+@container cloth (width > 0px) {
+  .game .felt .opponent .backs {
+    height: clamp(15px, min(5cqw, 7.3cqh), 36px);
+  }
+  .game .felt .opponent .avatar {
+    width: clamp(27px, min(10.6cqw, 11.7cqh), 52px);
+  }
+  .game .felt .opponents {
+    position: static;
+    grid-area: 1 / 1;
+    margin: clamp(12px, 5.5cqh, 30px) 7% 0;
+  }
+  .game .felt .opponent {
+    width: 44%;
+    gap: clamp(6px, 3.1cqh, 16px);
+  }
+  .game .felt .center-play {
+    grid-area: 3 / 1;
+    place-self: center;
+    position: static;
+    transform: none;
+    width: 92%;
+    height: auto;
+    justify-content: end;
+    margin-bottom: clamp(12px, 5cqh, 32px);
+    min-height: 42cqh;
+    gap: clamp(2px, 1.5cqh, 7px);
+  }
+  .game .felt .pile {
+    margin: 0;
+  }
+  .game .felt .pile > div {
+    width: clamp(26px, min(17.1cqh, 15.9cqw), 93px);
+  }
+  .game .felt .played,
+  .game .felt .center-play p {
+    line-height: 1.25;
+  }
+  .game .felt .played,
+  .game .felt .center-play h1 {
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+}
+@container cloth (height >= 285px) and (aspect-ratio < 7 / 5) {
+  .game .felt .opponent .backs:not(:has(:nth-child(12))) {
+    height: clamp(19px, min(7.6cqw, 7.4cqh), 38px);
+  }
+}
+@container cloth (height < 265px) {
+  .game .felt .center-play {
+    margin-bottom: 9px;
+    gap: 2px;
+  }
+  .game .felt .center-play h1 {
+    font-size: clamp(16px, 8.25cqh, 20px);
+  }
+  .game .felt .played,
+  .game .felt .center-play p {
+    font-size: clamp(11px, 5.25cqh, 13px);
+  }
+  .game .felt .crest {
+    margin-bottom: 0;
+  }
+  .game .felt .crest > svg {
+    width: clamp(30px, 17cqh, 44px);
+  }
+  .game .felt .pile > div {
+    width: clamp(26px, 14.6cqh, 39px);
+  }
+}
+@container cloth (max-width: 464px) and (height < 235px) {
+  .game .felt .opponents {
+    margin-top: 10px;
+  }
+  .game .felt .opponent {
+    gap: 5px;
+  }
+  .game .felt .center-play {
+    min-height: 0;
+    margin-bottom: 8px;
+    gap: 1px;
+  }
+  .game .felt .pile > div {
+    width: 13.6cqh;
+  }
+}
+
+/* Wide tables have room under the left seat, leaving the center for five cards. */
+@container cloth (min-width: 465px) and (min-aspect-ratio: 7 / 5) {
+  .game .felt .crest {
+    top: 62%;
+    right: 12%;
+  }
+  .game .felt .center-play {
+    grid-area: 1 / 1 / 4 / 2;
+    width: 39%;
+    margin: 0 0 clamp(10px, 7cqh, 38px);
+    align-self: end;
+    min-height: 0;
+    gap: clamp(1px, 1.4cqh, 8px);
+  }
+  .game .felt .pile > div {
+    width: min(6.85cqw, 30cqh, 105px);
+  }
+  .game .felt .opponents {
+    margin: clamp(11px, 9cqh, 44px) 4% 0;
+  }
+  .game .felt .opponent .backs {
+    height: clamp(14px, min(2.9cqw, 12.5cqh), 36px);
+  }
+  .game .felt .opponent .avatar {
+    width: clamp(28px, 17cqh, 54px);
+  }
+  .game .felt .opponent {
+    width: 26%;
+    min-width: 0;
+  }
+  .game .felt .felt-chat {
+    justify-self: start;
+    margin-left: 4.5%;
+    margin-bottom: 3cqh;
+    width: 25.5%;
+    line-height: clamp(15px, 9cqh, 26px);
+    font-size: clamp(12px, 1.9cqw, 16px);
+  }
+}
+@container cloth (min-width: 465px) and (height < 185px) {
+  .game .felt .felt-chat {
+    margin-left: 4%;
+    width: 26.5%;
+    gap: 2px;
+  }
+  .game .felt .opponent {
+    gap: 5px;
+  }
+  .game .felt .opponents {
+    margin-top: 10px;
+  }
+  .game .felt .felt-line {
+    gap: 5px;
+  }
+  .game .felt .center-play h1 {
+    font-size: clamp(15px, 13cqh, 20px);
+  }
+  .game .felt .center-play p,
+  .game .felt .played {
+    font-size: 12px;
+  }
+  .game .felt .pile > div {
+    width: min(6.5cqw, 30cqh);
+  }
+  .game .felt .crest > svg {
+    width: 50px;
+  }
+}
+@container cloth (min-width: 465px) and (height < 147px) {
+  .game .felt .felt-chat {
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .game .felt .opponent .backs {
+    height: 13px;
+  }
+  .game .felt .opponent .avatar {
+    width: 26px;
+  }
+  .game .felt .player-details {
+    font-size: 10px;
+  }
+}

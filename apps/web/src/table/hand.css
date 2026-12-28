@@ -27,8 +27,8 @@
     position: relative;
   }
   .sort {
-    border: 1px solid #354447;
-    background: #182226;
+    border: 1px solid var(--rim);
+    background: #0c1712;
     color: #e4eeea;
     padding-inline: 14px;
   }
@@ -40,8 +40,8 @@
     width: 140px;
     display: grid;
     gap: 2px;
-    background: #1d2c30;
-    border: 1px solid #445256;
+    background: var(--panel);
+    border: 1px solid var(--rim);
     padding: 4px;
     border-radius: 12px;
     box-shadow: 0 8px 18px #0006;
@@ -92,19 +92,20 @@
     aspect-ratio: 100 / 144;
     width: 100%;
     height: auto;
-    color: #19232d;
-    background: linear-gradient(125deg, #fffefa, #f7f4ec);
+    color: #101110;
+    background: linear-gradient(123deg, #fffdf5, #fff4d9 75%, #efdfbe);
     font-family: var(--serif);
     border-radius: 8%;
     box-shadow:
-      0 0 0 1px #18241b33,
+      inset 0 0 0 1px #67441d33,
+      0 0 0 1px #18110988,
       0 4px 8px #03101550,
       -2px 0 4px #07111326;
     stroke-width: 1;
     pointer-events: none;
   }
   .face.red {
-    color: #c22f3d;
+    color: #bd121b;
   }
   .card-button[aria-pressed="true"] {
     transform: translateY(-14%);

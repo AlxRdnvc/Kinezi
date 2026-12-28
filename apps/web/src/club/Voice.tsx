@@ -1,10 +1,10 @@
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { Socket } from "socket.io-client";
-import { Headphones, Mic, MicOff, PhoneOff } from "lucide-react";
+import { Headphones, Volume2, VolumeX, Mic, MicOff, PhoneOff } from "lucide-react";
 import { Dialog } from "../table/Dialogs.tsx";
 import { sr } from "../i18n/sr.ts";
-import { testSpeaker } from "../table/effects.ts";
+import { testSpeaker, effectsEnabled, setEffects } from "../table/effects.ts";
 import { Call, type Speaker } from "./call.ts";
 import "./voice.css";
 
@@ -74,25 +74,51 @@ export function useVoice(
       fail(e instanceof DOMException ? e.name : e instanceof Error ? e.message : undefined);
     }
   }
+  const [effects, enableEffects] = useState(effectsEnabled);
+  const audible = effects || (!!table && !deaf);
+  function toggleEffects(on: boolean) {
+    setEffects(on);
+    enableEffects(on);
+  }
   const active = members.find((m) => m.speaking);
   const button =
     game || table ? (
       <>
         <button
           type="button"
-          className="voice-toggle"
-          aria-label={t.title}
+          className="voice-toggle sound-toggle"
+          aria-label={`${sr.sound} · ${t.title}`}
+          aria-haspopup="dialog"
+          aria-expanded={open}
           title={active?.name ?? t.title}
           data-live={!!table}
           data-speaking={!!active}
           onClick={() => setOpen(true)}
         >
-          {muted ? <MicOff /> : <Mic />}
+          {audible ? <Volume2 /> : <VolumeX />}
+          {table && <span className="mic-indicator">{muted ? <MicOff /> : <Mic />}</span>}
         </button>
         {open &&
           createPortal(
-            <Dialog title={t.title} close={() => setOpen(false)}>
+            <Dialog title={sr.sound} close={() => setOpen(false)}>
               <div className="voice-panel">
+                {table && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      call.current?.status(muted, audible);
+                      setDeaf(audible);
+                      toggleEffects(!audible);
+                    }}
+                  >
+                    {audible ? <VolumeX /> : <Volume2 />}
+                    {audible ? sr.muteAll : sr.unmuteAll}
+                  </button>
+                )}
+                <button type="button" onClick={() => toggleEffects(!effects)}>
+                  {effects ? <VolumeX /> : <Volume2 />}
+                  {effects ? sr.muteGame : sr.unmuteGame}
+                </button>
                 {error && <p role="alert">{error}</p>}
                 <button
                   type="button"
@@ -103,6 +129,7 @@ export function useVoice(
                 >
                   {sr.soundTest}
                 </button>
+                <h3>{t.title}</h3>
                 {!table ? (
                   <>
                     <p>{t.notice}</p>

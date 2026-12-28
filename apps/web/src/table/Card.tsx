@@ -1,3 +1,4 @@
+import { Rays } from "./Ornaments.tsx";
 import { RANKS, rank, suit } from "@kinezi/engine";
 
 const shapes = [
@@ -15,9 +16,7 @@ export function Suit({ index }: { index: number }) {
 }
 function Pip({ s, x, y, w }: { s: number; x: number; y: number; w: number }) {
   return (
-    <g
-      transform={`translate(${x} ${y}) rotate(${y > 72 ? 180 : 0}) scale(${w / 24}) translate(-12 -12)`}
-    >
+    <g transform={`translate(${x} ${y}) scale(${w / 24}) translate(-12 -12)`}>
       <path fill="currentColor" d={shapes[s]} />
     </g>
   );
@@ -53,32 +52,6 @@ function Court({ face, s }: { face: string; s: number }) {
   );
 }
 
-function Pattern({ n, s }: { n: number; s: number }) {
-  if (n === 1 || n === 2)
-    return (
-      <>
-        <Pip s={s} x={50} y={n === 1 ? 72 : 44} w={n === 1 ? 48 : 30} />
-        {n === 2 && <Pip s={s} x={50} y={100} w={30} />}
-      </>
-    );
-  const rows = n < 6 ? [31, 113] : n < 9 ? [31, 72, 113] : [28, 57, 87, 116];
-  const mid =
-    n === 5 || n === 9 ? [72] : n === 7 ? [51] : n === 8 ? [51, 93] : n === 10 ? [42, 102] : [];
-  return (
-    <>
-      {rows.map((y) => (
-        <g key={y}>
-          <Pip s={s} x={34} y={y} w={18} />
-          <Pip s={s} x={66} y={y} w={18} />
-        </g>
-      ))}
-      {mid.map((y) => (
-        <Pip key={y} s={s} x={50} y={y} w={18} />
-      ))}
-    </>
-  );
-}
-
 export function Card({ id }: { id: number }) {
   const r = rank(id),
     s = suit(id),
@@ -86,45 +59,46 @@ export function Card({ id }: { id: number }) {
   const index = (
     <g>
       <text
-        x="13"
-        y="25"
+        x="19"
+        y="37"
         textAnchor="middle"
         fill="currentColor"
         fontWeight="700"
-        fontSize={face === "10" ? 23 : 27}
+        fontSize="43"
+        textLength={face === "10" ? 34 : undefined}
+        lengthAdjust="spacingAndGlyphs"
         letterSpacing="-1.2"
       >
         {face}
       </text>
-      <Pip x={13} y={38} w={18} s={s} />
+      <Pip x={19} y={55} w={24} s={s} />
     </g>
   );
   return (
     <svg className={`face ${s < 2 ? "red" : ""}`} aria-hidden="true" viewBox="0 0 100 144">
       {index}
-      <g transform="rotate(180 50 72)">{index}</g>
+
       {r >= 7 && r <= 9 ? (
-        <>
+        <g transform="translate(15 0)">
           <rect x="23" y="9" width="54" height="126" fill="#f9ebca" stroke="#ad8f52" />
           <Court face={face} s={s} />
           <g transform="rotate(180 50 72)">
             <Court face={face} s={s} />
           </g>
           <path d="M23 70H77V74H23Z" fill="#243443" />
-        </>
+        </g>
       ) : (
-        <Pattern n={face === "A" ? 1 : Number(face)} s={s} />
+        <Pip s={s} x={55} y={97} w={64} />
       )}
     </svg>
   );
 }
 
 export function Backs({ count }: { count: number }) {
-  const n = count;
   return (
     <div aria-hidden="true" className="backs">
-      {Array.from({ length: n }, (_, i) => {
-        const offset = i - (n - 1) / 2;
+      {Array.from({ length: count }, (_, i) => {
+        const offset = i - (count - 1) / 2;
         return (
           <span
             key={offset}
@@ -132,7 +106,7 @@ export function Backs({ count }: { count: number }) {
               transform: `translateX(${offset * 64}%) translateY(${offset * offset * 0.11}%) rotate(${offset * 0.85}deg)`,
             }}
           >
-            <Suit index={3} />
+            <Rays />
           </span>
         );
       })}

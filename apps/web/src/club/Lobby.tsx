@@ -5,12 +5,14 @@ import {
   type LobbyView,
   lobby,
 } from "@kinezi/protocol/lobby";
-import { Eye, ArrowRight, Bot, Check, Plus, UserRound } from "lucide-react";
+import { Eye, ArrowRight, Bot, Check, Plus, UserRound, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { sr } from "../i18n/sr.ts";
+import { Dialog } from "../table/Dialogs.tsx";
 import { Network } from "../network/Network.tsx";
 import { Suit } from "../table/Card.tsx";
+import { CardFan, Corners, Wordmark } from "../table/Ornaments.tsx";
 import { Chat } from "./Chat.tsx";
 import { refreshIfChanged } from "./fresh.ts";
 import { History } from "./History.tsx";
@@ -39,6 +41,7 @@ export function Lobby({
   showAccount: () => void;
   expired: () => void;
 }) {
+  const [rosterOpen, setRosterOpen] = useState(false);
   const [upgrade, setUpgrade] = useState(false);
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
@@ -219,25 +222,36 @@ export function Lobby({
   const online = new Set(data?.online.map((p) => p.id));
   const seated = data?.tables.some((r) => r.status !== "finished" || seconds(r) > 0);
   const others = listings.filter((row) => !data?.tables.some((table) => table.id === row.id));
+  const currentPlayer = data?.online.find((p) => p.id === player);
+  const roster = data?.online.map((p) => (
+    <div className="friend" key={p.id}>
+      <i />
+      <Mini photo={p.photo} seat={0} />
+      {p.name}
+      {p.id === player && <small>{sr.you}</small>}
+    </div>
+  ));
+  const account = () => {
+    voice.leave();
+    showAccount();
+  };
+  const create = () => send({ type: "create", requestId: createRequest.current });
+  const showSection = (id: string) =>
+    document.getElementById(id)?.scrollIntoView({ block: "start" });
   return (
-    <main className="lobby">
+    <main className="lobby" id="lobby">
       <div className="lobby-frame">
         <div className="lobby-nav">
-          <div className="brand">
-            <Suit index={3} />
-            {sr.title}
-          </div>
+          <Wordmark />
           {voice.button}
           <Chat player={player} socket={socket} connected={connected} />
           <button
             type="button"
-            onClick={() => {
-              voice.leave();
-              showAccount();
-            }}
+            className="account-button"
+            aria-label={currentPlayer ? `${t.account} · ${currentPlayer.name}` : t.account}
+            onClick={account}
           >
-            <UserRound />
-            {t.account}
+            <Mini photo={currentPlayer?.photo} seat={0} />
           </button>
         </div>
         {upgrade && (
@@ -247,12 +261,25 @@ export function Lobby({
         )}
         <div className="lobby-heading">
           <div>
-            <small>{connected ? t.online : sr.connecting}</small>
             <h1>{t.title}</h1>
+            <div className="online-count" data-online={connected}>
+              {connected && <b>{data?.online.length ?? 0}</b>}
+              <small>{connected ? t.online : sr.connecting}</small>
+            </div>
           </div>
+          <CardFan />
+        </div>
+        <div className="lobby-shortcuts">
           <button
             type="button"
-            className="primary"
+            disabled={disabled}
+            onClick={() => (seated ? showSection("my-table") : create())}
+          >
+            {seated ? <Suit index={3} /> : <Plus />}
+            {seated ? t.myTable : t.newTable}
+          </button>
+          <button
+            type="button"
             onClick={() => {
               voice.leave();
               practice();
@@ -264,22 +291,13 @@ export function Lobby({
         </div>
         <div className="lobby-grid">
           <aside>
-            <History />
-            <Leaderboard />
             <h2>
               {t.here} · {data?.online.length ?? 0}
             </h2>
-            {data?.online.map((p) => (
-              <div className="friend" key={p.id}>
-                <i />
-                <Mini photo={p.photo} seat={0} />
-                {p.name}
-                {p.id === player && <small>{sr.you}</small>}
-              </div>
-            ))}
+            {roster}
           </aside>
           <section>
-            <h2>{t.myTables}</h2>
+            <h2>{t.tables}</h2>
             {notice && <p role="status">{notice}</p>}
             {error && <p role="alert">{error}</p>}
             {data?.tables.map((table) => {
@@ -299,12 +317,13 @@ export function Lobby({
               );
               const voted = table.votes.includes(player);
               return (
-                <article key={id}>
+                <article id="my-table" key={id} data-state={table.status}>
+                  <Corners />
                   <h3>
                     {t.titleFor(host?.name ?? "")}
                     <small>
                       {table.status === "playing" && listing?.deal
-                        ? sr.deal + " " + listing?.deal + "/9 · "
+                        ? `${sr.deal} ${listing.deal}/9 · `
                         : null}
                       {present.length}/3
                     </small>
@@ -314,9 +333,18 @@ export function Lobby({
                     return (
                       <div className="seat-row" key={index}>
                         {seat ? (
-                          <Mini photo={seat.photo} seat={index} />
+                          <div className="seat-portrait">
+                            <Mini photo={seat.photo} seat={index} />
+                            {seat.ready && table.status !== "playing" && (
+                              <i>
+                                <Check />
+                              </i>
+                            )}
+                          </div>
                         ) : (
-                          <Suit index={index + 1} />
+                          <span className="empty-seat">
+                            <Plus />
+                          </span>
                         )}
                         <strong>
                           {seat && table.status === "playing" && (
@@ -325,7 +353,7 @@ export function Lobby({
                           {seat?.name ?? (table.status === "waiting" ? t.open : t.reserved)}
                         </strong>
                         {seat && (
-                          <span>
+                          <span className="seat-state">
                             {!online.has(seat.id)
                               ? t.offline
                               : table.status === "playing"
@@ -477,7 +505,8 @@ export function Lobby({
               const host = names[0] ?? "";
               const open = status === "waiting" && names.length < 3;
               return (
-                <article key={id} className="directory-table">
+                <article key={id} className="directory-table" data-state={status}>
+                  <Corners />
                   <h3>
                     {t.titleFor(host)}
                     <small>{names.length}/3</small>
@@ -487,7 +516,9 @@ export function Lobby({
                       {names[index] ? (
                         <Mini photo={photos?.[index]} seat={index} />
                       ) : (
-                        <Suit index={index + 1} />
+                        <span className="empty-seat">
+                          <Plus />
+                        </span>
                       )}
                       <strong>
                         {status === "playing" && names[index] && (
@@ -538,7 +569,7 @@ export function Lobby({
               type="button"
               className="open-table"
               disabled={disabled || seated}
-              onClick={() => send({ type: "create", requestId: createRequest.current })}
+              onClick={create}
             >
               <Plus />
               <span>
@@ -547,8 +578,32 @@ export function Lobby({
               </span>
               <b>0/3</b>
             </button>
+            <History />
           </section>
         </div>
+        <nav className="club-tabs" aria-label={t.title}>
+          <button type="button" onClick={() => showSection("lobby")}>
+            <Suit index={3} />
+            {t.home}
+          </button>
+          <button type="button" onClick={() => setRosterOpen(true)} aria-haspopup="dialog">
+            <UsersRound />
+            {t.players}
+          </button>
+          <Leaderboard />
+          <button type="button" onClick={account}>
+            <UserRound />
+            {t.account}
+          </button>
+        </nav>
+        {rosterOpen && (
+          <Dialog
+            title={`${t.players} · ${data?.online.length ?? 0}`}
+            close={() => setRosterOpen(false)}
+          >
+            <div className="roster">{roster}</div>
+          </Dialog>
+        )}
       </div>
     </main>
   );

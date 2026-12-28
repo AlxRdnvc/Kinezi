@@ -33,21 +33,24 @@
 .voice-panel button[aria-pressed="true"] {
   color: var(--gold);
 }
-@media (max-width: 480px) {
-  .lobby-nav:has(.voice-toggle) .brand {
-    font-size: 15px;
-  }
-  .lobby-nav:has(.voice-toggle) button {
-    padding-inline: 6px;
-  }
-  .network:has(.voice-toggle) .nav-buttons {
-    gap: 2px;
-  }
-  .network:has(.voice-toggle) .nav-buttons > button:not(.take) {
-    width: 32px;
-  }
-  .network:has(.voice-toggle) .progress {
-    font-size: 11px;
-    text-align: center;
-  }
+
+.voice-toggle {
+  position: relative;
+}
+.voice-toggle .mic-indicator {
+  position: absolute;
+  right: -3px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  color: #061911;
+  background: var(--gold);
+  border-radius: 50%;
+  width: 17px;
+  height: 17px;
+}
+.voice-toggle .mic-indicator svg {
+  width: 13px;
+  height: 13px;
+  color: inherit;
 }

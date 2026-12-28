@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { LocalTable } from "./local/LocalTable.tsx";
 import "./styles.css";
+import "./theme.css";
 import { localText } from "./i18n/sr.ts";
 import { NewMatch } from "./local/NewMatch.tsx";
 

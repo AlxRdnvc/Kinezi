@@ -3,7 +3,7 @@ import { ArrowRight, LogOut } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { sr } from "../i18n/sr.ts";
-import { Suit } from "../table/Card.tsx";
+import { CardFan, Wordmark } from "../table/Ornaments.tsx";
 import { History } from "./History.tsx";
 import { effectsEnabled, setEffects, testSpeaker } from "../table/effects.ts";
 import { Avatars, saveAvatar } from "./Avatars.tsx";
@@ -14,6 +14,7 @@ import { Lobby } from "./Lobby.tsx";
 import { Stats } from "./Standings.tsx";
 import "../styles.css";
 import "./club.css";
+import "../theme.css";
 
 if ("serviceWorker" in navigator)
   void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
@@ -128,14 +129,9 @@ function Club() {
   return (
     <main className="club">
       <article>
-        <div className="brand">
-          <Suit index={3} />
-          {sr.title}
-        </div>
-        <div className="seals" aria-hidden="true">
-          {[0, 1, 2, 3].map((n) => (
-            <Suit key={n} index={n} />
-          ))}
+        <div className="club-banner">
+          <Wordmark />
+          {!player && <CardFan />}
         </div>
         <div className="club-body">
           {error && <p role="alert">{error}</p>}

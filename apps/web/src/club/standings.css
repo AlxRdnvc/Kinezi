@@ -4,15 +4,15 @@
   margin-bottom: 18px;
 }
 .standing {
-  background: #101d21;
+  background: #0a1a13;
   border-radius: 14px;
-  border: 1px solid #344a4b;
+  border: 1px solid var(--line-gold);
   padding: 14px;
   font-variant-numeric: tabular-nums;
 }
 .standing.mine {
-  background: #10382f;
-  border-color: #598778;
+  background: #0e3523;
+  border-color: var(--rim);
 }
 .standing-head {
   display: flex;

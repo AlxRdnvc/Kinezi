@@ -1,4 +1,4 @@
-import { useLayoutEffect, useEffect, useRef, useState, type RefObject } from "react";
+import { memo, useLayoutEffect, useEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { Socket } from "socket.io-client";
 import {
@@ -12,12 +12,31 @@ import {
 } from "lucide-react";
 import { chatLog, chatMessage, type ChatMessage } from "@kinezi/protocol/lobby";
 import { sr } from "../i18n/sr.ts";
+import { mergeTableChat } from "./tableChat.ts";
 import "./chat.css";
 
 type Outgoing = { clientId: string; text: string };
 const t = sr.chat;
 const clock = new Intl.DateTimeFormat("sr-Latn-RS", { hour: "2-digit", minute: "2-digit" });
 const linger = 30_000;
+
+// Keep long conversations out of the render path for typing and playing cards.
+const MessageHistory = memo(function MessageHistory({
+  messages,
+  player,
+}: {
+  messages: ChatMessage[];
+  player: string | undefined;
+}) {
+  return messages.map((m) => (
+    <div key={m.id} className={m.author.id === player ? "mine-message" : "their-message"}>
+      <strong>{m.author.id === player ? sr.youChat : m.author.name}</strong>{" "}
+      <time dateTime={m.sentAt}>{clock.format(new Date(m.sentAt))}</time>
+      {m.author.id === player && <CheckCheck size={14} aria-hidden="true" />}
+      <p dir="auto">{m.text}</p>
+    </div>
+  ));
+});
 
 function FeltMessages({
   messages,
@@ -40,7 +59,7 @@ function FeltMessages({
       onClick={show}
     >
       <span className="felt-lines" aria-live="polite" aria-relevant="additions">
-        {messages.slice(-3).map(({ id, author, text }) => (
+        {messages.map(({ id, author, text }) => (
           <span className="felt-line" key={id}>
             <strong
               data-author={
@@ -174,7 +193,10 @@ export function Chat({
     const receive = (raw: unknown) => {
       const result = chatMessage.safeParse(raw);
       if (!result.success) return;
-      setMessages((old) => [...old, result.data].slice(-50));
+      setMessages((old) => {
+        const next = [...old, result.data];
+        return table ? next : next.slice(-50);
+      });
       if (table) setUntil(Date.now() + linger);
       if (result.data.author.id === player) return;
       if (dialog.current?.open && !bottom.current) setBelow(true);
@@ -188,7 +210,7 @@ export function Chat({
       if (disposed || error) return;
       const data = chatLog.safeParse(raw);
       if (!data.success) return;
-      setMessages(data.data);
+      setMessages((old) => (table ? mergeTableChat(old, data.data) : data.data));
       // Rejoining must not give old history another 30 seconds on the felt.
       const latest = data.data.at(-1);
       if (table) setUntil(latest ? Math.min(Date.now(), Date.parse(latest.sentAt)) + linger : 0);
@@ -343,7 +365,7 @@ export function Chat({
         messages.length > 0 &&
         !open &&
         createPortal(
-          <FeltMessages messages={messages} player={player} show={() => setOpen(true)} />,
+          <FeltMessages messages={messages.slice(-3)} player={player} show={() => setOpen(true)} />,
           felt,
         )}
       {!table &&
@@ -404,17 +426,7 @@ export function Chat({
               }}
             >
               {!pending.length && !messages.length && <p>{t.empty}</p>}
-              {messages.map((m) => (
-                <div
-                  key={m.id}
-                  className={m.author.id === player ? "mine-message" : "their-message"}
-                >
-                  <strong>{m.author.id === player ? sr.youChat : m.author.name}</strong>{" "}
-                  <time dateTime={m.sentAt}>{clock.format(new Date(m.sentAt))}</time>
-                  {m.author.id === player && <CheckCheck size={14} aria-hidden="true" />}
-                  <p dir="auto">{m.text}</p>
-                </div>
-              ))}
+              <MessageHistory messages={messages} player={player} />
               {pending.map((item) => (
                 <div key={item.clientId} aria-busy="true">
                   <strong>{sr.pending}</strong>

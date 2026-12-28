@@ -1,4 +1,4 @@
-import { createPortal } from "react-dom";
+import { DealProgress } from "../table/Ornaments.tsx";
 import { SoundButton } from "../table/SoundButton.tsx";
 import { useMoveFeedback } from "../table/effects.ts";
 import { useStrongest } from "../table/useStrongest.ts";
@@ -9,7 +9,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { io, type Socket } from "socket.io-client";
 import { ack, state, observation, type State, type Intent } from "@kinezi/protocol";
 import type { Action } from "@kinezi/engine";
-import { ChartNoAxesColumn, BookOpen, Wifi, WifiOff } from "lucide-react";
+import { ChartNoAxesColumn, BookOpen, ChevronLeft, Wifi, WifiOff } from "lucide-react";
 import { sr } from "../i18n/sr.ts";
 import { Suit, Backs } from "../table/Card.tsx";
 import { Felt, Player } from "../table/Felt.tsx";
@@ -156,6 +156,7 @@ export function Network({
           <p>{sr.connecting}</p>
           {back && (
             <button type="button" onClick={back}>
+              <ChevronLeft />
               {sr.lobby.back}
             </button>
           )}
@@ -163,7 +164,6 @@ export function Network({
       </main>
     );
   const { view, control, online, matchId, tableId: activeId, version } = snapshot;
-  const rail = composer?.parentElement?.querySelector(".rail");
   const locked = strongest || !!held || !connected || !control || !!pending;
   function submit(move: Action | { type: "next" }) {
     if (locked || busy.current || !client.current?.connected || snapshot !== last.current) return;
@@ -198,6 +198,7 @@ export function Network({
         <div className="brand-group">
           {back ? (
             <button className="back" type="button" onClick={back}>
+              <ChevronLeft />
               {sr.lobby.back}
             </button>
           ) : (
@@ -211,27 +212,9 @@ export function Network({
             {status}
           </span>
         </div>
-        <div className="progress">
-          <strong className="deal-label">{sr.deal} </strong>
-          <b>{view.deal}</b> <span>/ 9</span>
-        </div>
+        <DealProgress deal={view.deal} />
         <div className="nav-buttons flex items-center">
-          <SoundButton />
-          {!observer && connected && !control && view.turn === null && (
-            <button
-              type="button"
-              className="take"
-              onClick={() =>
-                client.current?.emit("table:control", { tableId: activeId, takeOver: true })
-              }
-            >
-              {sr.takeover}
-            </button>
-          )}
-          {voice}
-          {tableId && (
-            <Chat player={player} composer={composer} socket={client} connected={connected} table />
-          )}
+          {voice ?? <SoundButton />}
           <button
             type="button"
             disabled={!!held}
@@ -241,26 +224,30 @@ export function Network({
             <ChartNoAxesColumn />
             <span>{sr.scores}</span>
           </button>
-          <button
-            type="button"
-            disabled={!!held}
-            aria-label={sr.rules}
-            onClick={() => setPanel("rules")}
-          >
-            <BookOpen />
-            <span>{sr.rules}</span>
-          </button>
+          {tableId && (
+            <Chat player={player} composer={composer} socket={client} connected={connected} table />
+          )}
+          {!tableId && (
+            <button
+              type="button"
+              disabled={!!held}
+              aria-label={sr.rules}
+              onClick={() => setPanel("rules")}
+            >
+              <BookOpen />
+              <span>{sr.rules}</span>
+            </button>
+          )}
         </div>
       </header>
-      <Felt strongest={strongest} view={view} covered={observer} online={online} />
-      {arrival &&
-        rail &&
-        createPortal(
-          <div className="watch-notice" role="status">
-            {sr.lobby.watching(arrival)}
-          </div>,
-          rail,
-        )}
+      <Felt
+        strongest={strongest}
+        view={view}
+        covered={observer}
+        online={online}
+        arrival={arrival}
+        notice={!connected || pending || (!observer && (!control || message)) ? status : ""}
+      />
       {observer ? (
         <section className="watch-seat">
           <div className="opponent">
@@ -282,6 +269,17 @@ export function Network({
           inert={!!held}
           style={held ? { visibility: "hidden" } : undefined}
         >
+          {connected && !control && (
+            <button
+              type="button"
+              className="take"
+              onClick={() =>
+                client.current?.emit("table:control", { tableId: activeId, takeOver: true })
+              }
+            >
+              {sr.takeover}
+            </button>
+          )}
           <button type="button" onClick={() => setPanel("scores")}>
             {sr.scoreboard}
           </button>
@@ -315,6 +313,12 @@ export function Network({
             <Rules />
           ) : (
             <Scores view={view} locked={locked} advance={observer ? undefined : next} />
+          )}
+          {tableId && panel === "scores" && (
+            <button className="rules-link" type="button" onClick={() => setPanel("rules")}>
+              <BookOpen />
+              {sr.rules}
+            </button>
           )}
           {back && panel === "scores" && view.phase === "finished" && (
             <>

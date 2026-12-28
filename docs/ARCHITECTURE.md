@@ -1,5 +1,11 @@
 # System design
 
+## Club interface, 2026-12-28
+
+The table, practice and spectator screens share the same card faces, public card backs, deal progress and bottom status area. Three groups of three marks track the nine deals. The status area preserves the turn or the winning play when a spectator arrives. On the live table, players can open the scores and rules, sound controls and message history from the header. Muting all playback changes move effects and incoming voice only. Microphone transmission is controlled separately.
+
+The felt shows the last three messages for 30 seconds after activity. The translucent preview occupies a reserved region, with an independent composer below the controls. The open table keeps messages received in that view in memory and merges the server's recent window by message ID on reconnect. Leaving the view discards this local history. No game state, persistent message storage or protocol changes are required.
+
 ## Hosted club override, 2026-12-27
 
 This supersedes earlier invitation, recovery, table creation and direct-only voice requirements. The owner requested a fresh, trust-based club. POST /api/v1/login accepts only a name. NFKC normalization, whitespace cleanup and lowercasing determine the unique player lookup. The HttpOnly kinezi_name cookie contains the normalized name, with no authentication secret. Any visitor can assume any identity, including host privileges and access to that player's hand. Never restore legacy profiles into this public mode.

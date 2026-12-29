@@ -100,7 +100,10 @@ test("name login, stats, logout and reuse across independent browser sessions", 
               self: true,
               matches: 4,
               wins: 2,
-              draws: 1,
+              draws: 0,
+              seconds: 1,
+              thirds: 1,
+              photo: null,
               deals: 5,
               penalties: 75,
             },
@@ -110,7 +113,10 @@ test("name login, stats, logout and reuse across independent browser sessions", 
               self: false,
               matches: 2,
               wins: 0,
-              draws: 1,
+              draws: 0,
+              seconds: 1,
+              thirds: 1,
+              photo: null,
               deals: 5,
               penalties: 40,
             },
@@ -123,10 +129,10 @@ test("name login, stats, logout and reuse across independent browser sessions", 
     await expect(owner.locator(".mine dd")).toHaveText([
       "4",
       "2",
+      "1",
+      "1",
       "50,0%",
       "5",
-      "1",
-      "1",
       "75",
       "18,75",
     ]);
@@ -204,10 +210,10 @@ test("name login, stats, logout and reuse across independent browser sessions", 
     await expect(owner.locator(".club .mine dd")).toHaveText([
       "4",
       "2",
+      "1",
+      "1",
       "50,0%",
       "5",
-      "1",
-      "1",
       "75",
       "18,75",
     ]);
@@ -418,6 +424,30 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await b.getByRole("button", { name: "Pridruži se stolu · Tea" }).click();
     await expect(b.getByRole("checkbox")).toBeVisible();
     await visitor.close();
+    await owner.getByRole("button", { name: "Igrači", exact: true }).click();
+    await expect(owner.locator(".roster .friend").filter({ hasText: "Tea" })).toContainText(
+      "Van mreže",
+    );
+    await owner.keyboard.press("Escape");
+    await owner.getByText("Moj profil").click();
+    await owner.locator(".family-admin summary").click();
+    const check = owner.locator(".family-admin").getByRole("checkbox", { name: "Nikola" });
+    const familyUrl = `${origin}/api/v1/standings?group=radanovici`;
+    await check.check();
+    await expect.poll(async () => (await b.request.get(familyUrl)).status()).toBe(200);
+    assert.equal(
+      (
+        await b.request.put(`${origin}/api/v1/family`, {
+          headers: { Origin: origin },
+          data: { id: randomUUID(), family: true },
+        })
+      ).status(),
+      403,
+    );
+    await check.uncheck();
+    await expect.poll(async () => (await b.request.get(familyUrl)).status()).toBe(403);
+    await owner.getByText("U lobi", { exact: true }).click();
+
     await expect(b.getByText("Zatvori sto")).toBeVisible();
     await expect(owner.locator(".directory-table")).not.toContainText("Tea");
     await b.goto("about:blank");

@@ -1,4 +1,4 @@
-import { type Member, member, name } from "@kinezi/protocol/identity";
+import { type Member, member, name, normalizeName } from "@kinezi/protocol/identity";
 import { ArrowRight, LogOut } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -11,6 +11,7 @@ import { Photo } from "./Photo.tsx";
 import { Install } from "./Install.tsx";
 import { LocalTable } from "../local/LocalTable.tsx";
 import { Lobby } from "./Lobby.tsx";
+import { Players } from "./Players.tsx";
 import { Stats } from "./Standings.tsx";
 import "../styles.css";
 import "./club.css";
@@ -39,6 +40,7 @@ function Club() {
   const [avatar, setAvatar] = useState<number>();
   const [player, setPlayer] = useState<Member | null>();
   const [practice, setPractice] = useState(false);
+  const [revision, refresh] = useState(0);
   const [profile, setProfile] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -154,7 +156,13 @@ function Club() {
                 </button>
               </div>
               <Install />
-              <Stats personal />
+              {normalizeName(player.name) === "cole" && (
+                <details className="family-admin">
+                  <summary>{sr.standings.manage}</summary>
+                  <Players changed={() => refresh((n) => n + 1)} />
+                </details>
+              )}
+              <Stats key={revision} personal />
               <History />
               <button className="primary" type="button" onClick={() => setProfile(false)}>
                 {sr.lobby.back}

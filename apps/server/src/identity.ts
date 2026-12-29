@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { makePhoto } from "./photo.ts";
 import { PHOTO_SIZE } from "@kinezi/protocol/identity";
-import { clubStandings, hasFamilyAccess } from "./standings.ts";
+import { clubStandings } from "./standings.ts";
 import { historyFor } from "./store.ts";
 import { attachRooms } from "./rooms.ts";
 
@@ -10,7 +10,13 @@ import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import cookie from "@fastify/cookie";
 import rateLimit from "@fastify/rate-limit";
 import serve from "@fastify/static";
-import { login, member, normalizeName } from "@kinezi/protocol/identity";
+import {
+  login,
+  member,
+  normalizeName,
+  directoryMembers,
+  familyChange,
+} from "@kinezi/protocol/identity";
 import type { Database } from "./db.ts";
 
 // The name is a browser preference, not proof of identity.
@@ -107,7 +113,8 @@ export async function clubApp(db: Database, origin: string) {
     if (!input.success) return fail(res, 400, "INVALID");
     const name = input.data.name;
     const key = normalizeName(name);
-    const [player] = await db`insert into players(name,normalized) values(${name},${key})
+    const [player] =
+      await db`insert into players(name,normalized,family) values(${name},${key},${key === "cole"})
       on conflict(normalized) do update set normalized=excluded.normalized
       where players.disabled_at is null returning id,name,photo_id as photo`;
     if (!player) return fail(res, 403, "DENIED");
@@ -118,10 +125,32 @@ export async function clubApp(db: Database, origin: string) {
     res.clearCookie(cookieName, options);
     return ok({ revoked: true });
   });
+  app.get("/api/v1/players", async (req, res) => {
+    const player = await current(db, req);
+    if (!player) return fail(res, 401, "UNAUTHORIZED");
+    const extra = normalizeName(player.name) === "cole" ? db`, family` : db``;
+    return ok(
+      directoryMembers.parse(
+        await db`select id,name,photo_id as photo ${extra} from players where disabled_at is null order by normalized`,
+      ),
+    );
+  });
+  app.put("/api/v1/family", limited, async (req, res) => {
+    const player = await current(db, req);
+    if (!player) return fail(res, 401, "UNAUTHORIZED");
+    if (normalizeName(player.name) !== "cole") return fail(res, 403, "FORBIDDEN");
+    const input = familyChange.safeParse(req.body);
+    if (!input.success || input.data.id === player.id) return fail(res, 400, "INVALID");
+    const changed =
+      await db`update players set family=${input.data.family} where id=${input.data.id} and disabled_at is null returning id`;
+    if (!changed.length) return fail(res, 404, "MISSING");
+    return ok(input.data);
+  });
   app.get("/api/v1/standings", async (req, res) => {
     const player = await current(db, req);
     if (!player) return fail(res, 401, "UNAUTHORIZED");
-    const allowed = hasFamilyAccess(normalizeName(player.name));
+    const allowed =
+      (await db`select family from players where id=${player.id}`)[0]?.family === true;
     const family = (req.query as { group?: unknown }).group === "radanovici";
     if (family && !allowed) return fail(res, 403, "FORBIDDEN");
     return { ...ok(await clubStandings(db, player.id, family)), familyAccess: allowed };

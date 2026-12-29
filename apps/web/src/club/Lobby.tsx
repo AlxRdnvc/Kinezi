@@ -21,14 +21,7 @@ import { Leaderboard } from "./Standings.tsx";
 import { useVoice } from "./Voice.tsx";
 import "./lobby.css";
 
-import { Portrait } from "../table/Portrait.tsx";
-function Mini({ photo, seat }: { photo: string | null | undefined; seat: number }) {
-  return (
-    <div className="mini-face">
-      {photo ? <img src={`/api/v1/photo/${photo}`} alt="" /> : <Portrait seat={seat} />}
-    </div>
-  );
-}
+import { Mini, Players } from "./Players.tsx";
 const t = sr.lobby;
 export function Lobby({
   player,
@@ -598,11 +591,8 @@ export function Lobby({
           </button>
         </nav>
         {rosterOpen && (
-          <Dialog
-            title={`${t.players} · ${data?.online.length ?? 0}`}
-            close={() => setRosterOpen(false)}
-          >
-            <div className="roster">{roster}</div>
+          <Dialog title={t.players} close={() => setRosterOpen(false)}>
+            <Players online={online} />
           </Dialog>
         )}
       </div>

@@ -585,3 +585,31 @@
 .roster .friend + .friend {
   border-top: 1px solid #ffffff17;
 }
+.family-admin {
+  border: 1px solid var(--line-gold);
+  border-radius: 14px;
+  padding: 12px;
+  margin-block: 12px;
+}
+.family-admin summary {
+  cursor: pointer;
+  color: var(--gold);
+  font-weight: 600;
+}
+.roster .friend strong {
+  flex: 1;
+  min-width: 0;
+}
+.roster .friend small {
+  color: #b4c7c0;
+  white-space: nowrap;
+}
+.roster .friend small[data-present="true"] {
+  color: #65eaa0;
+}
+.family-admin .friend input {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--gold);
+  flex: none;
+}

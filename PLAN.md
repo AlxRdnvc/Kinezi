@@ -1,6 +1,8 @@
 # KINEZI development plan
 
-**2026-12-29 · Phase 8 hosted trial · 32 of 40 tasks completed.** The hosted trial uses Render Free and Neon Free in Frankfurt.
+**2026-12-30 · Phase 8 hosted trial · 32 of 40 tasks completed.** The hosted trial uses Render Free and Neon Free in Frankfurt.
+
+**2026-12-30 membership and placements** — Migration 0004 stores group membership on profiles, including the existing Cyrillic Radan profile. Cole can edit other members. Show registered players with presence, avatars and two rows of statistics ranked by first-place rate. Passed pnpm check (58 tests, 18.7 s), pnpm build and KINEZI_LOCAL_DB=1 node --test tests/club.integration.ts tests/release.integration.ts apps/server/tests/database.integration.ts (4 tests, 48.9 s, 56.5 s including build). Verified addition, revocation, non-admin denial, offline listing and placement totals. Verify deployed assets and classification of the two December 29 matches. Name-only login still allows impersonation.
 
 **2026-12-29 standings and chat** — Split completed matches by current family membership for personal stats and ranking. Name-only access cannot authenticate a real person. Moved lobby chat to the bottom bar, added viewport-aware full history, fixed the quick composer, wrapped felt messages in ten-second bursts, locked scores for five seconds and simplified sorting to rank. Passed pnpm check (58 tests, 14 s), pnpm test:e2e (21 tests, 6.9 min), pnpm build and KINEZI_LOCAL_DB=1 node --test tests/club.integration.ts tests/release.integration.ts apps/server/tests/database.integration.ts (4 tests, 43.1 s, 50.1 s including build). Covered simulated viewport shrink, small-screen overlap, chat expiry and restart, mixed membership and access denial. Verify production assets and physical iOS and Android keyboard behavior in browsers and installed apps.
 

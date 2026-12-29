@@ -1,0 +1,86 @@
+import { useEffect, useState } from "react";
+import { directoryMembers, normalizeName } from "@kinezi/protocol/identity";
+import { sr } from "../i18n/sr.ts";
+import { Portrait } from "../table/Portrait.tsx";
+
+export function Mini({ photo, seat = 0 }: { photo: string | null | undefined; seat?: number }) {
+  return (
+    <div className="mini-face">
+      {photo ? <img src={`/api/v1/photo/${photo}`} alt="" /> : <Portrait seat={seat} />}
+    </div>
+  );
+}
+
+export function Players({ online, changed }: { online?: Set<string>; changed?: () => void }) {
+  const [players, setPlayers] = useState<ReturnType<typeof directoryMembers.parse>>();
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const res = await fetch("/api/v1/players", {
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        if (!res.ok) throw Error();
+        const rows = directoryMembers.parse((await res.json()).data);
+        if (!controller.signal.aborted) {
+          setPlayers(rows);
+          setFailed(false);
+        }
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, []);
+  async function update(id: string, family: boolean) {
+    const previous = players;
+    setPlayers((old) => old?.map((p) => (p.id === id ? { ...p, family } : p)));
+    setBusy(true);
+    setFailed(false);
+    try {
+      const res = await fetch("/api/v1/family", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, family }),
+      });
+      if (!res.ok) throw Error();
+
+      changed?.();
+    } catch {
+      setPlayers(previous);
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="roster">
+      {failed && <p role="alert">{sr.club.unavailable}</p>}
+      {!players && !failed && <p role="status">{sr.club.loading}</p>}
+      {players?.map((p) => (
+        <div className="friend" key={p.id}>
+          <Mini photo={p.photo} />
+          <strong>{p.name}</strong>
+          {online ? (
+            <small data-present={online.has(p.id)}>
+              {online.has(p.id) ? sr.online : sr.offline}
+            </small>
+          ) : (
+            <input
+              type="checkbox"
+              aria-label={p.name}
+              checked={!!p.family}
+              disabled={busy || normalizeName(p.name) === "cole"}
+              onChange={(e) => void update(p.id, e.target.checked)}
+            />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}

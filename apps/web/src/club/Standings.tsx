@@ -3,6 +3,7 @@ import { Trophy } from "lucide-react";
 import { standings, type Standings } from "@kinezi/protocol";
 import { sr } from "../i18n/sr.ts";
 import { Dialog } from "../table/Dialogs.tsx";
+import { Mini } from "./Players.tsx";
 import "./standings.css";
 
 const t = sr.standings;
@@ -78,17 +79,22 @@ function StatsRows({
         <div key={row.name} className={row.self ? "standing mine" : "standing"}>
           <div className="standing-head">
             <span>#{row.rank}</span>
+            <Mini photo={row.photo} />
             <strong>{personal ? t.personal : row.name}</strong>
             {!personal && row.self && <span>{sr.you}</span>}
           </div>
           <dl>
             {[
               [t.games, row.matches],
-              [t.wins, row.wins],
-              [t.rate, `${((100 * row.wins) / row.matches).toFixed(1).replace(".", ",")}%`],
+              [t.wins, row.wins + row.draws],
+              [t.seconds, row.seconds],
+              [t.thirds, row.thirds],
+              [
+                t.rate,
+                `${((100 * (row.wins + row.draws)) / row.matches).toFixed(1).replace(".", ",")}%`,
+              ],
               [t.deals, row.deals],
-              [t.draws, row.draws],
-              [t.losses, row.matches - row.wins - row.draws],
+
               [t.total, row.penalties],
               [t.average, (row.penalties / row.matches).toFixed(2).replace(".", ",")],
             ].map(([label, value]) => (

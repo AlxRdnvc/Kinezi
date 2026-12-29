@@ -7,7 +7,7 @@
   background: #0a1a13;
   border-radius: 14px;
   border: 1px solid var(--line-gold);
-  padding: 14px;
+  padding: clamp(6px, 2vw, 14px);
   font-variant-numeric: tabular-nums;
 }
 .standing.mine {
@@ -17,7 +17,7 @@
 .standing-head {
   display: flex;
   gap: 10px;
-  align-items: baseline;
+  align-items: center;
   color: var(--gold);
 }
 .standing-head strong {
@@ -27,19 +27,24 @@
 }
 .standing dl {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px 4px;
   margin-top: 12px;
 }
 .standing dt {
-  font-size: 12px;
+  display: flex;
+  align-items: end;
+  min-height: 2.4em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  font-size: clamp(10px, 2.8vw, 12px);
   color: #bbcfca;
 }
 .standing dd {
-  font-size: 18px;
+  font-size: clamp(13px, 3.6vw, 18px);
   font-weight: 600;
 }
-.standing dl div:last-child dd {
+.standing dl div:nth-child(5) dd {
   color: var(--gold);
 }
 

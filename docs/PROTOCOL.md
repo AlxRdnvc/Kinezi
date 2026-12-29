@@ -47,7 +47,7 @@ Authenticated `GET /api/v1/history` returns `{ok:true,data}` with up to 20 entri
 
 ## Club standings
 
-Authenticated `GET /api/v1/standings` returns `{ok:true,data}` with one row per player who has completed a club match. Fields are rank, name, self, matches, wins, draws, deals (deals won) and penalties. Only the current player's row has self set to true. The client derives losses, win percentage and mean penalties. Ranking uses all completed matches, independent of the history limit. A missing or invalid session receives HTTP 401.
+Authenticated `GET /api/v1/standings` returns `{ok:true,data,familyAccess}` with one row per player with completed matches in the selected group. General is the default. Only Cole, Sara and Radan can request `?group=radanovici`. Other authenticated names receive HTTP 403. Access relies on the club’s name-only login. All three seats must belong to the current server membership list for a match to count exclusively towards the family group. Mixed tables count exclusively towards General. Fields are rank, name, self, matches, wins, draws, deals (deals won) and penalties. Only the current player's row has self set to true. The client derives losses, win percentage and mean penalties. Ranking uses all completed matches in that group, independent of the history limit. A missing or invalid session receives HTTP 401.
 
 ## Implemented club sockets
 

@@ -11,7 +11,7 @@ const join = async (page: Page) => {
 test("three private clients survive takeover, a lost receipt and reconnect through nine deals", async ({
   browser,
 }) => {
-  test.setTimeout(240000);
+  test.setTimeout(320000);
   const pages = await Promise.all(
     [0, 1, 2].map(() => browser.newPage({ viewport: { width: 390, height: 844 } })),
   );
@@ -128,7 +128,7 @@ test("three private clients survive takeover, a lost receipt and reconnect throu
           return true;
         },
         [String(version), selector] as const,
-        { timeout: 7000 },
+        { timeout: 14000 },
       );
       const deadline = Date.now() + 5000;
       while (snapshots.some((s) => s.version !== version + 1)) {
@@ -211,6 +211,11 @@ test("both opponents see the full house before scoring", async ({ browser }) => 
         await expect(page.locator(".backs span")).toHaveCount(self === 1 ? 1 : 2);
         await expect(page.locator("dialog")).toHaveCount(0);
         await expect(page.locator("dialog")).toBeVisible({ timeout: 8500 });
+        const advance = page.locator("dialog .primary");
+        await expect(advance).toBeDisabled();
+        const start = Date.now();
+        await expect(advance).toBeEnabled({ timeout: 7000 });
+        expect(Date.now() - start).toBeGreaterThan(4500);
       } finally {
         await page.close();
       }

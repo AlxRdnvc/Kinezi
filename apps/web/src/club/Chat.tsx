@@ -18,7 +18,7 @@ import "./chat.css";
 type Outgoing = { clientId: string; text: string };
 const t = sr.chat;
 const clock = new Intl.DateTimeFormat("sr-Latn-RS", { hour: "2-digit", minute: "2-digit" });
-const linger = 30_000;
+const linger = 10_000;
 
 // Keep long conversations out of the render path for typing and playing cards.
 const MessageHistory = memo(function MessageHistory({
@@ -47,6 +47,20 @@ function FeltMessages({
   player: string | undefined;
   show: () => void;
 }) {
+  const lines = useRef<HTMLSpanElement>(null);
+  const newest = messages.at(-1)?.id;
+  useLayoutEffect(() => {
+    const el = lines.current;
+    if (!el || !newest) return;
+    const reveal = () => {
+      el.scrollTop =
+        el.scrollHeight - Math.max(el.clientHeight, el.lastElementChild?.clientHeight ?? 0);
+    };
+    reveal();
+    const resize = new ResizeObserver(reveal);
+    resize.observe(el);
+    return () => resize.disconnect();
+  }, [newest]);
   const others = [...new Set(messages.map((m) => m.author.id))]
     .filter((id) => id !== player)
     .sort();
@@ -58,7 +72,7 @@ function FeltMessages({
       aria-haspopup="dialog"
       onClick={show}
     >
-      <span className="felt-lines" aria-live="polite" aria-relevant="additions">
+      <span ref={lines} className="felt-lines" aria-live="polite" aria-relevant="additions">
         {messages.map(({ id, author, text }) => (
           <span className="felt-line" key={id}>
             <strong
@@ -97,7 +111,7 @@ export function Chat({
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [preview, setPreview] = useState<ChatMessage | null>(null);
-  const [until, setUntil] = useState(0);
+  const [{ until, count }, setBurst] = useState({ until: 0, count: 0 });
   const [unread, setUnread] = useState(0);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<Outgoing[]>([]);
@@ -107,83 +121,51 @@ export function Chat({
   const last = messages.at(-1)?.id;
   const rail = table ? composer?.parentElement?.querySelector(".rail") : null;
   const felt = rail?.querySelector(".felt");
-  // Keep the input mounted across history toggles and keyboard resizes.
-  useEffect(() => {
+  // Move only the composer when the software keyboard covers the table.
+  useLayoutEffect(() => {
     const viewport = window.visualViewport;
-    if (!composer || !viewport) return;
-    let frame = 0;
-    const follow = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        if (document.activeElement !== input.current || viewport.scale !== 1) return;
-        const delta =
-          composer.getBoundingClientRect().bottom - viewport.offsetTop - viewport.height;
-        if (delta > 0) {
-          input.current?.scrollIntoView({ block: "nearest" });
-          window.scrollBy(0, delta + 4);
-        }
-      });
-    };
-    viewport.addEventListener("resize", follow);
-    composer.addEventListener("focusin", follow);
-    return () => {
-      cancelAnimationFrame(frame);
-      viewport.removeEventListener("resize", follow);
-      composer.removeEventListener("focusin", follow);
-    };
-  }, [composer]);
-  useEffect(() => {
-    if (!table || (!open && !quick)) return;
-    const dismiss = () => {
-      setOpen(false);
-      setQuick(false);
-    };
-    const outside = (event: Event) => {
-      const node = event.target;
-      if (
-        node instanceof Node &&
-        !dialog.current?.contains(node) &&
-        !toggle.current?.contains(node) &&
-        !composer?.contains(node)
-      )
-        dismiss();
-    };
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        if (dialog.current?.contains(document.activeElement)) toggle.current?.focus();
-        dismiss();
+    if (!viewport) return;
+    const update = () => {
+      if (viewport.scale !== 1) return;
+      const sheet = dialog.current;
+      if (sheet) {
+        sheet.style.height = `${viewport.height}px`;
+        sheet.style.top = `${viewport.offsetTop}px`;
+        if (log.current && bottom.current) log.current.scrollTop = log.current.scrollHeight;
+      }
+      if (composer) {
+        const overlap =
+          document.activeElement === input.current && !open
+            ? Math.max(
+                0,
+                composer.getBoundingClientRect().bottom - viewport.offsetTop - viewport.height,
+              )
+            : 0;
+        composer.style.setProperty("--keyboard", `${overlap}px`);
       }
     };
-    let timeout = 0;
-    const panel = dialog.current;
-    const reset = () => {
-      clearTimeout(timeout);
-      timeout = window.setTimeout(() => {
-        if (
-          panel?.contains(document.activeElement) ||
-          (window.matchMedia("(hover:hover)").matches && panel?.matches(":hover")) ||
-          document.activeElement === input.current
-        )
-          reset();
-        else dismiss();
-      }, linger);
-    };
-    const channel = socket.current;
-    channel?.on("chat:message", reset);
-    reset();
-    panel?.addEventListener("scroll", reset, true);
-    document.addEventListener("pointerdown", outside, true);
-    document.addEventListener("focusin", outside);
-    document.addEventListener("keydown", handleEscape);
+    update();
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    composer?.addEventListener("focusin", update);
+    composer?.addEventListener("focusout", update);
     return () => {
-      clearTimeout(timeout);
-      channel?.off("chat:message", reset);
-      panel?.removeEventListener("scroll", reset, true);
-      document.removeEventListener("pointerdown", outside, true);
-      document.removeEventListener("focusin", outside);
-      document.removeEventListener("keydown", handleEscape);
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+      composer?.removeEventListener("focusin", update);
+      composer?.removeEventListener("focusout", update);
+      composer?.style.removeProperty("--keyboard");
     };
-  }, [table, open, quick, composer, socket]);
+  }, [composer, open]);
+  useEffect(() => {
+    if (!quick) return;
+    const dismiss = (event: Event) => {
+      if (event.target instanceof Node && !input.current?.form?.contains(event.target))
+        setQuick(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [quick]);
   const [failed, setFailed] = useState<Outgoing[]>([]);
   const bottom = useRef(true);
   useEffect(() => {
@@ -197,7 +179,13 @@ export function Chat({
         const next = [...old, result.data];
         return table ? next : next.slice(-50);
       });
-      if (table) setUntil(Date.now() + linger);
+      if (table) {
+        const now = Date.now();
+        setBurst((old) => ({
+          until: now + linger,
+          count: old.until > now ? Math.min(3, old.count + 1) : 1,
+        }));
+      }
       if (result.data.author.id === player) return;
       if (dialog.current?.open && !bottom.current) setBelow(true);
       if (!dialog.current?.open) {
@@ -211,9 +199,19 @@ export function Chat({
       const data = chatLog.safeParse(raw);
       if (!data.success) return;
       setMessages((old) => (table ? mergeTableChat(old, data.data) : data.data));
-      // Rejoining must not give old history another 30 seconds on the felt.
       const latest = data.data.at(-1);
-      if (table) setUntil(latest ? Math.min(Date.now(), Date.parse(latest.sentAt)) + linger : 0);
+      if (table && latest) {
+        const end = Math.min(Date.now(), Date.parse(latest.sentAt)) + linger;
+        let length = 1;
+        const recent = data.data.slice(-3).reverse();
+        for (const [i, m] of recent.entries()) {
+          const previous = recent[i + 1];
+          if (!previous || Date.parse(m.sentAt) - Date.parse(previous.sentAt) >= linger) break;
+          length++;
+        }
+        if (end > Date.now())
+          setBurst((old) => (old.until >= end ? old : { until: end, count: length }));
+      }
     });
     return () => {
       disposed = true;
@@ -226,7 +224,7 @@ export function Chat({
     const check = () => {
       clearTimeout(timer);
       const remaining = until - Date.now();
-      if (remaining <= 0) setUntil((old) => (old === until ? 0 : old));
+      if (remaining <= 0) setBurst((old) => (old.until === until ? { until: 0, count: 0 } : old));
       else timer = window.setTimeout(check, remaining);
     };
     check();
@@ -245,7 +243,7 @@ export function Chat({
   }, [preview]);
   useLayoutEffect(() => {
     if (!open) return;
-    if (!table) dialog.current?.showModal();
+    dialog.current?.showModal();
     if (!table) setPreview(null);
     setUnread(0);
     setBelow(false);
@@ -262,6 +260,7 @@ export function Chat({
     const client = socket.current;
     const text = value.trim();
     if (!client?.connected || !text) return;
+    if (table && !open) input.current?.blur();
     const entry = retry ??
       failed.find((item) => item.text === text) ?? { clientId: crypto.randomUUID(), text };
     bottom.current = true;
@@ -359,13 +358,17 @@ export function Chat({
   );
   return (
     <>
-      {composer && (table || !open) && createPortal(field, composer)}
+      {composer && !open && createPortal(field, composer)}
       {felt &&
         until > 0 &&
         messages.length > 0 &&
         !open &&
         createPortal(
-          <FeltMessages messages={messages.slice(-3)} player={player} show={() => setOpen(true)} />,
+          <FeltMessages
+            messages={messages.slice(-count)}
+            player={player}
+            show={() => setOpen(true)}
+          />,
           felt,
         )}
       {!table &&
@@ -389,12 +392,12 @@ export function Chat({
         }}
       >
         <MessageCircle />
+        {!table && t.tab}
         {unread > 0 && <b aria-live="polite">{unread}</b>}
       </button>
       {open &&
         createPortal(
           <dialog
-            open={table || undefined}
             className={table ? "chat-sheet table-history" : "chat-sheet"}
             ref={dialog}
             aria-label={title}
@@ -402,16 +405,7 @@ export function Chat({
           >
             <div className="chat-heading">
               <h2>{title}</h2>
-              <button
-                type="button"
-                aria-label={sr.close}
-                onClick={() => {
-                  if (table) {
-                    setOpen(false);
-                    toggle.current?.focus();
-                  } else dialog.current?.close();
-                }}
-              >
+              <button type="button" aria-label={sr.close} onClick={() => dialog.current?.close()}>
                 <X />
               </button>
             </div>
@@ -447,9 +441,9 @@ export function Chat({
                 <ArrowDown />
               </button>
             )}
-            {!table && field}
+            {field}
           </dialog>,
-          rail ?? document.body,
+          document.body,
         )}
     </>
   );

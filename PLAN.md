@@ -1,6 +1,8 @@
 # KINEZI development plan
 
-**2026-12-28 · Phase 8 hosted trial · 32 of 40 tasks completed.** The hosted trial uses Render Free and Neon Free in Frankfurt.
+**2026-12-29 · Phase 8 hosted trial · 32 of 40 tasks completed.** The hosted trial uses Render Free and Neon Free in Frankfurt.
+
+**2026-12-29 standings and chat** — Split completed matches by current family membership for personal stats and ranking. Name-only access cannot authenticate a real person. Moved lobby chat to the bottom bar, added viewport-aware full history, fixed the quick composer, wrapped felt messages in ten-second bursts, locked scores for five seconds and simplified sorting to rank. Passed pnpm check (58 tests, 14 s), pnpm test:e2e (21 tests, 6.9 min), pnpm build and KINEZI_LOCAL_DB=1 node --test tests/club.integration.ts tests/release.integration.ts apps/server/tests/database.integration.ts (4 tests, 43.1 s, 50.1 s including build). Covered simulated viewport shrink, small-screen overlap, chat expiry and restart, mixed membership and access denial. Verify production assets and physical iOS and Android keyboard behavior in browsers and installed apps.
 
 **2026-12-28 club interface** — Restyled the club, profiles, dialogs, player and observer screens with local vector artwork. Grouped the nine deals, consolidated the status area and sound controls and kept live chat history in the open table. Passed pnpm check (58 tests, 11.4 s), pnpm build (6.1 s), pnpm test:e2e (21 tests, 234.9 s), a focused Playwright table rerun (16 tests, 52.5 s) and KINEZI_LOCAL_DB=1 node --test tests/club.integration.ts tests/release.integration.ts (3 tests, 53.6 s). Local Chrome checks with simulated table data covered 97 viewport sizes, 16 safe-area settings and a 58-message conversation. Verify the deployed PWA and physical iOS and Android layouts, keyboard behavior and audio controls.
 

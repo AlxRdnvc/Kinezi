@@ -9,8 +9,8 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { type Action, type Cards, classify, preview, SEATS } from "@kinezi/engine";
-import { ArrowDownUp, ArrowRight, CheckCircle2, ChevronDown, ChevronsRight, X } from "lucide-react";
-import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
+import { ArrowRight, CheckCircle2, ChevronsRight, X } from "lucide-react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { sr } from "../i18n/sr.ts";
 import { Card } from "./Card.tsx";
 import { scoreLabels } from "./scoreLabels.ts";
@@ -132,10 +132,6 @@ export function Hand({
   const [order, setOrder] = useState(() => readOrder(orderKey, view.hand));
   const [selected, setSelected] = useState<number[]>([]);
   const [drag, setDrag] = useState<number | null>(null);
-  const [sorting, setSorting] = useState(false);
-  const [previous, setPrevious] = useState<number[] | null>(null);
-  const sortButton = useRef<HTMLButtonElement>(null);
-  const sortBox = useRef<HTMLDivElement>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 7 } }));
   // A quick release may arrive before the last drag-over render.
   const release = useRef<number | null>(null);
@@ -152,33 +148,10 @@ export function Hand({
     turn &&
     preview(view.hand, selected, view.top ? classify(view.top.cardIds) : null, view.mustInclude4H)
       .ok;
-  const closeSort = useCallback(() => {
-    setSorting(false);
-    sortButton.current?.focus({ preventScroll: true });
-  }, []);
-  function change(next: number[], undo = false) {
-    if (order.every((id, i) => next[i] === id)) return;
-    setPrevious(undo ? null : order);
+  function change(next: number[]) {
     setOrder(next);
     saveOrder(orderKey, next);
   }
-  useEffect(() => {
-    if (!sorting) return;
-    const away = (e: Event) => {
-      if (!sortBox.current?.contains(e.target as Node)) setSorting(false);
-    };
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeSort();
-    };
-    document.addEventListener("focusin", away);
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("focusin", away);
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", key);
-    };
-  }, [sorting, closeSort]);
   return (
     <section className="hand-area" aria-label={sr.hand}>
       <div className="hand-head flex items-center justify-between">
@@ -190,46 +163,9 @@ export function Hand({
               {sr.hide}
             </button>
           )}
-          <div ref={sortBox} className="sort-box">
-            <button
-              ref={sortButton}
-              className="sort plain"
-              type="button"
-              aria-expanded={sorting}
-              onClick={() => setSorting(!sorting)}
-            >
-              <ArrowDownUp />
-              {sr.sort}
-              <ChevronDown size={15} />
-            </button>
-            {sorting && (
-              <div className="sort-options">
-                {(["rank", "suit"] as const).map((by) => (
-                  <button
-                    type="button"
-                    key={by}
-                    onClick={() => {
-                      change(sortHand(order, by));
-                      closeSort();
-                    }}
-                  >
-                    {sr[by]}
-                  </button>
-                ))}
-                {previous && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      change(previous, true);
-                      closeSort();
-                    }}
-                  >
-                    {sr.undoOrder}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+          <button className="sort" type="button" onClick={() => change(sortHand(order, "rank"))}>
+            {sr.sort}
+          </button>
         </div>
       </div>
       <DndContext

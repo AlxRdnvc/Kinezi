@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { makePhoto } from "./photo.ts";
 import { PHOTO_SIZE } from "@kinezi/protocol/identity";
-import { clubStandings } from "./standings.ts";
+import { clubStandings, hasFamilyAccess } from "./standings.ts";
 import { historyFor } from "./store.ts";
 import { attachRooms } from "./rooms.ts";
 
@@ -121,7 +121,10 @@ export async function clubApp(db: Database, origin: string) {
   app.get("/api/v1/standings", async (req, res) => {
     const player = await current(db, req);
     if (!player) return fail(res, 401, "UNAUTHORIZED");
-    return ok(await clubStandings(db, player.id));
+    const allowed = hasFamilyAccess(normalizeName(player.name));
+    const family = (req.query as { group?: unknown }).group === "radanovici";
+    if (family && !allowed) return fail(res, 403, "FORBIDDEN");
+    return { ...ok(await clubStandings(db, player.id, family)), familyAccess: allowed };
   });
   app.get("/api/v1/history", async (req, res) => {
     const player = await current(db, req);

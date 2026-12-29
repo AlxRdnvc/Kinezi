@@ -49,7 +49,10 @@ export function LocalTable(props: TableProps) {
   useMoveFeedback(view, match.actions.length, !strongest && !covered && !panel);
   const done = match.turn === null;
   const showScores = useCallback(() => setPanel("scores"), []);
-  const held = useFinish(view, done, showScores);
+  const finish = useFinish(view, done, showScores);
+  const held = finish?.scoring ? null : finish;
+  const reviewing = !!finish?.scoring;
+  const visiblePanel = reviewing ? "scores" : panel;
   const key = `kinezi:order:${game.id}:${match.deal}:`;
   function restart(nextMode: Mode, names: Players) {
     clearOrders(key);
@@ -171,7 +174,7 @@ export function LocalTable(props: TableProps) {
           <button type="button" onClick={() => setPanel("scores")}>
             {sr.scoreboard}
           </button>
-          <button type="button" className="primary" onClick={advance}>
+          <button type="button" className="primary" disabled={reviewing} onClick={advance}>
             {match.phase === "finished" ? sr.rematch : sr.next}
             <ArrowRight />
           </button>
@@ -199,21 +202,22 @@ export function LocalTable(props: TableProps) {
           hide={mode === "shared" ? () => setGame({ ...game, covered: true }) : undefined}
         />
       )}
-      {panel && !held && (
+      {visiblePanel && !held && (
         <Dialog
+          fixed={reviewing}
           close={() => setPanel(null)}
           title={
-            panel === "rules"
+            visiblePanel === "rules"
               ? sr.ruleTitle
-              : panel === "scores"
+              : visiblePanel === "scores"
                 ? sr.scoreboard
                 : (preview?.labels.newMatch ?? sr.lobby.practice)
           }
         >
-          {panel === "rules" ? (
+          {visiblePanel === "rules" ? (
             <Rules />
-          ) : panel === "scores" ? (
-            <Scores view={view} advance={advance} />
+          ) : visiblePanel === "scores" ? (
+            <Scores view={view} locked={reviewing} advance={advance} />
           ) : (
             preview && <preview.Setup mode={mode} players={match.players} start={restart} />
           )}

@@ -76,6 +76,7 @@ export const en = {
     wait: "Waiting for microphone access…",
   },
   chat: {
+    tab: "Messages",
     history: "Open all table messages",
     unsent: "Not sent",
     latest: "Latest messages",
@@ -87,6 +88,8 @@ export const en = {
     failed: "Message not confirmed. Wait a moment and try again.",
   },
   standings: {
+    general: "General",
+    family: "Radanovići",
     title: "Leaderboard",
     personal: "My record",
     games: "Matches",

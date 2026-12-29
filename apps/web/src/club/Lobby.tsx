@@ -244,7 +244,7 @@ export function Lobby({
         <div className="lobby-nav">
           <Wordmark />
           {voice.button}
-          <Chat player={player} socket={socket} connected={connected} />
+
           <button
             type="button"
             className="account-button"
@@ -590,6 +590,7 @@ export function Lobby({
             <UsersRound />
             {t.players}
           </button>
+          <Chat player={player} socket={socket} connected={connected} />
           <Leaderboard />
           <button type="button" onClick={account}>
             <UserRound />

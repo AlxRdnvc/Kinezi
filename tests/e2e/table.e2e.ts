@@ -83,16 +83,9 @@ test("rotation preserves selection, order and access to sort actions", async ({ 
   await expect(card).toHaveCSS("transition-duration", "0s");
   await button(page, "Složi").click();
   await page.setViewportSize({ width: 568, height: 320 });
-  for (const name of ["Po jačini", "Po znaku", "Vrati raspored"]) {
-    await expect(button(page, name)).toBeInViewport({ ratio: 1 });
-  }
   await expect(card).toHaveAttribute("aria-pressed", "true");
-  expect(await order(page)).toEqual(arranged);
-  await button(page, "Vrati raspored").press("Tab");
-  await expect(button(page, "Složi")).toHaveAttribute("aria-expanded", "false");
-  await button(page, "Složi").click();
-  await button(page, "Vrati raspored").click();
-  expect(await order(page)).toEqual(before);
+  expect(await order(page)).toEqual([...arranged].sort((a, b) => a - b));
+  await expect(page.locator(".sort-options")).toHaveCount(0);
   await expect(button(page, "Igraj")).toBeEnabled();
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
@@ -178,19 +171,7 @@ test("non-adjacent toggles, mouse, keyboard, sorts and order after two passes", 
   await card.nth(10).press("Alt+ArrowLeft");
   expect((await order(page))[9]).toBe(before[0]);
   await button(page, "Složi").click();
-  await button(page, "Vrati raspored").press("Enter");
-  await expect(button(page, "Složi")).toBeFocused();
-  expect((await order(page))[10]).toBe(before[0]);
-  await button(page, "Složi").press("Enter");
-  await expect(button(page, "Vrati raspored")).toHaveCount(0);
-  await button(page, "Po jačini").press("Escape");
-  await expect(button(page, "Složi")).toBeFocused();
-  await button(page, "Složi").click();
-  await button(page, "Po jačini").click();
-  expect(await order(page)).toEqual([...before].sort((a, b) => a - b));
-  await button(page, "Složi").click();
-  await button(page, "Po znaku").click();
-  const sorted = [...before].sort((a, b) => (a % 4) - (b % 4) || a - b);
+  const sorted = [...before].sort((a, b) => a - b);
   expect(await order(page)).toEqual(sorted);
   await button(page, "Sakrij karte").click();
   await expect(card).toHaveCount(0);
@@ -234,8 +215,7 @@ test.describe("touch", () => {
     await expect(cards).toHaveCount(16);
     await expect(page.locator('[data-slot] [aria-pressed="true"]')).toHaveCount(0);
     await button(page, "Složi").tap();
-    await button(page, "Vrati raspored").tap();
-    expect(await order(page)).toEqual(before);
+    expect(await order(page)).toEqual([...before].sort((a, b) => a - b));
     expect(await page.evaluate(() => scrollY)).toBe(0);
   });
 });
@@ -269,7 +249,7 @@ test("practice can be played while bots rotate, dialogs pause bot actions", asyn
 test("a full shared match hides hands on every transition, scores nine deals and restarts", async ({
   page,
 }) => {
-  test.setTimeout(150000);
+  test.setTimeout(230000);
   await page.setViewportSize({ width: 390, height: 844 });
   await openShared(page);
   const starter = Number(await page.locator(".self").getAttribute("data-seat"));
@@ -319,6 +299,7 @@ test("a full shared match hides hands on every transition, scores nine deals and
     expect(Date.now() - ended).toBeGreaterThanOrEqual(5000);
     const totals = [0, 1, 2].map((i) => String(i === starter ? 0 : 16 * deal));
     await expect(scores.locator("tbody tr")).toHaveCount(deal);
+    if (deal === 1) await expect(scores.locator(".primary")).toBeDisabled();
     await expect(scores.locator("tbody tr:last-child td")).toHaveText(
       totals.map((t, i) => (i === starter ? "★" : t)),
     );

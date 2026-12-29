@@ -130,6 +130,13 @@ test("empty schema, competing seats, durable moves, rollback and restart", async
     assert.equal((await db`select count(*)::int n from deal_results`)[0]?.n, 27);
     const board = await clubStandings(db, host);
     assert.equal(board.length, 3);
+    for (const [i, id] of members.entries()) {
+      await db`update players set normalized=${["cole", "sara", "radan"][i] ?? ""} where id=${id}`;
+      if (i === 1) assert.equal((await clubStandings(db, host)).length, 3);
+    }
+    assert.deepEqual(await clubStandings(db, host), []);
+    assert.equal((await clubStandings(db, host, true)).length, 3);
+    for (const id of members) await db`update players set normalized=${id} where id=${id}`;
     assert.equal(board.find((r) => r.self)?.name, host.slice(0, 16));
     for (const [i, name] of final.view.players.entries()) {
       const row = board.find((r) => r.name === name);

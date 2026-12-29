@@ -83,6 +83,7 @@ export const sr = {
     limit: "Rezervni zvuk nije dostupan. Pokušaj ponovo preko druge mreže.",
   },
   chat: {
+    tab: "Poruke",
     history: "Otvori sve poruke za stolom",
     unsent: "Nije poslato",
     latest: "Najnovije poruke",
@@ -94,6 +95,8 @@ export const sr = {
     failed: "Poruka nije potvrđena. Sačekaj trenutak i pokušaj ponovo.",
   },
   standings: {
+    general: "General",
+    family: "Radanovići",
     title: "Rang-lista",
     personal: "Moja statistika",
     games: "Partije",

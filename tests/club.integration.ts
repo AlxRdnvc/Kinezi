@@ -85,6 +85,10 @@ test("name login, stats, logout and reuse across independent browser sessions", 
     await owner.getByText("Rang-lista").click();
     await expect(owner.getByText("Ovde će se pojaviti prva završena partija kluba.")).toBeVisible();
     await owner.keyboard.press("Escape");
+    assert.equal(
+      (await owner.request.get(`${origin}/api/v1/standings?group=radanovici`)).status(),
+      403,
+    );
     await owner.route("**/api/v1/standings", (route) =>
       route.fulfill({
         json: {
@@ -366,6 +370,23 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
       await expect(tab.getByLabel("Napiši poruku")).toHaveValue("");
     };
     await owner.getByRole("button", { name: "Poruke u lobiju" }).click();
+    // Emulate the visual viewport shrinking independently of the layout viewport.
+    const keyboard = async (tab: typeof owner, open: boolean) => {
+      await tab.evaluate(
+        open
+          ? 'Object.defineProperty(visualViewport,"height",{value:360,configurable:true})'
+          : "delete visualViewport.height",
+      );
+      await tab.evaluate('visualViewport.dispatchEvent(new Event("resize"))');
+    };
+    await owner.locator(".chat-sheet input").focus();
+    await keyboard(owner, true);
+    assert(
+      await owner.evaluate(
+        'document.querySelector(".chat-heading").getBoundingClientRect().top >= 0 && document.querySelector(".chat-sheet input").getBoundingClientRect().bottom <= 361',
+      ),
+    );
+    await keyboard(owner, false);
     await write(owner, "Hello club 👋");
     await expect(b.locator(".chat-toggle b")).toHaveText("1");
     await owner.keyboard.press("Escape");
@@ -374,7 +395,16 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await expect(b.locator(".chat-toggle b")).toHaveCount(0);
     await b.keyboard.press("Escape");
     await expect(owner.locator(".open-table")).toHaveCount(1);
-    await expect(owner.locator(".club-tabs button")).toHaveCount(4);
+    await expect(owner.locator(".club-tabs button")).toHaveCount(5);
+    await expect(owner.locator(".club-tabs .chat-toggle")).toBeVisible();
+    await owner.getByText("Rang-lista").click();
+    await owner.locator(".board-switch button").last().click();
+    await expect(owner.locator(".board-switch button").last()).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(owner.getByText("Ovde će se pojaviti prva završena partija kluba.")).toBeVisible();
+    await owner.keyboard.press("Escape");
     await owner.getByRole("button", { name: "Igrači", exact: true }).click();
     await expect(owner.locator("dialog .roster .friend")).toHaveCount(4);
     await owner.keyboard.press("Escape");
@@ -751,10 +781,15 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
                 if(!inside(rect,felt))return "outside felt";
                 const lines=[...chat.querySelectorAll(".felt-line")];
                 if(lines.length!==3)return "expected three lines";
-                let bottom=rect.top;
+                const list=chat.querySelector(".felt-lines");
+                const scrollable=${played} && list.scrollHeight>list.clientHeight &&
+                  getComputedStyle(list).overflowY==="auto";
+                if(!inside(list.getBoundingClientRect(),rect))return "list outside";
+                if(scrollable && lines.at(-1).getBoundingClientRect().top>=rect.bottom)return "last message hidden";
+                let bottom=scrollable ? -Infinity : rect.top;
                 for(const line of lines){
                   const r=line.getBoundingClientRect();
-                  if(!r.height || !r.width || !inside(r,rect) || r.top<bottom-1 ||
+                  if(!r.height || !r.width || (!scrollable && !inside(r,rect)) || r.top<bottom-1 ||
                     line.scrollHeight>line.clientHeight+1)return "clipped or overlapping lines";
                   bottom=r.bottom;
                 }
@@ -802,7 +837,19 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
       assert(layout, `Table layout at ${width}x${height}`);
     }
     await sender.setViewportSize({ width: 375, height: 760 });
-    await write(sender, "Prva poruka");
+    const railBefore = await sender.locator(".rail").boundingBox();
+    await sender.locator(".quick-chat input").focus();
+    await keyboard(sender, true);
+    assert.deepEqual(await sender.locator(".rail").boundingBox(), railBefore);
+    assert(
+      await sender.evaluate(
+        'document.querySelector(".quick-chat input").getBoundingClientRect().bottom <= 361',
+      ),
+    );
+    await sender.locator(".quick-chat input").fill("Prva poruka");
+    await sender.locator(".quick-chat input").press("Enter");
+    await expect(sender.locator(".quick-chat input")).not.toBeFocused();
+    await keyboard(sender, false);
     await expect(compact(first)).toContainText("Prva poruka");
     await expect(compact(sender)).toContainText(sender === owner ? "Cole" : "Nikola");
     await sender.getByLabel("Napiši poruku").fill("Brza poruka");
@@ -824,11 +871,10 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await expect(compact(sender)).toBeHidden();
     await expect(sender.getByRole("log")).toContainText("Brza poruka");
     await expect(sender.getByRole("log")).not.toContainText("Hello club");
-    await expect(sender.locator(".table-history:modal")).toHaveCount(0);
-    await expect(sender.locator(".quick-chat input")).toBeVisible();
+    await expect(sender.locator(".table-history:modal")).toHaveCount(1);
     assert(
       await sender.evaluate(
-        `document.querySelector(".table-history").getBoundingClientRect().bottom<=document.querySelector(".center-play h1").getBoundingClientRect().top`,
+        `document.querySelector(".table-history").getBoundingClientRect().height>=innerHeight-1`,
       ),
     );
     const cards = first.locator(".card-button");
@@ -860,6 +906,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await sender.getByLabel("Napiši poruku").fill("Sačuvaj nacrt");
     await sender.locator(".chat-toggle").click();
     await expect(sender.getByRole("log")).toContainText("Prva poruka");
+    await sender.locator(".table-history .chat-heading button").click();
     await sender
       .locator(".card-button")
       .first()
@@ -903,12 +950,15 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
       await observer.clock.setFixedTime(sent + offset);
       await observer.evaluate('document.dispatchEvent(new Event("visibilitychange"))');
     };
-    await resumeAt(29000);
+    await resumeAt(9000);
     await expect(compact(observer)).toBeVisible();
-    await resumeAt(31000);
+    await resumeAt(11000);
     await expect(compact(observer)).toBeHidden();
     await expect(observer.locator(".chat-toggle b")).toHaveText("5");
     await observer.clock.setFixedTime(Date.now());
+    await write(first, "Nova poruka");
+    await expect(compact(observer)).toContainText("Nova poruka");
+    await expect(compact(observer).locator(".felt-line")).toHaveCount(1);
     await owner.locator(".card-button").first().press("Alt+ArrowRight");
     const arranged = await owner
       .locator("[data-slot]")

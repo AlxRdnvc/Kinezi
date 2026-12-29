@@ -11,8 +11,11 @@
   grid-column: 1;
   place-self: center;
   display: flex;
-  width: min(80%, 480px);
+  width: min(91%, 580px);
+  max-height: min(3lh, calc(100% - 8px));
+  overflow: hidden;
   min-height: 42px;
+  align-items: stretch;
   justify-content: space-between;
   text-align: left;
   font-size: clamp(13px, 4.7cqh, 17px);
@@ -36,21 +39,32 @@
   }
 }
 .game .felt-chat svg {
+  align-self: center;
   flex: none;
   width: 1.35em;
   height: 1.35em;
 }
 .felt-lines {
+  min-height: 0;
   min-width: 0;
   flex: 1;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 .felt-line {
   display: flex;
   align-items: baseline;
   gap: 0.58em;
 }
-.felt-chat .felt-line strong,
 .felt-line bdi {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.12;
+}
+.felt-chat .felt-line strong {
   display: block;
   white-space: nowrap;
   overflow: hidden;
@@ -191,9 +205,10 @@
   }
   .game .felt .felt-chat {
     justify-self: start;
+    max-height: min(100%, 3lh + 5px);
     margin-left: 4.5%;
     margin-bottom: 3cqh;
-    width: 25.5%;
+    width: 27%;
     line-height: clamp(15px, 9cqh, 26px);
     font-size: clamp(12px, 1.9cqw, 16px);
   }

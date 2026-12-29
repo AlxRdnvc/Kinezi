@@ -42,3 +42,17 @@
 .standing dl div:last-child dd {
   color: var(--gold);
 }
+
+.board-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.board-switch button {
+  padding-inline: 4px;
+}
+.board-switch button[aria-pressed="true"] {
+  background: var(--gilt);
+  color: #111b12;
+}

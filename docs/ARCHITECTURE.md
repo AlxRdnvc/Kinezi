@@ -4,7 +4,9 @@
 
 The table, practice and spectator screens share the same card faces, public card backs, deal progress and bottom status area. Three groups of three marks track the nine deals. The status area preserves the turn or the winning play when a spectator arrives. On the live table, players can open the scores and rules, sound controls and message history from the header. Muting all playback changes move effects and incoming voice only. Microphone transmission is controlled separately.
 
-The felt shows the last three messages for 30 seconds after activity. The translucent preview occupies a reserved region, with an independent composer below the controls. The open table keeps messages received in that view in memory and merges the server's recent window by message ID on reconnect. Leaving the view discards this local history. No game state, persistent message storage or protocol changes are required.
+A completed deal holds the final public play for 5.2 seconds and locks the score dialog for another five seconds before enabling manual advance. The hand sort action always uses rank.
+
+The felt shows up to three messages from the current burst. Ten seconds of inactivity clears the preview. A new message starts a fresh burst. Long text wraps and scrolls within the reserved space. Both chat dialogs follow the visual viewport. Only the quick composer moves above the software keyboard. The translucent preview occupies a reserved region, with an independent composer below the controls. The open table keeps messages received in that view in memory and merges the server's recent window by message ID on reconnect. Leaving the view discards this local history. No game state, persistent message storage or protocol changes are required.
 
 ## Hosted club override, 2026-12-27
 

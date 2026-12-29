@@ -8,10 +8,12 @@ export function Dialog({
   title,
   close,
   children,
+  fixed = false,
 }: {
   title: string;
   close: () => void;
   children: ReactNode;
+  fixed?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -24,13 +26,19 @@ export function Dialog({
       ref={ref}
       onCancel={(e) => {
         e.preventDefault();
-        close();
+        if (!fixed) close();
       }}
       aria-labelledby="dialog-heading"
     >
       <div className="modal-head flex items-center justify-between">
         <h2 id="dialog-heading">{title}</h2>
-        <button type="button" className="icon-button" aria-label={sr.close} onClick={close}>
+        <button
+          disabled={fixed}
+          type="button"
+          className="icon-button"
+          aria-label={sr.close}
+          onClick={close}
+        >
           <X />
         </button>
       </div>

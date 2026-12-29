@@ -43,8 +43,11 @@ export function Network({
   const [pending, setPending] = useState<Intent | null>(null);
   const [panel, setPanel] = useState<"rules" | "scores" | null>(null);
   const showScores = useCallback(() => setPanel("scores"), []);
-  const held = useFinish(latest, latest?.view.turn === null, showScores);
-  const snapshot = held?.value ?? latest;
+  const finish = useFinish(latest, latest?.view.turn === null, showScores);
+  const held = finish?.scoring ? null : finish;
+  const reviewing = !!finish?.scoring;
+  const visiblePanel = reviewing ? "scores" : panel;
+  const snapshot = finish?.value ?? latest;
   const strongest = useStrongest(snapshot?.view);
   useMoveFeedback(
     snapshot?.view,
@@ -164,7 +167,7 @@ export function Network({
       </main>
     );
   const { view, control, online, matchId, tableId: activeId, version } = snapshot;
-  const locked = strongest || !!held || !connected || !control || !!pending;
+  const locked = reviewing || strongest || !!held || !connected || !control || !!pending;
   function submit(move: Action | { type: "next" }) {
     if (locked || busy.current || !client.current?.connected || snapshot !== last.current) return;
     busy.current = true;
@@ -304,23 +307,24 @@ export function Network({
         />
       )}
       {tableId && <div className="quick-chat" ref={setComposer} />}
-      {panel && !held && (
+      {visiblePanel && !held && (
         <Dialog
-          title={panel === "scores" ? sr.scoreboard : sr.ruleTitle}
+          fixed={reviewing}
+          title={visiblePanel === "scores" ? sr.scoreboard : sr.ruleTitle}
           close={() => setPanel(null)}
         >
-          {panel === "rules" ? (
+          {visiblePanel === "rules" ? (
             <Rules />
           ) : (
             <Scores view={view} locked={locked} advance={observer ? undefined : next} />
           )}
-          {tableId && panel === "scores" && (
+          {!reviewing && tableId && visiblePanel === "scores" && (
             <button className="rules-link" type="button" onClick={() => setPanel("rules")}>
               <BookOpen />
               {sr.rules}
             </button>
           )}
-          {back && panel === "scores" && view.phase === "finished" && (
+          {back && visiblePanel === "scores" && view.phase === "finished" && (
             <>
               {offer}
               <button type="button" className="primary w-full" onClick={back}>

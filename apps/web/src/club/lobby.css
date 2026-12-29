@@ -533,7 +533,7 @@
   background: transparent;
   white-space: nowrap;
 }
-.club-tabs button:first-child {
+.club-tabs button[aria-current="page"] {
   border-color: var(--rim);
   background: linear-gradient(#24391d, #081910);
   color: var(--gold);

@@ -25,7 +25,7 @@ export async function clubStandings(db: Database, viewer: string, family = false
     )
     select (rank() over(order by (wins+draws)::numeric/matches desc, penalties::numeric/matches))::int as rank,
       p.name,p.photo_id as photo,seconds,thirds,p.id=${viewer} as self,matches,penalties,wins,draws,deals
-    from stats join players p on p.id=player_id
+    from stats join players p on p.id=player_id where p.disabled_at is null
     order by rank,p.normalized`;
   return standings.parse(rows);
 }

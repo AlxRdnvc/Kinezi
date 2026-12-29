@@ -1,1 +1,17 @@
-<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#103d33"/><path transform="translate(4 4)" fill="#f0c581" d="M9 10A5.7 5.7 0 1 1 15 10A5.8 5.8 0 1 1 13 17Q13.5 21 17 23H7Q10.5 21 11 17A5.8 5.8 0 1 1 9 10Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<title>Kinezi · 4♥ 2♣</title>
+<defs>
+<linearGradient id="metal" x2=".42" y2="1"><stop stop-color="#fff6c9"/><stop offset=".52" stop-color="#e6ad54"/><stop offset=".78" stop-color="#a36529"/><stop offset="1" stop-color="#ffdf8c"/></linearGradient>
+<radialGradient id="felt"><stop stop-color="#145a3b"/><stop offset="1" stop-color="#02140f"/></radialGradient>
+</defs>
+<path fill="url(#felt)" d="M0 0H128V128H0Z"/>
+<g transform="rotate(-14 52 94)">
+<rect x="25" y="24" width="50" height="76" rx="7" fill="#211518" stroke="url(#metal)" stroke-width="3"/>
+<path d="M46 55V32L32 48H53" stroke="#ffdf94" stroke-width="4" fill="none" stroke-linejoin="round"/>
+<path d="M46 84C43 80 28 71 34 63Q39 57 46 64Q53 57 58 63C64 71 49 80 46 84" fill="#fa4d57"/>
+</g>
+<g transform="rotate(12 80 94)">
+<rect x="55" y="27" width="50" height="76" rx="7" fill="#071c18" stroke="url(#metal)" stroke-width="3"/>
+<path d="M70 41C71 31 92 32 88 43Q87 47 70 57H91" stroke="#ffdf94" stroke-width="4" fill="none" stroke-linejoin="round"/>
+<path fill="url(#metal)" d="M74 74a8 8 0 1 1 12 0 8 8 0 1 1-4 12q0 5 5 9H73q5-4 5-9a8 8 0 1 1-4-12"/>
+</g></svg>

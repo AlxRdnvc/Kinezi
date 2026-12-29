@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { makePhoto } from "./photo.ts";
 import { PHOTO_SIZE } from "@kinezi/protocol/identity";
@@ -17,7 +18,7 @@ import {
   directoryMembers,
   familyChange,
 } from "@kinezi/protocol/identity";
-import type { Database } from "./db.ts";
+import { transaction, type Database } from "./db.ts";
 
 // The name is a browser preference, not proof of identity.
 const cookieName = "kinezi_name";
@@ -71,7 +72,7 @@ export async function clubApp(db: Database, origin: string) {
     root: fileURLToPath(new URL("../../web/dist/club/", import.meta.url)),
     cacheControl: false,
   });
-  attachRooms(app, db, url, cookieName);
+  const disconnect = attachRooms(app, db, url, cookieName);
   async function current(sql: Database, req: FastifyRequest) {
     const key = req.cookies[cookieName];
     if (!key) return null;
@@ -134,6 +135,25 @@ export async function clubApp(db: Database, origin: string) {
         await db`select id,name,photo_id as photo ${extra} from players where disabled_at is null order by normalized`,
       ),
     );
+  });
+  app.delete<{ Params: { id: string } }>("/api/v1/players/:id", limited, async (req, res) => {
+    const actor = await current(db, req);
+    if (!actor || normalizeName(actor.name) !== "cole") return fail(res, 403, "FORBIDDEN");
+    const id = req.params.id;
+    if (!z.uuid().safeParse(id).success || actor.id === id) return fail(res, 400, "INVALID");
+    const removed = await transaction(db, async (sql) => {
+      const [target] =
+        await sql`select id from players where id=${id} and disabled_at is null for update`;
+      if (!target) return false;
+      const active =
+        await sql`select 1 from table_seats s join game_tables t on t.id=s.table_id where s.player_id=${id} and (t.status in ('waiting','playing') or exists(select 1 from matches where table_id=t.id and status='finished' and closed_at>now()-interval '60 seconds'))`;
+      if (active.length) return false;
+      await sql`update players set normalized='deleted:'||id::text,name='— —',photo_id=null,photo_png=null,disabled_at=now() where id=${id}`;
+      return true;
+    });
+    if (!removed) return fail(res, 409, "SEATED");
+    disconnect(id);
+    return ok({ removed });
   });
   app.put("/api/v1/family", limited, async (req, res) => {
     const player = await current(db, req);

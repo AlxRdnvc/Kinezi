@@ -53,6 +53,7 @@ export const lobby = z.strictObject({
       matchId: id.nullable(),
       version,
       remaining: version.optional(),
+      countdown: version.optional(),
       seats: z
         .array(
           friend.extend({

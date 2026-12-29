@@ -109,6 +109,17 @@ export function Chat({
   const toggle = useRef<HTMLButtonElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const marker = crypto.randomUUID();
+    history.pushState({ ...history.state, chat: marker }, "");
+    const close = () => setOpen(false);
+    window.addEventListener("popstate", close);
+    return () => {
+      window.removeEventListener("popstate", close);
+      if (history.state?.chat === marker) history.back();
+    };
+  }, [open]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [preview, setPreview] = useState<ChatMessage | null>(null);
   const [{ until, count }, setBurst] = useState({ until: 0, count: 0 });

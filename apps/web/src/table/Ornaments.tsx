@@ -1,15 +1,39 @@
+import { useState } from "react";
 import { sr } from "../i18n/sr.ts";
 
 export function Monogram() {
   return (
-    <svg className="monogram" viewBox="0 0 144 72" aria-hidden="true" fill="currentColor">
-      <path d="M55 3h17v2l-5 1v13l15-13-5-1V3h15v2l-6 1-13 11 15 17 5 1v2H76v-2l4-1-12-14-1 1v13l5 1v2H55v-2l5-1V6l-5-1Z" />
-      <path d="M69 54a7 7 0 1 1 6 0 7 7 0 1 1-2 7q1 6 6 8H65q5-2 6-8a7 7 0 1 1-2-7Z" />
-      <path d="M2 23h48v22l-3-4V26H6Zm11 7h30v22l-3-4V33H17Zm11 7h12v13l-3-4v-6h-5Zm118-14H94v22l3-4V26h41Zm-11 7h-30v22l3-4V33h23Zm-11 7h-12v13l3-4v-6h5Z" />
+    <svg className="monogram" aria-hidden="true" viewBox="0 0 128 128">
+      <image href="/club.svg" width="128" height="128" />
     </svg>
   );
 }
-
+const themes = ["green", "red", "coal"] as const;
+export function ThemeCards() {
+  const [theme, setTheme] = useState(document.documentElement.dataset.theme ?? "green");
+  return (
+    <fieldset className="theme-cards" aria-label={sr.lobby.theme}>
+      {themes.map((key) => (
+        <button
+          key={key}
+          type="button"
+          aria-label={sr.lobby[key]}
+          aria-pressed={key === theme}
+          data-tone={key}
+          onClick={() => {
+            document.documentElement.dataset.theme = key;
+            setTheme(key);
+            try {
+              localStorage.setItem("kinezi:theme", key);
+            } catch {}
+          }}
+        >
+          <Rays />
+        </button>
+      ))}
+    </fieldset>
+  );
+}
 export function Wordmark() {
   return (
     <div className="wordmark">

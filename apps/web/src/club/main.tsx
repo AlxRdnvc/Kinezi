@@ -9,14 +9,18 @@ import { effectsEnabled, setEffects, testSpeaker } from "../table/effects.ts";
 import { Avatars, saveAvatar } from "./Avatars.tsx";
 import { Photo } from "./Photo.tsx";
 import { Install } from "./Install.tsx";
-import { LocalTable } from "../local/LocalTable.tsx";
+
 import { Lobby } from "./Lobby.tsx";
 import { Players } from "./Players.tsx";
 import { Stats } from "./Standings.tsx";
 import "../styles.css";
 import "./club.css";
 import "../theme.css";
+import "./suite.css";
 
+try {
+  document.documentElement.dataset.theme = localStorage.getItem("kinezi:theme") ?? "green";
+} catch {}
 if ("serviceWorker" in navigator)
   void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
 if (location.hash) history.replaceState(null, "", location.pathname);
@@ -39,14 +43,11 @@ async function request(path: string, method = "GET", username?: string) {
 function Club() {
   const [avatar, setAvatar] = useState<number>();
   const [player, setPlayer] = useState<Member | null>();
-  const [practice, setPractice] = useState(false);
   const [revision, refresh] = useState(0);
-  const [profile, setProfile] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const expired = useCallback(() => {
     history.replaceState(null, "", "/");
-    setProfile(false);
     setPlayer(null);
   }, []);
   useEffect(() => {
@@ -88,7 +89,7 @@ function Club() {
             setPlayer(await saveAvatar(avatar));
           } catch {
             setPlayer(next);
-            setProfile(true);
+            history.replaceState({ club: { page: "profile" } }, "", "/");
             setError(sr.photo.failed);
           }
         } else setPlayer(next);
@@ -116,16 +117,49 @@ function Club() {
     channel.onmessage = () => location.reload();
     return () => channel.close();
   }, []);
-  if (player && practice)
-    return <LocalTable name={player.name} photo={player.photo} back={() => setPractice(false)} />;
-  if (player && !profile)
+  if (player)
     return (
       <Lobby
         key={player.id}
-        player={player.id}
-        practice={() => setPractice(true)}
-        showAccount={() => setProfile(true)}
+        member={player}
         expired={expired}
+        profile={
+          <section className="club profile">
+            {error && <p role="alert">{error}</p>}
+            <h2 className="club-name">{player.name}</h2>
+            <Photo player={player} changed={setPlayer} />
+            <div className="sound-settings">
+              <label>
+                <input
+                  type="checkbox"
+                  defaultChecked={effectsEnabled()}
+                  onChange={(e) => setEffects(e.target.checked)}
+                />
+                {sr.effects}
+              </label>
+              <button type="button" onClick={testSpeaker}>
+                {sr.soundTest}
+              </button>
+            </div>
+            <Install />
+            {normalizeName(player.name) === "cole" && (
+              <details className="family-admin">
+                <summary>{sr.standings.manage}</summary>
+                <Players changed={() => refresh((n) => n + 1)} />
+              </details>
+            )}
+            <details className="personal">
+              <summary>{sr.standings.personal}</summary>
+              <Stats key={revision} personal />
+            </details>
+            <History />
+
+            <button className="plain" type="button" disabled={busy} onClick={() => void enter()}>
+              <LogOut />
+              {t.signOut}
+            </button>
+          </section>
+        }
       />
     );
   return (
@@ -137,42 +171,7 @@ function Club() {
         </div>
         <div className="club-body">
           {error && <p role="alert">{error}</p>}
-          {player ? (
-            <section>
-              <small>{sr.lobby.account}</small>
-              <h1 className="club-name">{player.name}</h1>
-              <Photo player={player} changed={setPlayer} />
-              <div className="sound-settings">
-                <label>
-                  <input
-                    type="checkbox"
-                    defaultChecked={effectsEnabled()}
-                    onChange={(e) => setEffects(e.target.checked)}
-                  />
-                  {sr.effects}
-                </label>
-                <button type="button" onClick={testSpeaker}>
-                  {sr.soundTest}
-                </button>
-              </div>
-              <Install />
-              {normalizeName(player.name) === "cole" && (
-                <details className="family-admin">
-                  <summary>{sr.standings.manage}</summary>
-                  <Players changed={() => refresh((n) => n + 1)} />
-                </details>
-              )}
-              <Stats key={revision} personal />
-              <History />
-              <button className="primary" type="button" onClick={() => setProfile(false)}>
-                {sr.lobby.back}
-              </button>
-              <button className="plain" type="button" disabled={busy} onClick={() => void enter()}>
-                <LogOut />
-                {t.signOut}
-              </button>
-            </section>
-          ) : player === undefined ? (
+          {player === undefined ? (
             <button
               className="plain"
               type="button"

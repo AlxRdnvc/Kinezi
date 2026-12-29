@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Calls } from "./voice.ts";
 import { Chat } from "./chat.ts";
 
@@ -8,7 +9,16 @@ import { control, intent, state, sync, observation } from "@kinezi/protocol";
 import { type Command, clubAuth, command, lobby, directory } from "@kinezi/protocol/lobby";
 import { type Database, transaction } from "./db.ts";
 import { Connections } from "./connections.ts";
-import { commitMove, createTable, ready, rematch, reserveSeat, resume, observe } from "./store.ts";
+import {
+  commitMove,
+  createTable,
+  ready,
+  start,
+  rematch,
+  reserveSeat,
+  resume,
+  observe,
+} from "./store.ts";
 
 type Client = {
   observer: boolean;
@@ -124,6 +134,10 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
             tables: list.map(({ match_id, ...row }) => ({
               ...row,
               matchId: match_id,
+              countdown:
+                starts.get(row.id)?.revision === row.revision
+                  ? Math.max(0, (starts.get(row.id)?.deadline ?? 0) - Date.now())
+                  : undefined,
               votes: [...(votes.get(row.id)?.voters ?? [])],
             })),
           });
@@ -204,6 +218,40 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
       { id: string; name: string }[]
     >`select id,name from players where normalized=${username} and disabled_at is null`;
     return user;
+  }
+  const starts = new Map<string, { timer: NodeJS.Timeout; revision: number; deadline: number }>();
+  function cancelStart(id: string) {
+    clearTimeout(starts.get(id)?.timer);
+    starts.delete(id);
+  }
+  async function schedule(table: string, player: string) {
+    const row = (await rooms(db, player)).find((r) => r.id === table);
+    if (row && starts.get(table)?.revision === row.revision) return;
+    cancelStart(table);
+    if (
+      row?.status !== "waiting" ||
+      row.seats.length !== 3 ||
+      !row.seats.every((s) => s.ready && online().has(s.id))
+    )
+      return;
+    const timer = setTimeout(
+      () =>
+        queue(table, async () => {
+          if (starts.get(table)?.timer !== timer) return;
+          starts.delete(table);
+          try {
+            if (row.seats.every((s) => online().has(s.id)))
+              await start(db, table, row.host, randomUUID(), row.revision);
+          } catch {
+            // A concurrent departure invalidates the locked revision.
+            await db`update table_seats set ready=false where table_id=${table} and exists(select 1 from game_tables where id=${table} and status='waiting' and revision=${row.revision})`;
+          } finally {
+            notify();
+          }
+        }),
+      5000,
+    );
+    starts.set(table, { timer, revision: row.revision, deadline: Date.now() + 5000 });
   }
   async function manage(player: string, cmd: Command) {
     if (cmd.type === "create") return { tableId: await createTable(db, player, cmd.requestId) };
@@ -305,7 +353,10 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
       for (const c of clients.values())
         if (!c.table && c.player === cmd.target) c.socket.emit("club:removed", table);
     }
-    if (cmd.type === "ready") await ready(db, table, player, cmd.ready, (id) => online().has(id));
+    if (cmd.type === "ready") {
+      await ready(db, table, player, cmd.ready);
+      await schedule(table, player);
+    }
     if (cmd.type === "start") throw Error("FROZEN");
     if (cmd.type === "leave")
       await transaction(db, async (sql) => {
@@ -474,7 +525,7 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
     });
     if (!table) {
       calls.attach(socket, player, c.name, async (id) => {
-        if (!(await authorize(c.username))) return false;
+        if ((await authorize(c.username))?.id !== c.player) return false;
         return (await rooms(db, player)).some((r) => r.id === id && r.status === "playing");
       });
       socket.on("club:command", (input: unknown, reply: unknown) => {
@@ -484,7 +535,8 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
         const cmd = parsed.data;
         queue(cmd.type === "create" ? player : cmd.tableId, async () => {
           try {
-            if (!socket.connected || !(await authorize(c.username))) throw Error("DENIED");
+            if (!socket.connected || (await authorize(c.username))?.id !== c.player)
+              throw Error("DENIED");
             const data = await manage(player, cmd);
             reply({ ok: true, data });
           } catch {
@@ -534,7 +586,7 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
           !socket.connected ||
           !tables.get(table)?.controls(socket.id) ||
           move.data?.tableId !== table ||
-          !(await authorize(c.username))
+          (await authorize(c.username))?.id !== c.player
         )
           return reply({ ok: false, error: "FORBIDDEN" });
         const result = await commitMove(db, player, input);
@@ -547,9 +599,14 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
   });
   app.addHook("preClose", async () => {
     closing = true;
+    for (const id of starts.keys()) cancelStart(id);
     for (const { timer } of emptyTimers.values()) clearTimeout(timer);
     io.disconnectSockets(true);
     await refreshQueue;
     io.engine.close();
   });
+  return (id: string) => {
+    for (const c of clients.values()) if (c.player === id) c.socket.disconnect(true);
+    notify();
+  };
 }

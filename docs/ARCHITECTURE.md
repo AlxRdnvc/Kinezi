@@ -12,6 +12,8 @@ The felt shows up to three messages from the current burst. Ten seconds of inact
 
 This supersedes earlier invitation, recovery, table creation and direct-only voice requirements. The owner requested a fresh, trust-based club. POST /api/v1/login accepts only a name. NFKC normalization, whitespace cleanup and lowercasing determine the unique player lookup. The HttpOnly kinezi_name cookie contains the normalized name, with no authentication secret. Any visitor can assume any identity, including host privileges and access to that player's hand. Never restore legacy profiles into this public mode.
 
+The lobby, roster, standings and profile share a persistent connection and bottom navigation. Browser history tracks club pages, play, practice, chat and observation. Leaving the game view releases only the play connection. The lobby can reopen the same seat, and the table presence vector marks the absent avatar. The three theme controls select a device-local felt palette.
+
 The Serbian lobby lists active tables and one virtual empty table. Selecting it creates a three-seat table and assigns the first seat to its host. A sole remaining client inherits control. Voice uses WebRTC first and supports an opt-in call with automatic or manual Socket.IO fallback for joined peers. No audio is stored. Reserve up to 500,000,000 bytes per UTC month for forwarding across restarts. The service worker activates updated assets immediately.
 
 

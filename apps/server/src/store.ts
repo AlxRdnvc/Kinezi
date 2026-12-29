@@ -32,7 +32,11 @@ function decode(row: Row) {
 
 // Serialize competing joins from different devices even across different tables.
 async function available(sql: Database, player: string, except?: string) {
-  await sql`select id from players where id=${player} for update`;
+  if (
+    !(await sql`select id from players where id=${player} and disabled_at is null for update`)
+      .length
+  )
+    throw Error("DENIED");
   const [busy] = await sql`select 1 from table_seats s join game_tables t on t.id=s.table_id
     where s.player_id=${player} and t.id is distinct from ${except ?? null}::uuid
     and (t.status in ('waiting','playing') or exists (
@@ -79,29 +83,12 @@ export async function reserveSeat(db: Database, table: string, player: string) {
     return seat;
   });
 }
-export async function ready(
-  db: Database,
-  table: string,
-  player: string,
-  value: boolean,
-  present?: (id: string) => boolean,
-) {
+export async function ready(db: Database, table: string, player: string, value: boolean) {
   await transaction(db, async (sql) => {
     const [parent] = await sql`select status from game_tables where id=${table} for update`;
     if (parent?.status !== "waiting") throw Error("FROZEN");
     const changed =
       await sql`update table_seats set ready=${value} where table_id=${table} and player_id=${player} and ready<>${value}`;
-    if (value && present) {
-      const seats = await sql<
-        { player_id: string }[]
-      >`select player_id from table_seats where table_id=${table} and ready`;
-      if (!seats.some((s) => s.player_id === player)) throw Error("DENIED");
-      if (seats.length === 3) {
-        if (!seats.every((s) => present(s.player_id))) throw Error("OFFLINE");
-        await beginGame(sql, table, randomUUID());
-        return;
-      }
-    }
     if (changed.count) await sql`update game_tables set revision=revision+1 where id=${table}`;
   });
 }

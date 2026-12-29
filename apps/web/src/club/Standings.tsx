@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Trophy } from "lucide-react";
+
 import { standings, type Standings } from "@kinezi/protocol";
 import { sr } from "../i18n/sr.ts";
-import { Dialog } from "../table/Dialogs.tsx";
+
 import { Mini } from "./Players.tsx";
 import "./standings.css";
 
@@ -107,22 +107,5 @@ function StatsRows({
         </div>
       ))}
     </div>
-  );
-}
-
-export function Leaderboard() {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button type="button" className="history-button" onClick={() => setOpen(true)}>
-        <Trophy />
-        {t.title}
-      </button>
-      {open && (
-        <Dialog title={t.title} close={() => setOpen(false)}>
-          <Stats />
-        </Dialog>
-      )}
-    </>
   );
 }

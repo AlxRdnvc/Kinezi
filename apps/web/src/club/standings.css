@@ -26,6 +26,7 @@
   overflow-wrap: anywhere;
 }
 .standing dl {
+  text-align: center;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px 4px;
@@ -33,7 +34,8 @@
 }
 .standing dt {
   display: flex;
-  align-items: end;
+  align-items: center;
+  justify-content: center;
   min-height: 2.4em;
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -56,8 +58,13 @@
 }
 .board-switch button {
   padding-inline: 4px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
 }
 .board-switch button[aria-pressed="true"] {
-  background: var(--gilt);
-  color: #111b12;
+  border-color: var(--gold);
+  background: #edb45012;
+  color: var(--gold);
+  box-shadow: inset 0 0 0 1px #f0bf6244;
 }

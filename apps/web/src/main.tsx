@@ -7,3 +7,5 @@ import { NewMatch } from "./local/NewMatch.tsx";
 
 const root = document.getElementById("root");
 if (root) createRoot(root).render(<LocalTable preview={{ Setup: NewMatch, labels: localText }} />);
+
+import "./design/club.css";

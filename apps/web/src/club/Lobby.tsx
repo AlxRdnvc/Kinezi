@@ -1,3 +1,4 @@
+import { Scrollwork, Trim } from "../design/Trim.tsx";
 import {
   type Command,
   type Directory,
@@ -15,7 +16,7 @@ import { LocalTable } from "../local/LocalTable.tsx";
 import { useNavigation } from "./navigation.ts";
 import { Network } from "../network/Network.tsx";
 import { Suit } from "../table/Card.tsx";
-import { ThemeCards, Corners, Wordmark } from "../table/Ornaments.tsx";
+import { ThemeCards, Wordmark } from "../table/Ornaments.tsx";
 import { Chat } from "./Chat.tsx";
 import { refreshIfChanged } from "./fresh.ts";
 import { History } from "./History.tsx";
@@ -239,6 +240,7 @@ export function Lobby({
     : 0;
   return (
     <main className="lobby" id="lobby">
+      <Scrollwork />
       <div className="lobby-frame">
         <div className="lobby-nav">
           <Wordmark />
@@ -319,7 +321,7 @@ export function Lobby({
                   const voted = table.votes.includes(player);
                   return (
                     <article id="my-table" key={id} data-state={table.status}>
-                      <Corners />
+                      <Trim />
                       <h3>
                         {t.titleFor(host?.name ?? "")}
                         <small>
@@ -512,7 +514,7 @@ export function Lobby({
                   const open = status === "waiting" && names.length < 3;
                   return (
                     <article key={id} className="directory-table" data-state={status}>
-                      <Corners />
+                      <Trim />
                       <h3>
                         {t.titleFor(host)}
                         <small>{names.length}/3</small>
@@ -577,6 +579,7 @@ export function Lobby({
                   disabled={disabled || seated}
                   onClick={create}
                 >
+                  <Trim />
                   <Plus />
                   <span>
                     <strong>{t.spare}</strong>

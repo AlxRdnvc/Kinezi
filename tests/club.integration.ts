@@ -276,7 +276,7 @@ test("name login, stats, logout and reuse across independent browser sessions", 
 });
 
 test("private lobby, seat control, recovery and two distinct votes to abandon", {
-  timeout: 100000,
+  timeout: 180000,
 }, async () => {
   const schema = `test_${randomUUID().replaceAll("-", "")}`;
   const db = openDatabase(process.env, schema);
@@ -882,8 +882,15 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
       [375, 760],
       [320, 568],
       [360, 640],
+      [360, 800],
+      [375, 667],
+      [375, 812],
       [390, 844],
+      [393, 873],
+      [412, 915],
       [430, 932],
+      [1024, 1366],
+      [1920, 1080],
       [320, 540],
       [675, 678],
       [720, 670],
@@ -896,7 +903,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
       await sender.setViewportSize({ width, height });
       const layout = await sender.evaluate<boolean>(`(()=>{
         const box=s=>document.querySelector(s).getBoundingClientRect();
-        return box(".sound-toggle").width>=32 && box(".back").height>=32 &&
+        return box(".rail canvas.upholstery").width>=box(".felt").width && box(".sound-toggle").width>=32 && box(".back").height>=32 &&
           box(".back").right<=box(".progress").left && box(".nav-buttons").right<=innerWidth &&
           box(".quick-chat input").bottom<=innerHeight &&
           box(".quick-chat input").top>=box(".play").bottom &&
@@ -955,6 +962,9 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await first.mouse.down();
     await first.mouse.move(target.x + 9, target.y + 12, { steps: 12 });
     const sample = "<img src=x onerror=alert(1)> 🎴";
+    // Keep the chat preview visible while the other clients reconnect and resize.
+    // The observer below tests the actual ten-second expiry independently.
+    await sender.clock.setFixedTime(Date.now());
     await write(sender, sample);
     await expect(compact(first).locator(".felt-line")).toHaveCount(3);
     await expect(compact(first).locator(".felt-line")).toContainText(["👍", "Brza poruka", sample]);
@@ -1003,6 +1013,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await expect.poll(() => attempts, { timeout: 10000 }).toBe(2);
     await expect(first.locator(".connection")).toHaveText("Na mreži");
     await checkChatLayout(true);
+    await sender.clock.setSystemTime(Date.now());
     await expect(outsider.locator(".pile > div")).toHaveCount(1);
     assert(watchedFrames.some((f) => f.includes("table:observe")));
     assert(

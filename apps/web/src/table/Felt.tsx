@@ -1,3 +1,4 @@
+import { Scrollwork, Trim } from "../design/Trim.tsx";
 import { type Seat, nextSeat } from "@kinezi/engine";
 import { Layers } from "lucide-react";
 import { sr } from "../i18n/sr.ts";
@@ -100,6 +101,8 @@ export function Felt({
         : sr.turn(view.players[turn] as string);
   return (
     <section className="rail">
+      <Scrollwork />
+      <Trim />
       <Corners />
       <div className="felt">
         <div className="crest" aria-hidden="true">

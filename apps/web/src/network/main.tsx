@@ -78,3 +78,5 @@ function Trial() {
 }
 const root = document.getElementById("root");
 if (root) createRoot(root).render(<Trial />);
+
+import "../design/club.css";

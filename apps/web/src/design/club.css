@@ -1,0 +1,444 @@
+@import "./tables.css";
+/* Emerald, Royal Burgundy and Black Diamond share the same geometry. */
+:root {
+  --night: #041b14;
+  --shade: #082c21;
+  --light: #104332;
+  --surface: #0b3528;
+  --nap-light: #126044;
+  --nap: #08432f;
+  --nap-dark: #03291d;
+  --gold: #e5b85c;
+  --champagne: #ffe4a0;
+  --bronze: #906126;
+  --ivory: #fff2d8;
+  --secondary: #d8d3bf;
+  --hide: #302016;
+  --wood: #704021;
+  --back: #064b30;
+  --display: "Cormorant Garamond", Georgia, serif;
+  --ui: Manrope, Arial, sans-serif;
+  --unit: 4px;
+  --round: 14px;
+  --speed: 140ms;
+  --success: #78edb1;
+  --online: #00e57c;
+  --warning: #fcba5b;
+  --error: #ffb0a5;
+  --paper: #fff9e9;
+  --card-shade: #e8dcc3;
+  --black: #101010;
+  --red: #cb0015;
+  --umber: #211306;
+  --overlay: #050205bd;
+}
+:root[data-theme="red"] {
+  --night: #180309;
+  --shade: #310711;
+  --light: #500c1c;
+  --surface: #3a0916;
+  --nap-light: #14552d;
+  --nap: #073d21;
+  --nap-dark: #032314;
+  --gold: #f0c367;
+  --champagne: #ffe4a3;
+  --bronze: #98602a;
+  --ivory: #fff0d2;
+  --secondary: #e3d2bc;
+  --hide: #3b211b;
+  --wood: #80451f;
+  --back: #790e22;
+}
+:root[data-theme="coal"] {
+  --night: #08090c;
+  --shade: #111318;
+  --light: #262a32;
+  --surface: #191c22;
+  --nap-light: #263d3a;
+  --nap: #142d29;
+  --nap-dark: #091b19;
+  --gold: #ddb66a;
+  --champagne: #fff0c2;
+  --bronze: #86612b;
+  --ivory: #f8f0df;
+  --secondary: #cbc8c0;
+  --hide: #171719;
+  --wood: #39291f;
+  --back: #292b34;
+}
+html:root {
+  --muted: color-mix(in srgb, var(--secondary) 79%, var(--night));
+  --rim: color-mix(in srgb, var(--gold) 65%, var(--bronze));
+  --line-gold: color-mix(in srgb, var(--gold) 38%, transparent);
+  --weave:
+    repeating-linear-gradient(48deg, #ffffff04 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-48deg, #00000009 0 1px, transparent 1px 3px);
+  --room:
+    var(--weave), radial-gradient(ellipse at 50% 42%, var(--light), var(--shade) 60%, var(--night));
+  --panel: var(--weave), linear-gradient(146deg, var(--surface), var(--night));
+  --raised: linear-gradient(168deg, var(--light), var(--shade) 72%, var(--night));
+  --interactive: linear-gradient(175deg, var(--surface), var(--night));
+  --gilt:
+    repeating-linear-gradient(0deg, #fff5cd15 0 1px, #9253120b 1px 2px),
+    linear-gradient(180deg, #fff2bf, var(--champagne) 14%, #edbe70 54%, #cf9443 85%, #f6cd79);
+  --edge-light: linear-gradient(
+    90deg,
+    transparent,
+    var(--gold) 20%,
+    var(--champagne) 49%,
+    var(--gold) 80%,
+    transparent
+  );
+  --shadow: 0 4px 10px #0006, inset 0 1px #fff3ca24, inset 0 -2px #0003;
+  --contact: 0 4px 0 #100604, 0 12px 16px -3px #000c, 0 22px 25px -16px #000a;
+  --metal: 0 0 0 1px #241207, 0 0 0 2px var(--gold), 0 0 0 3px #170e07, 0 4px 9px #000b;
+  --disabled: 0.62;
+  font-family: var(--ui);
+  color: var(--ivory);
+  font-variant-numeric: tabular-nums;
+}
+html body,
+html main:is(.game, .club, .lobby, .welcome) {
+  background: var(--room);
+  color: var(--ivory);
+}
+html body {
+  background-color: var(--night);
+}
+html main:is(.lobby, .club) {
+  isolation: isolate;
+}
+.scrollwork {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+  opacity: 0.065;
+  color: var(--gold);
+}
+.scrollwork svg {
+  position: absolute;
+  width: min(37vw, 235px);
+  height: auto;
+}
+.scrollwork svg:nth-child(even) {
+  right: 0;
+  scale: -1 1;
+}
+.scrollwork svg:nth-child(n + 3) {
+  bottom: 0;
+  transform: scaleY(-1);
+}
+html
+  :is(
+    h1,
+    h2,
+    h3,
+    .wordmark,
+    .club-page > h1,
+    .lobby .open-table strong,
+    .modal-head h2,
+    .chat-heading h2,
+    .progress
+  ) {
+  font-family: var(--display);
+  font-weight: 700;
+  color: var(--ivory);
+  text-shadow: 0 2px 4px #0008;
+}
+html
+  :is(
+    button,
+    input,
+    label,
+    summary,
+    .lobby h3 small,
+    .name,
+    .game .center-play h1,
+    .running-score,
+    .chat-log,
+    .scores,
+    .standing,
+    .feedback,
+    .club-page .club-name
+  ) {
+  font-family: var(--ui);
+}
+html :is(button, summary) {
+  transition:
+    box-shadow var(--speed),
+    border-color var(--speed),
+    color var(--speed);
+  font-weight: 700;
+}
+html
+  :is(
+    .club article,
+    .club-page > .roster,
+    .club-page .profile,
+    .club-page .standing,
+    .lobby aside,
+    dialog,
+    .chat-preview,
+    .handoff,
+    .welcome section,
+    .watch-seat,
+    .launch
+  ) {
+  background: var(--panel);
+  border-color: var(--line-gold);
+  box-shadow: var(--shadow);
+}
+html
+  :is(
+    .modal-head,
+    .chat-sheet .chat-heading,
+    .chat-sheet form,
+    .chat-log .their-message,
+    .standing.mine,
+    .club-page .standing.mine,
+    .scores tfoot,
+    .history-list button
+  ) {
+  background: var(--raised);
+  border-color: var(--rim);
+}
+html :is(.chat-log, .chat-sheet[open], .modal-body) {
+  background: var(--panel);
+  color: var(--ivory);
+}
+html .chat-log .mine-message {
+  background: var(--light);
+  border: 1px solid var(--line-gold);
+}
+html dialog::backdrop {
+  background: var(--overlay);
+}
+html
+  :is(
+    .note,
+    .lobby p,
+    .club p,
+    .standing dt,
+    .rules p,
+    .scores th,
+    .chat-log time,
+    .player-details,
+    .played,
+    .seat-state
+  ) {
+  color: var(--secondary);
+}
+html :is(.standing dd, .friend strong, .chat-log p, .club label, .player .name strong) {
+  color: var(--ivory);
+}
+html :is(.scores tr:nth-child(even), .history-list button:nth-child(even)) {
+  background: #ffe2a709;
+}
+html :is(.scores th, .scores td, .standing-head, .friend, .modal-head, .history-list button) {
+  border-color: var(--line-gold);
+}
+html :is(.online-count[data-online="true"]:before, .friend i, .lobby h3 small:before) {
+  background: var(--online);
+  box-shadow: 0 0 10px #00e57c44;
+}
+html :is(.roster small[data-present="true"], .selection.good) {
+  color: var(--success);
+}
+html :is(.club p[role="alert"], .lobby p[role="alert"], .selection.bad) {
+  color: var(--error);
+}
+html :is(.offline, .connection) {
+  color: var(--warning);
+}
+html
+  :is(
+    .club input:not([type="checkbox"], [type="range"]),
+    .chat-sheet form input,
+    .network .quick-chat form
+  ) {
+  background: var(--night);
+  border-color: var(--line-gold);
+  color: var(--ivory);
+  box-shadow:
+    inset 0 2px 6px #0007,
+    inset 0 0 0 1px var(--line-gold);
+}
+html :is(.club input:focus, .chat-sheet form input:focus, .network .quick-chat form:focus-within) {
+  box-shadow:
+    inset 0 0 0 1px var(--gold),
+    0 0 8px #dfa85626;
+}
+html .network .quick-chat form input {
+  background: transparent;
+  color: var(--ivory);
+}
+html :is(.club input, .quick-chat input, .chat-sheet input)::placeholder {
+  color: var(--muted);
+}
+html
+  :is(
+    .club button,
+    .profile summary,
+    .lobby button,
+    .game header button,
+    .game .hand-tools .sort,
+    .controls .pass,
+    dialog button,
+    .launch button,
+    .handoff button
+  ):not(
+    .primary,
+    .plain,
+    .open-table,
+    .account-button,
+    .friend,
+    .theme-cards button,
+    .lobby-shortcuts button:first-child,
+    .avatar-list button,
+    .board-switch button,
+    .club-tabs button,
+    .felt-chat,
+    .emoji-row button
+  ) {
+  background: var(--interactive);
+  color: var(--ivory);
+  border: 1px solid var(--rim);
+  box-shadow: var(--shadow);
+  border-radius: var(--round);
+}
+html
+  :is(
+    .lobby .lobby-shortcuts button:first-child,
+    .club button.primary,
+    button.primary,
+    .game button.primary,
+    .lobby button.primary,
+    .lobby .ready-check:not(:has(:checked))
+  ) {
+  background: var(--gilt);
+  border: 1px solid var(--champagne);
+  color: var(--umber);
+  box-shadow:
+    inset 0 1px 1px #fffad5,
+    inset 0 -2px 1px var(--bronze),
+    0 2px 0 #53310d,
+    0 5px 9px #0007;
+  font-weight: 800;
+}
+@media (prefers-reduced-motion: reduce) {
+  html :is(button, summary) {
+    transition: none;
+  }
+}
+html :is(.club-banner, .lobby .lobby-nav) {
+  background: transparent;
+}
+html .lobby .club-tabs {
+  background: var(--panel);
+  box-shadow: 0 -8px 20px #0006;
+}
+html .lobby .club-tabs button[aria-current] {
+  background: linear-gradient(150deg, #f2b75626, transparent), var(--raised);
+  border-color: var(--gold);
+  box-shadow:
+    inset 0 0 12px #eaa64526,
+    0 2px 8px #0006;
+  color: var(--champagne);
+}
+html :is(.lobby-nav, .club-tabs):before {
+  background: var(--edge-light);
+}
+html :is(.lobby-nav, .club-banner):after {
+  background: var(--night);
+  border-color: var(--gold);
+}
+html .wordmark span {
+  font-size: 1.13em;
+  letter-spacing: 0.26em;
+  padding-left: 0.26em;
+}
+html .lobby-heading {
+  margin: clamp(16px, 3vw, 26px) 0;
+  gap: 3px;
+}
+html .lobby-heading h1 {
+  font-size: clamp(25px, 8.45vw, 54px);
+  line-height: 1.06;
+}
+html .theme-cards {
+  padding: 5px 3px;
+  gap: 0;
+}
+html .theme-cards button {
+  width: clamp(39px, 14.4vw, 76px);
+  box-shadow:
+    var(--shadow),
+    inset 0 0 0 2px #000a,
+    inset 0 0 0 3px var(--gold);
+  margin-left: -1.4vw;
+}
+html .theme-cards button:first-child {
+  margin-left: 0;
+}
+html .theme-cards button[aria-pressed="true"] {
+  transform: translateY(-4%) scale(1.055);
+  box-shadow:
+    0 0 0 1px var(--champagne),
+    0 0 9px #ffc45eaa,
+    inset 0 0 0 2px #000a,
+    inset 0 0 0 3px var(--gold);
+}
+html .lobby .theme-cards svg {
+  background: var(--weave);
+  color: var(--gold);
+}
+html .lobby .lobby-shortcuts button {
+  font-size: clamp(15px, 4.4vw, 20px);
+  min-height: 44px;
+}
+html .lobby-grid .history-button {
+  justify-content: flex-start;
+}
+html .lobby-grid .history-button:after {
+  margin-left: auto;
+}
+html .lobby aside .friend small {
+  background: var(--gilt);
+  color: var(--umber);
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+html .lobby aside .friend {
+  align-items: center;
+}
+html :is(.seat-row, .friend, .standing-head, .account-button) .mini-face,
+html .game .avatar,
+html .photo-picker :is(img, .portrait) {
+  border-radius: 50%;
+  box-shadow: var(--metal);
+}
+html .game .active .avatar {
+  box-shadow:
+    var(--metal),
+    0 0 0 4px var(--champagne),
+    0 0 14px 5px #e5ac4e66;
+}
+html :is(.primary, .lobby-shortcuts button:first-child) svg {
+  color: inherit;
+}
+html button:disabled:not(.card-button, .felt-chat) {
+  opacity: var(--disabled);
+  filter: saturate(0.6);
+}
+html button:not(.card-button, .felt-chat):enabled:active {
+  box-shadow: inset 0 2px 5px #0007;
+}
+@media (hover: hover) {
+  html button:not(.card-button, .felt-chat, .sit):enabled:hover {
+    border-color: var(--champagne);
+    filter: brightness(1.09);
+  }
+}

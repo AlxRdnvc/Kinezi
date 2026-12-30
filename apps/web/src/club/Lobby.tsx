@@ -1,5 +1,4 @@
-import { Brocade } from "../design/Brocade.tsx";
-import { Trim } from "../design/Trim.tsx";
+import type { Member } from "@kinezi/protocol/identity";
 import {
   type Command,
   type Directory,
@@ -7,26 +6,27 @@ import {
   type LobbyView,
   lobby,
 } from "@kinezi/protocol/lobby";
-import { Trophy, Eye, ArrowRight, Bot, Check, Plus, UsersRound } from "lucide-react";
+import { ArrowRight, Bot, Check, Eye, Plus, Trophy, UsersRound } from "lucide-react";
+import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
+import { Trim } from "../design/Trim.tsx";
 import { sr } from "../i18n/sr.ts";
-import type { Member } from "@kinezi/protocol/identity";
-import type { ReactNode } from "react";
 import { LocalTable } from "../local/LocalTable.tsx";
-import { useNavigation } from "./navigation.ts";
 import { Network } from "../network/Network.tsx";
 import { Suit } from "../table/Card.tsx";
 import { ThemeCards, Wordmark } from "../table/Ornaments.tsx";
 import { Chat } from "./Chat.tsx";
 import { refreshIfChanged } from "./fresh.ts";
 import { History } from "./History.tsx";
+import { useNavigation } from "./navigation.ts";
 
 import { Stats } from "./Standings.tsx";
 import { useVoice } from "./Voice.tsx";
 import "./lobby.css";
 
 import { Mini, Players } from "./Players.tsx";
+
 const t = sr.lobby;
 export function Lobby({
   member,
@@ -240,7 +240,6 @@ export function Lobby({
     : 0;
   return (
     <main className="lobby" id="lobby" data-home={page === "home"}>
-      <Brocade />
       <div className="lobby-frame">
         <div className="lobby-nav">
           <Wordmark />
@@ -565,12 +564,12 @@ export function Lobby({
             </section>
           </div>
         ) : (
-          <div className="club-page">
+          <div key={page} className="club-page">
             <h1>
               {page === "players" ? t.players : page === "stats" ? sr.standings.title : t.account}
             </h1>
             {page === "players" ? (
-              <Players online={online} />
+              <Players online={online} self={player} />
             ) : page === "stats" ? (
               <Stats />
             ) : (

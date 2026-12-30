@@ -1,8 +1,7 @@
+import { type Standings, standings } from "@kinezi/protocol";
 import { useEffect, useState } from "react";
-
-import { standings, type Standings } from "@kinezi/protocol";
+import { Grain } from "../design/Grain.tsx";
 import { sr } from "../i18n/sr.ts";
-
 import { Mini } from "./Players.tsx";
 import "./standings.css";
 
@@ -59,6 +58,27 @@ export function Stats({ personal = false }: { personal?: boolean }) {
     </>
   );
 }
+function Rank({ value }: { value: number }) {
+  return (
+    <span className="rank" data-medal={value <= 3 ? value : undefined}>
+      {value <= 3 && (
+        <svg aria-hidden="true" viewBox="0 0 54 54" fill="currentColor">
+          {[1, -1].map((side) => (
+            <g key={side} transform={side === 1 ? undefined : "translate(54 0) scale(-1 1)"}>
+              <path d="M31 51C7 49 -3 23 16 6C-1 24 8 48 31 50Z" />
+              {[-53, -38, -23, -8, 7, 22, 37, 52, 67].map((angle) => (
+                <g key={angle} transform={`rotate(${angle} 27 27)`}>
+                  <path d="M6 27 Q0 23 2 18 Q7 21 6 27M6 27Q6 21 11 19Q11 24 6 27" />
+                </g>
+              ))}
+            </g>
+          ))}
+        </svg>
+      )}
+      {value}
+    </span>
+  );
+}
 function StatsRows({
   failed,
   rows,
@@ -74,14 +94,14 @@ function StatsRows({
   if (!visible.length) return <p>{personal ? t.first : t.empty}</p>;
   return (
     <div className="standings">
-      {!personal && <p className="note">{t.rule}</p>}
       {visible.map((row) => (
-        <div key={row.name} className={row.self ? "standing mine" : "standing"}>
+        <div key={row.name} className={row.self ? "standing leather mine" : "standing leather"}>
+          <Grain />
           <div className="standing-head">
-            <span>#{row.rank}</span>
+            <Rank value={row.rank} />
             <Mini photo={row.photo} />
             <strong>{personal ? t.personal : row.name}</strong>
-            {!personal && row.self && <span>{sr.you}</span>}
+            {!personal && row.self && <span className="me">{sr.you}</span>}
           </div>
           <dl>
             {[
@@ -106,6 +126,7 @@ function StatsRows({
           </dl>
         </div>
       ))}
+      {!personal && <p className="note">{t.rule}</p>}
     </div>
   );
 }

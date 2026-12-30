@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
-import sheet from "./materials.webp?inline";
 import { bytes } from "./fonts.ts";
+import sheet from "./materials.webp?inline";
 
 // Each band of the local atlas is a seamless 256px grain tile.
-const atlas = (async () => {
+export const atlas = (async () => {
   const source = await createImageBitmap(new Blob([bytes(sheet)], { type: "image/webp" }));
   const tiles = await Promise.all(
     [0, 1, 2].map((i) => createImageBitmap(source, 0, i * 256, 256, 256)),
@@ -44,7 +44,7 @@ function tuft(ctx: CanvasRenderingContext2D, w: number, h: number, r: number, pa
       ctx.beginPath();
       ctx.moveTo(len * 0.25, 1);
       ctx.lineTo(len, 0);
-      ctx.strokeStyle = "#ffe5ad42";
+      ctx.strokeStyle = "#ffe5ad91";
       ctx.lineWidth = 0.55;
       ctx.stroke();
     }
@@ -63,7 +63,7 @@ function tuft(ctx: CanvasRenderingContext2D, w: number, h: number, r: number, pa
     if (turn) ctx.translate(w, h);
     ctx.rotate(turn);
     const row = (length: number, draw: (v: number) => void) => {
-      const count = Math.round(length / (pad * 1.22));
+      const count = Math.round(length / Math.max(pad * 1.36, 30));
       for (let i = 0; i < count; i++) draw((i + 0.5) / count);
     };
     row(w - 2 * r, (v) => stud(r + v * (w - 2 * r), mid, 0));
@@ -122,7 +122,7 @@ function paint(el: HTMLCanvasElement, tiles: ImageBitmap[]) {
   ["#9c5728", "#ffdb8b", "#ae6827", "#fff0b6", "#bc7434", "#ffdf89", "#854417"].forEach((c, i) => {
     metal.addColorStop(i / 6, c);
   });
-  const pad = edge * 0.71;
+  const pad = edge * (game ? 0.79 : 0.74);
   fill(0, token("hide"));
   // The stepped bevel follows the perimeter even when the table changes aspect.
   const stops = [
@@ -142,13 +142,11 @@ function paint(el: HTMLCanvasElement, tiles: ImageBitmap[]) {
   stops.forEach((color, i) => {
     trim(((i + 0.5) * pad) / stops.length, color, pad / stops.length + 0.5);
   });
-  if (!game) {
-    ctx.save();
-    ctx.clip(ring(0.6));
-    tuft(ctx, w, h, radius, pad);
-    ctx.restore();
-  }
-  grain(0, 0, 0.97);
+  ctx.save();
+  ctx.clip(ring(0.6));
+  tuft(ctx, w, h, radius, pad);
+  ctx.restore();
+  grain(0, 0, game ? 0.54 : 0.8);
   ctx.save();
   ctx.clip(ring(0.8));
   for (const side of [0, 1]) {
@@ -212,6 +210,25 @@ function paint(el: HTMLCanvasElement, tiles: ImageBitmap[]) {
   trim(pad + 0.4, "#120804", 1.4);
   trim(pad + 1.2, metal, 0.65);
   trim(edge - 1, metal, 1.8);
+  // Narrow reflected lights on the polished inner and outer piping.
+  for (const [x, y] of [
+    [w * 0.5, edge],
+    [w * 0.5, h - edge],
+    [edge, h * 0.5],
+    [w - edge, h * 0.5],
+  ] as const) {
+    ctx.save();
+    ctx.translate(x, y);
+    if (x !== w * 0.5) ctx.rotate(Math.PI / 2);
+    ctx.scale(1, 0.135);
+    const flare = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 0.155);
+    flare.addColorStop(0, "#ffffc9");
+    flare.addColorStop(0.22, "#ffb422b0");
+    flare.addColorStop(1, "#ff730000");
+    ctx.fillStyle = flare;
+    ctx.fillRect(-w * 0.16, -w * 0.16, w * 0.32, w * 0.32);
+    ctx.restore();
+  }
   const felt = ctx.createRadialGradient(
     w * 0.5,
     h * 0.32,
@@ -231,11 +248,11 @@ function paint(el: HTMLCanvasElement, tiles: ImageBitmap[]) {
     spot.addColorStop(1, "#8cbe0000");
     fill(edge, spot);
   }
-  grain(edge, 2, 0.85);
+  grain(edge, 2, 0.65);
   for (let i = 0; i < 9; i++) trim(edge + i + 1, `rgba(0,0,0,${0.34 * Math.exp(-i * 0.28)})`, 1.25);
   if (!game) {
     trim(edge + 4, metal, 0.75);
-    trim(edge + edge * 0.67, metal, 0.8);
+    trim(edge + edge * 0.67, metal, 1.2);
     trim(edge + edge * 0.67 + 2.6, "#efbd6399", 0.6);
     for (const angle of [0, Math.PI]) {
       ctx.save();
@@ -281,26 +298,4 @@ export function Trim() {
     };
   }, []);
   return <canvas ref={ref} className="upholstery" inert />;
-}
-
-export function Scrollwork() {
-  return (
-    <div className="scrollwork" aria-hidden="true">
-      {[1, 2, 3, 4].map((i) => (
-        <svg aria-hidden="true" key={i} viewBox="0 0 180 180" fill="currentColor">
-          {[false, true].map((m) => (
-            <g key={String(m)} transform={m ? "matrix(0 1 1 0 0 0)" : undefined}>
-              <path
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                d="M0 54Q19 31 39 21C83-4 104 46 72 42C55 40 62 19 74 26M37 22Q77 2 134 22Q167 33 174 5"
-              />
-              <path d="M0 46Q18 21 34 13C54 6 63 16 75 11C57 10 46 0 33 7Q27 8 22 14Q37 1 11 3Q25 8 0 46M23 44C36 24 60 16 54 32Q50 39 44 34Q34 32 23 44M91 15Q108 -1 126 10Q111 5 106 12Q128 11 134 21M104 20Q114 32 130 26Q112 46 104 20M145 22Q156 4 170 11Q160 12 160 18M12 19Q11 10 0 6V31" />
-            </g>
-          ))}
-        </svg>
-      ))}
-    </div>
-  );
 }

@@ -100,7 +100,7 @@ export const sr = {
     title: "Rang-lista",
     personal: "Moja statistika",
     games: "Partije",
-    manage: "Radanovići · Upravljaj članstvom",
+    manage: "Upravljaj članstvom",
     wins: "Prva mesta",
     seconds: "Druga mesta",
     thirds: "Treća mesta",

@@ -1,17 +1,26 @@
-import { Brocade } from "../design/Brocade.tsx";
 import { type Member, member, name, normalizeName } from "@kinezi/protocol/identity";
-import { ArrowRight, LogOut } from "lucide-react";
+import {
+  ArrowRight,
+  AudioLines,
+  ChartNoAxesColumn,
+  ChevronRight,
+  CirclePlay,
+  LogOut,
+  UsersRound,
+  Volume2,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { Brocade } from "../design/Brocade.tsx";
+import { Grain } from "../design/Grain.tsx";
 import { sr } from "../i18n/sr.ts";
-import { CardFan, Wordmark } from "../table/Ornaments.tsx";
-import { History } from "./History.tsx";
 import { effectsEnabled, setEffects, testSpeaker } from "../table/effects.ts";
+import { CardFan, Wordmark } from "../table/Ornaments.tsx";
 import { Avatars, saveAvatar } from "./Avatars.tsx";
-import { Photo } from "./Photo.tsx";
+import { History } from "./History.tsx";
 import { Install } from "./Install.tsx";
-
 import { Lobby } from "./Lobby.tsx";
+import { Photo } from "./Photo.tsx";
 import { Players } from "./Players.tsx";
 import { Stats } from "./Standings.tsx";
 import "../styles.css";
@@ -20,6 +29,7 @@ import "../theme.css";
 import "./suite.css";
 import "../design/club.css";
 import "../design/salon.css";
+import "../design/royal.css";
 
 try {
   document.documentElement.dataset.theme = localStorage.getItem("kinezi:theme") ?? "green";
@@ -129,33 +139,51 @@ function Club() {
         profile={
           <section className="club profile">
             {error && <p role="alert">{error}</p>}
-            <h2 className="club-name">{player.name}</h2>
+
             <Photo player={player} changed={setPlayer} />
-            <div className="sound-settings">
+            <div className="sound-settings leather">
+              <Grain />
               <label>
+                <Volume2 />
+                {sr.effects}
                 <input
                   type="checkbox"
                   defaultChecked={effectsEnabled()}
                   onChange={(e) => setEffects(e.target.checked)}
                 />
-                {sr.effects}
               </label>
               <button type="button" onClick={testSpeaker}>
+                <AudioLines />
                 {sr.soundTest}
+                <CirclePlay />
               </button>
             </div>
-            <Install />
-            {normalizeName(player.name) === "cole" && (
-              <details className="family-admin">
-                <summary>{sr.standings.manage}</summary>
-                <Players changed={() => refresh((n) => n + 1)} />
+            <div className="account-links leather">
+              <Grain />
+              {normalizeName(player.name) === "cole" && (
+                <details className="family-admin">
+                  <summary>
+                    <UsersRound />
+                    <span>
+                      {sr.standings.family}
+                      <small>{sr.standings.manage}</small>
+                    </span>
+                    <ChevronRight />
+                  </summary>
+                  <Players changed={() => refresh((n) => n + 1)} />
+                </details>
+              )}
+              <details className="personal">
+                <summary>
+                  <ChartNoAxesColumn />
+                  {sr.standings.personal}
+                  <ChevronRight />
+                </summary>
+                <Stats key={revision} personal />
               </details>
-            )}
-            <details className="personal">
-              <summary>{sr.standings.personal}</summary>
-              <Stats key={revision} personal />
-            </details>
-            <History />
+              <History />
+            </div>
+            <Install />
 
             <button className="plain" type="button" disabled={busy} onClick={() => void enter()}>
               <LogOut />
@@ -167,7 +195,6 @@ function Club() {
     );
   return (
     <main className="club">
-      <Brocade />
       <article>
         <div className="club-banner">
           <Wordmark />
@@ -217,4 +244,10 @@ function Club() {
   );
 }
 const root = document.getElementById("root");
-if (root) createRoot(root).render(<Club />);
+if (root)
+  createRoot(root).render(
+    <>
+      <Brocade />
+      <Club />
+    </>,
+  );

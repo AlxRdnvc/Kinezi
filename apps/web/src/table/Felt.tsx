@@ -1,11 +1,11 @@
-import { Scrollwork, Trim } from "../design/Trim.tsx";
-import { type Seat, nextSeat } from "@kinezi/engine";
+import { nextSeat, type Seat } from "@kinezi/engine";
 import { Layers } from "lucide-react";
+import { Trim } from "../design/Trim.tsx";
 import { sr } from "../i18n/sr.ts";
-import type { PlayerView } from "./view.ts";
-import { Portrait } from "./Portrait.tsx";
-import { Corners, Monogram } from "./Ornaments.tsx";
 import { Backs, Card } from "./Card.tsx";
+import { ClubMark, Corners } from "./Ornaments.tsx";
+import { Portrait } from "./Portrait.tsx";
+import type { PlayerView } from "./view.ts";
 
 export function Player({
   view,
@@ -101,12 +101,11 @@ export function Felt({
         : sr.turn(view.players[turn] as string);
   return (
     <section className="rail">
-      <Scrollwork />
       <Trim />
       <Corners />
       <div className="felt">
         <div className="crest" aria-hidden="true">
-          <Monogram />
+          <ClubMark />
         </div>
         <div className="opponents">
           {[left, right].map((seat) => (

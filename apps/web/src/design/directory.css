@@ -1,0 +1,203 @@
+#lobby .club-page > .roster {
+  padding: 0 1%;
+  margin: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  display: block;
+  max-height: none;
+  overflow: visible;
+}
+#lobby .people {
+  --indicator: #bdbeb6;
+}
+#lobby .people[data-present="true"] {
+  --indicator: #00ea60;
+}
+#lobby .people h2 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: #ffc456;
+  font: 700 clamp(17px, 4vw, 21px) var(--display);
+  padding-left: 3%;
+  margin: 0 0 10px;
+}
+#lobby .people + .people {
+  margin-top: 16px;
+}
+#lobby .people h2:before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: var(--indicator);
+  border-radius: 50%;
+}
+#lobby .people h2:after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--engraving);
+}
+#lobby .names.leather {
+  padding-inline: 2%;
+}
+#lobby .names.leather > div + div {
+  background: var(--engraving) top / 100% 1px no-repeat;
+}
+#lobby .names.leather .friend {
+  display: flex;
+  align-items: center;
+  gap: 5%;
+  width: 100%;
+  padding: 7px 3%;
+  text-align: left;
+  background: none;
+  box-shadow: none;
+  border: none;
+  margin: 0;
+  min-height: clamp(48px, 11vw, 62px);
+}
+#lobby .names.leather button.friend:hover {
+  background: #ffbe3215;
+}
+#lobby .names.leather .friend strong {
+  font-size: clamp(16px, 4vw, 21px);
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#lobby .names.leather .friend small {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+#lobby .names.leather .friend > span[aria-hidden]:last-child {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #ffd343;
+  border: 1px solid;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  margin-left: auto;
+}
+#lobby .names.leather .mini-face {
+  position: relative;
+  overflow: visible;
+  width: clamp(32px, 8vw, 43px);
+  height: auto;
+  aspect-ratio: 1;
+  flex: none;
+}
+#lobby .names.leather .mini-face > * {
+  border-radius: 50%;
+}
+#lobby .names.leather .mini-face:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: -6%;
+  width: 28%;
+  height: 28%;
+  background: var(--indicator);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #170500,
+    0 1px 3px black;
+}
+#lobby .club-page .me {
+  padding: 3px 12px;
+  background: linear-gradient(#ffdf78, #ec9904);
+  border: 1px solid #ffe69c;
+  color: #260d00;
+  font-weight: 700;
+  font-size: 13px;
+  border-radius: 20px;
+  box-shadow: 0 3px 6px #190000;
+}
+#lobby .club-page .standing.leather {
+  padding: 0 2.5% 6px;
+  border: 1px solid transparent;
+  box-shadow: var(--furniture-shadow);
+}
+#lobby .club-page .standing.mine {
+  box-shadow:
+    var(--furniture-shadow),
+    0 0 7px #ff6b0a;
+  border-color: #ffdc74;
+}
+#lobby .standing.leather .standing-head {
+  padding: 10px 2%;
+  border: none;
+  background: var(--engraving) bottom / 100% 1px no-repeat;
+}
+#lobby .standing.leather .standing-head strong {
+  font-size: clamp(18px, 5.5vw, 26px);
+  color: var(--ivory);
+}
+#lobby .standing.leather .standing-head .mini-face {
+  width: clamp(32px, 10vw, 46px);
+  height: auto;
+  aspect-ratio: 1;
+}
+#lobby .rank {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: #ffcb36;
+  font: 700 clamp(20px, 5vw, 28px) var(--display);
+  border-radius: 50%;
+  width: clamp(32px, 9vw, 45px);
+  aspect-ratio: 1;
+  text-shadow: 0 2px 3px #170700;
+  flex: none;
+}
+#lobby .rank:not([data-medal]) {
+  border: 2px solid;
+}
+#lobby .rank[data-medal="2"] {
+  color: #efe9d9;
+}
+#lobby .rank[data-medal="3"] {
+  color: #ff9137;
+}
+#lobby .rank svg {
+  position: absolute;
+  width: 110%;
+  height: 110%;
+  filter: drop-shadow(0 2px 1px #160300);
+}
+#lobby .standing dl {
+  margin: 0;
+  gap: 0;
+}
+#lobby .standing.leather dl > div {
+  padding: 6px 0;
+  border-color: #d8973d60;
+}
+#lobby .standing.leather dl > div:nth-child(n + 5) {
+  border-top: 1px solid #d8973d60;
+}
+#lobby .standing dt {
+  min-height: 1.4em;
+  font-size: clamp(10px, 2.64vw, 14px);
+  color: var(--ivory);
+}
+#lobby .standing dd {
+  margin: 2px 0 0;
+  font-size: clamp(16px, 4.2vw, 23px);
+  color: var(--ivory);
+  font-weight: bold;
+}
+#lobby .standing dl div:nth-child(5) dd {
+  color: #ffbd0a;
+}
+@media (max-width: 375px) {
+  #lobby .standing dt {
+    min-height: 2.4em;
+  }
+}

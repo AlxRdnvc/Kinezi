@@ -1,5 +1,6 @@
-import { useState, useRef, useLayoutEffect } from "react";
 import { member, PHOTO_SIZE } from "@kinezi/protocol/identity";
+import { UserRound } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { sr } from "../i18n/sr.ts";
 
 function draw(canvas: HTMLCanvasElement, id: number) {
@@ -105,7 +106,7 @@ export function Avatars({ choose, disabled }: { choose: (id: number) => void; di
   return (
     <details className="avatar-list">
       <summary>
-        {selected !== undefined && <Face id={selected} />}
+        {selected !== undefined ? <Face id={selected} /> : <UserRound />}
         {sr.chooseAvatar}
       </summary>
       <section>

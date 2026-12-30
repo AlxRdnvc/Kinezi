@@ -86,7 +86,13 @@ test("name login, stats, logout and reuse across independent browser sessions", 
     await expect(owner.getByRole("alert")).toContainText("Nema veze");
     await expect(owner.getByText("Moj profil")).toHaveCount(0);
     await owner.context().setOffline(false);
+    await owner.evaluate("window.wallpaper = document.querySelector('.brocade')");
     await owner.getByText("Rang-lista").click();
+    assert.ok(
+      await owner.evaluate(
+        "window.wallpaper && window.wallpaper === document.querySelector('.brocade')",
+      ),
+    );
     await expect(owner.locator(".club-tabs [aria-current=page]")).toHaveText("Rang-lista");
     await expect(owner.getByText("Ovde će se pojaviti prva završena partija kluba.")).toBeVisible();
     await owner.keyboard.press("Escape");

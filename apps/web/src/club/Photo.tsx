@@ -1,10 +1,12 @@
+import { type Member, member, PHOTO_SIZE } from "@kinezi/protocol/identity";
+import { Camera, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Camera } from "lucide-react";
-import { member, type Member, PHOTO_SIZE } from "@kinezi/protocol/identity";
+import { Grain } from "../design/Grain.tsx";
 import { sr } from "../i18n/sr.ts";
 import { Portrait } from "../table/Portrait.tsx";
 
 import { Avatars, saveAvatar } from "./Avatars.tsx";
+
 const t = sr.photo;
 export function Photo({ player, changed }: { player: Member; changed: (p: Member) => void }) {
   const picker = useRef<HTMLInputElement>(null);
@@ -74,7 +76,8 @@ export function Photo({ player, changed }: { player: Member; changed: (p: Member
     }
   }
   return (
-    <div className="profile-photo">
+    <div className="profile-photo leather">
+      <Grain />
       <input
         ref={picker}
         hidden
@@ -132,13 +135,21 @@ export function Photo({ player, changed }: { player: Member; changed: (p: Member
             disabled={busy}
             onClick={() => picker.current?.click()}
           >
-            {player.photo ? (
-              <img alt="" src={`/api/v1/photo/${player.photo}`} />
-            ) : (
-              <Portrait seat={0} />
-            )}
-            <Camera />
-            {player.photo ? t.change : t.add}
+            <span className="portrait-frame">
+              {player.photo ? (
+                <img alt="" src={`/api/v1/photo/${player.photo}`} />
+              ) : (
+                <Portrait seat={0} />
+              )}
+              <Camera />
+            </span>
+            <span className="photo-info">
+              <strong className="club-name">{player.name}</strong>
+              <span className="photo-label">
+                <Camera />
+                {player.photo ? t.change : t.add}
+              </span>
+            </span>
           </button>
           <Avatars
             disabled={busy}
@@ -153,6 +164,7 @@ export function Photo({ player, changed }: { player: Member; changed: (p: Member
           />
           {player.photo && (
             <button type="button" className="plain" disabled={busy} onClick={() => void save()}>
+              <Trash2 />
               {t.remove}
             </button>
           )}

@@ -1,4 +1,4 @@
-import { Download } from "lucide-react";
+import { CircleCheck, Download } from "lucide-react";
 import { useEffect, useState } from "react";
 import { sr } from "../i18n/sr.ts";
 
@@ -59,7 +59,13 @@ export function Install() {
       setBusy(false);
     }
   }
-  if (done) return <p role="status">{t.installed}</p>;
+  if (done)
+    return (
+      <p role="status" className="installed">
+        <CircleCheck />
+        {t.installed}
+      </p>
+    );
   return (
     <>
       <button type="button" className="install-app" disabled={busy} onClick={() => void install()}>

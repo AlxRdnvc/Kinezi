@@ -1,14 +1,7 @@
 import { useState } from "react";
 import { sr } from "../i18n/sr.ts";
 
-export function Monogram() {
-  return (
-    <svg className="monogram" aria-hidden="true" viewBox="0 0 128 128">
-      <image href="/club.svg" width="128" height="128" />
-    </svg>
-  );
-}
-function ClubMark() {
+export function ClubMark() {
   return (
     <svg className="monogram" aria-hidden="true" viewBox="7 10 114 110">
       <g transform="rotate(-14 52 94)">

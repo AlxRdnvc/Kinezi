@@ -1,0 +1,338 @@
+@import "./account.css";
+@import "./directory.css";
+body {
+  --bar: clamp(58px, 8dvh, 82px);
+}
+#root {
+  isolation: isolate;
+}
+#root :is(main.club, main.game, main.lobby, main.welcome, .network, .local-table) {
+  background: transparent;
+}
+body {
+  --engraving: linear-gradient(
+    90deg,
+    transparent,
+    #c68916 20%,
+    #f6ca5c 50%,
+    #bf7d17 80%,
+    transparent
+  );
+  --piping: linear-gradient(
+    118deg,
+    #ffed96,
+    #cc7603 18%,
+    #ffe267 35%,
+    #c4750b 62%,
+    #ffe078 88%,
+    #bf6d06
+  );
+  --hide-light: color-mix(in srgb, var(--light), #fff 6%);
+  --hide-shadow: color-mix(in srgb, var(--night), var(--shade) 50%);
+  --upholstered: radial-gradient(
+    ellipse at 50% -45%,
+    var(--hide-light),
+    var(--shade) 63%,
+    var(--hide-shadow)
+  );
+  --furniture-shadow: inset 0 1px 1px #fff4ba99, inset 0 -1px 1px #cd6e0040, 0 7px 11px #0008;
+}
+html[data-theme="red"] body {
+  --night: #150002;
+  --shade: #380007;
+  --surface: #59000d;
+  --light: #710316;
+  --hide-light: #841321;
+  --hide-shadow: #210004;
+}
+:is(#root, .chat-sheet) .brocade {
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 0%, #0008, transparent 60%),
+    radial-gradient(ellipse 65% 76% at 50% 39%, var(--surface), var(--night));
+}
+:is(#root, .chat-sheet) .brocade .vine {
+  opacity: 0.16;
+  width: min(33vw, 208px);
+}
+:is(#root, .chat-sheet) .brocade .vine:nth-child(n + 5) {
+  width: min(23vw, 162px);
+  bottom: calc(var(--bar) + env(safe-area-inset-bottom));
+}
+:is(#root, .chat-sheet) .brocade .inlay {
+  opacity: 1;
+  filter: drop-shadow(0 1px 1px #a6510490);
+}
+:is(#root, .chat-sheet) .grain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: none;
+  mix-blend-mode: soft-light;
+  opacity: 0.58;
+  z-index: -1;
+  grid-area: auto;
+  margin: 0;
+}
+:is(#root, .chat-sheet) .brocade .grain {
+  z-index: 0;
+  opacity: 0.55;
+}
+#root .leather {
+  isolation: isolate;
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: clamp(13px, 4vw, 21px);
+  background:
+    var(--upholstered) padding-box,
+    var(--piping) border-box;
+  box-shadow: var(--furniture-shadow);
+}
+#root .leather:before,
+#root .leather:after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  top: -1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ffd14455 26%,
+    #fff9cf 50%,
+    #ffd14455 74%,
+    transparent
+  );
+  filter: drop-shadow(0 0 3px #ff6300);
+}
+#root .leather:after {
+  top: auto;
+  bottom: -1px;
+}
+#lobby[data-home="false"] {
+  --mast: clamp(90px, min(13.6dvh, 32vw), 150px);
+}
+#lobby .club-page {
+  padding: 0 2.2% 20px;
+  scrollbar-width: thin;
+  align-self: stretch;
+  margin: 0 auto;
+}
+#lobby .club-page > h1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4%;
+  font: 700 clamp(26px, min(7.6vw, 3.8dvh), 42px) / 1 var(--display);
+  height: clamp(50px, 8dvh, 90px);
+  color: #fff0ce;
+  margin: 0;
+  text-shadow: 0 3px 5px #000a;
+}
+#lobby .club-page > h1:before,
+#lobby .club-page > h1:after,
+#root .game .center-play h1:before,
+#root .game .center-play h1:after {
+  content: "";
+  display: block;
+  width: 14%;
+  height: 9px;
+  background: var(--foil);
+  clip-path: polygon(
+    0 50%,
+    73% 38%,
+    80% 10%,
+    84% 50%,
+    87% 30%,
+    100% 50%,
+    87% 70%,
+    84% 50%,
+    80% 90%,
+    73% 62%
+  );
+}
+#lobby .club-page:not([hidden]) > h1:after,
+#root .game .center-play h1:after {
+  transform: scaleX(-1);
+}
+#lobby .wordmark span {
+  background: var(--foil);
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 2px 1px #000);
+}
+#lobby .lobby-nav .theme-cards button {
+  background-color: var(--night);
+}
+#lobby .lobby-nav .theme-cards [aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 1px #ff4e00,
+    inset 0 0 0 2px #ffe774,
+    0 0 2px 1px white,
+    0 0 5px 2px #ff3500,
+    0 0 14px 3px #ff5900ba;
+}
+#lobby .lobby-nav .theme-cards svg {
+  filter: drop-shadow(0 1px 1px black);
+}
+#lobby .club-tabs {
+  background: linear-gradient(var(--shade), var(--night));
+  box-shadow:
+    inset 0 1px #fcb12a,
+    0 -5px 12px #10000080;
+}
+#lobby .club-tabs button[aria-current="page"] {
+  box-shadow:
+    inset 0 1px 4px #ffdf95,
+    0 0 7px #ff6400;
+  border-color: #ffd442;
+}
+#lobby .club-tabs button > svg:first-child {
+  stroke-width: 2.3;
+  color: #ffd134;
+  filter: drop-shadow(0 1px #a54200) drop-shadow(0 2px 1px #100200);
+}
+#lobby .mini-face,
+#root .game .avatar {
+  box-shadow:
+    0 0 0 1px #290d00,
+    0 0 0 2px #ffc340,
+    0 0 0 3px #693100,
+    0 4px 8px #000b;
+}
+#lobby .account-button .mini-face {
+  box-shadow:
+    var(--metal),
+    0 -3px 2px #fff6b7,
+    0 0 12px #f4800d7a;
+}
+#root .game .active .avatar {
+  box-shadow:
+    var(--metal),
+    0 0 0 4px #ffcf4d,
+    0 0 17px 4px #ff9f179e;
+}
+#root .game .rail {
+  --nap-light: #125134;
+  --nap: #093b22;
+  --nap-dark: #001f10;
+  --hide: #66301b;
+}
+[data-theme="coal"] #root .game .rail {
+  --nap-light: #264542;
+  --nap: #142e29;
+  --nap-dark: #041215;
+  --hide: #252328;
+}
+#root .game .rail .upholstery {
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+}
+#root .game .center-play h1 {
+  font-family: var(--display);
+  color: #ffdb82;
+  text-shadow: 0 2px 3px #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+#root .game .center-play h1:before,
+#root .game .center-play h1:after {
+  width: 10%;
+  max-width: 46px;
+  flex-shrink: 1;
+}
+#root .game .player .name strong,
+#root .game .played {
+  font-family: var(--display);
+  font-weight: 700;
+  color: var(--champagne);
+}
+#root .game :is(.back, .pass, .sort, .nav-buttons button, .sound-toggle) {
+  background:
+    var(--upholstered) padding-box,
+    var(--piping) border-box;
+  border: 1px solid transparent;
+  color: var(--ivory);
+  box-shadow: var(--furniture-shadow);
+}
+#root .game .crest {
+  top: 48%;
+  right: 50%;
+  transform: translate(50%, -50%);
+  display: flex;
+  opacity: 0.105;
+  pointer-events: none;
+}
+#root .game .felt .crest svg {
+  filter: grayscale(1) brightness(1.5);
+}
+#root .game .felt:has(.felt-chat) .crest {
+  display: none;
+}
+#root .game .face {
+  background:
+    repeating-linear-gradient(45deg, #7b450006 0 1px, transparent 1px 3px),
+    linear-gradient(145deg, #fffdf5, #fff3d8 75%, #ecd3a6);
+}
+#root .game .card-button[aria-pressed="true"] .face {
+  background: linear-gradient(#fffce6, #ffda80);
+}
+html body .chat-sheet[open],
+html body .chat-log {
+  background: transparent;
+}
+html body .chat-sheet[open]::backdrop {
+  background: var(--night);
+}
+@media (max-height: 680px) {
+  #lobby[data-home="false"] {
+    --mast: 86px;
+  }
+  #lobby .club-page > h1 {
+    height: 44px;
+  }
+}
+
+#root .game .felt .crest .monogram {
+  width: clamp(40px, 16cqw, 90px);
+}
+#lobby nav.club-tabs > button[type] {
+  font-size: clamp(11px, 3.7vw, 18px);
+}
+#lobby .club-page .standing .rank {
+  font-size: clamp(22px, 6vw, 30px);
+}
+#lobby .club-page .standing dt {
+  font-weight: 500;
+}
+#lobby .club-page .standing dd {
+  font-size: clamp(16px, 4.5vw, 23px);
+}
+#lobby .profile .account-links small {
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--ivory);
+}
+#lobby .profile .account-links :is(summary, .history-button) {
+  font-size: clamp(14px, 4.1vw, 20px);
+}
+#lobby .profile .sound-settings input:focus-visible {
+  outline: 2px solid #ffe588;
+  outline-offset: 2px;
+}
+@media (min-width: 390px) and (min-height: 790px) {
+  #root .game .center-play h1 {
+    font-size: clamp(22px, 5.7vw, 32px);
+  }
+  #root .game .player .name strong {
+    font-size: clamp(16px, 4.2vw, 21px);
+  }
+}

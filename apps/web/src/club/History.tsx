@@ -1,9 +1,9 @@
-import { createPortal } from "react-dom";
-import { useEffect, useState } from "react";
-import { matchHistory, type MatchHistory } from "@kinezi/protocol";
+import { type MatchHistory, matchHistory } from "@kinezi/protocol";
 import { ChevronRight, History as Clock } from "lucide-react";
-import { Dialog, Scores } from "../table/Dialogs.tsx";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { sr } from "../i18n/sr.ts";
+import { Dialog, Scores } from "../table/Dialogs.tsx";
 
 const date = new Intl.DateTimeFormat("sr-Latn-RS", { dateStyle: "medium", timeStyle: "short" });
 function Results() {
@@ -62,6 +62,7 @@ export function History({ tab = false }: { tab?: boolean }) {
       <button className="history-button" type="button" onClick={() => setOpen(true)}>
         <Clock />
         {tab ? sr.lobby.matches : sr.lobby.history}
+        {!tab && <ChevronRight />}
       </button>
       {open &&
         createPortal(

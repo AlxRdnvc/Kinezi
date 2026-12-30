@@ -1,3 +1,4 @@
+import { Brocade } from "../design/Brocade.tsx";
 import { memo, useLayoutEffect, useEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { Socket } from "socket.io-client";
@@ -414,6 +415,7 @@ export function Chat({
             aria-label={title}
             onClose={() => setOpen(false)}
           >
+            <Brocade />
             <div className="chat-heading">
               <h2>{title}</h2>
               <button type="button" aria-label={sr.close} onClick={() => dialog.current?.close()}>

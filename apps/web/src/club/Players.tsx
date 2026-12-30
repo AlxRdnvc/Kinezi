@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
 import { directoryMembers, normalizeName } from "@kinezi/protocol/identity";
+import { useEffect, useState } from "react";
+import { Grain } from "../design/Grain.tsx";
 import { sr } from "../i18n/sr.ts";
 import { Portrait } from "../table/Portrait.tsx";
 
@@ -11,7 +12,15 @@ export function Mini({ photo, seat = 0 }: { photo: string | null | undefined; se
   );
 }
 
-export function Players({ online, changed }: { online?: Set<string>; changed?: () => void }) {
+export function Players({
+  online,
+  self,
+  changed,
+}: {
+  online?: Set<string>;
+  self?: string;
+  changed?: () => void;
+}) {
   const [selected, select] = useState("");
   const [blocked, setBlocked] = useState(false);
   const t = sr.lobby;
@@ -78,57 +87,81 @@ export function Players({ online, changed }: { online?: Set<string>; changed?: (
       setBusy(false);
     }
   }
+  const groups = online
+    ? [true, false].map((present) => ({
+        present,
+        rows: players?.filter((p) => online.has(p.id) === present),
+      }))
+    : [{ present: false, rows: players }];
   return (
     <div className="roster">
       {failed && <p role="alert">{sr.club.unavailable}</p>}
       {!players && !failed && <p role="status">{sr.club.loading}</p>}
-      {players?.map((p) =>
-        online && p.family !== undefined && normalizeName(p.name) !== "cole" ? (
-          <div key={p.id}>
-            <button
-              className="friend"
-              type="button"
-              aria-expanded={selected === p.id}
-              onClick={() => {
-                select(selected === p.id ? "" : p.id);
-                setBlocked(false);
-              }}
-            >
-              <Mini photo={p.photo} />
-              <strong>{p.name}</strong>
-              <small data-present={online.has(p.id)}>
-                {online.has(p.id) ? sr.online : sr.offline}
-              </small>
-              <span aria-hidden="true">⋯</span>
-            </button>
-            {selected === p.id && (
-              <div className="erase">
-                {blocked && <span role="alert">{t.seatedError}</span>}
-                <button type="button" disabled={busy} onClick={() => void erase(p.id)}>
-                  {t.erase} · {p.name}
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="friend" key={p.id}>
-            <Mini photo={p.photo} />
-            <strong>{p.name}</strong>
-            {online ? (
-              <small data-present={online.has(p.id)}>
-                {online.has(p.id) ? sr.online : sr.offline}
-              </small>
-            ) : (
-              <input
-                type="checkbox"
-                aria-label={p.name}
-                checked={!!p.family}
-                disabled={busy || normalizeName(p.name) === "cole"}
-                onChange={(e) => void update(p.id, e.target.checked)}
-              />
-            )}
-          </div>
-        ),
+      {groups.map(
+        ({ present, rows }) =>
+          rows && (
+            <div key={String(present)} className="people" data-present={present}>
+              {online && (
+                <h2>
+                  {present ? sr.online : sr.offline} · {rows.length}
+                </h2>
+              )}
+              {!!rows.length && (
+                <div className={online ? "leather names" : "names"}>
+                  {online && <Grain />}
+                  {rows.map((p) =>
+                    online && p.family !== undefined && normalizeName(p.name) !== "cole" ? (
+                      <div key={p.id}>
+                        <button
+                          className="friend"
+                          type="button"
+                          aria-expanded={selected === p.id}
+                          onClick={() => {
+                            select(selected === p.id ? "" : p.id);
+                            setBlocked(false);
+                          }}
+                        >
+                          <Mini photo={p.photo} />
+                          <strong>{p.name}</strong>
+                          <small data-present={online.has(p.id)}>
+                            {online.has(p.id) ? sr.online : sr.offline}
+                          </small>
+                          <span aria-hidden="true">⋯</span>
+                        </button>
+                        {selected === p.id && (
+                          <div className="erase">
+                            {blocked && <span role="alert">{t.seatedError}</span>}
+                            <button type="button" disabled={busy} onClick={() => void erase(p.id)}>
+                              {t.erase} · {p.name}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="friend" key={p.id}>
+                        <Mini photo={p.photo} />
+                        <strong>{p.name}</strong>
+                        {p.id === self && <b className="me">{sr.you}</b>}
+                        {online ? (
+                          <small data-present={online.has(p.id)}>
+                            {online.has(p.id) ? sr.online : sr.offline}
+                          </small>
+                        ) : (
+                          <input
+                            type="checkbox"
+                            aria-label={p.name}
+                            checked={!!p.family}
+                            disabled={busy || normalizeName(p.name) === "cole"}
+                            onChange={(e) => void update(p.id, e.target.checked)}
+                          />
+                        )}
+                      </div>
+                    ),
+                  )}
+                </div>
+              )}
+            </div>
+          ),
       )}
     </div>
   );

@@ -1,0 +1,206 @@
+#lobby .club-page .profile {
+  --row: clamp(40px, min(5.4dvh, 13vw), 56px);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(9px, min(2.1dvh, 5vw), 21px);
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+#lobby .profile > * {
+  flex: none;
+}
+#lobby .profile :is(.profile-photo, .sound-settings, .account-links) {
+  gap: 0;
+  padding: 0 3%;
+  margin: 0;
+}
+#lobby
+  .profile
+  :where(
+    .sound-settings label,
+    summary,
+    .photo-picker,
+    .profile-photo > button.plain,
+    .sound-settings button,
+    .history-button
+  ) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5%;
+  width: 100%;
+  margin: 0;
+  padding: 4px 3%;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  color: var(--ivory);
+  min-height: var(--row);
+  font-size: clamp(13px, 3.65vw, 18px);
+  text-align: left;
+}
+#lobby .profile summary:after {
+  content: none;
+}
+#lobby .profile :is(label, button, summary) > svg {
+  color: #ffc732;
+  flex: none;
+  filter: drop-shadow(0 2px 1px #1e0800);
+}
+#lobby .profile .photo-picker {
+  gap: 6%;
+  padding: clamp(8px, 1.2dvh, 12px) 3%;
+  background: var(--engraving) bottom / 100% 1px no-repeat;
+}
+#lobby .portrait-frame {
+  position: relative;
+  flex: none;
+  width: clamp(72px, min(26.5vw, 12.4dvh), 125px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #603000,
+    0 0 0 3px #ffd23e,
+    0 5px 12px black;
+}
+#lobby .portrait-frame :is(img, .portrait) {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+#lobby .portrait-frame > svg:last-child {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  background: var(--shade);
+  border: 2px solid #ffc538;
+  color: #ffc538;
+  border-radius: 50%;
+  width: 29%;
+  height: 29%;
+  padding: 5%;
+}
+#lobby .photo-info {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: clamp(6px, 1.4dvh, 14px);
+}
+#lobby .photo-info .club-name {
+  font: 700 clamp(23px, 8.5vw, 42px) / 1.1 var(--display);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+#lobby .photo-label {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5%;
+  padding: 0 4px;
+  min-height: calc(0.83 * var(--row));
+  font-size: clamp(11px, 3.2vw, 16px);
+  font-weight: bold;
+  color: #270d00;
+  background: linear-gradient(#ffe7a1, #efb14c, #da9231, #ffcf78);
+  border: 1px solid #fff0bc;
+  border-radius: 12px;
+  box-shadow: 0 3px 7px #120000;
+}
+#lobby .photo-info .photo-label svg {
+  width: 1.5em;
+}
+#lobby .profile-photo :is(summary, button.plain) {
+  justify-content: center;
+  font-size: clamp(11px, 3.1vw, 16px);
+  padding-inline: 0;
+}
+#lobby .profile-photo button.plain {
+  background: linear-gradient(#db9b24, #b27518) left center / 1px 55% no-repeat;
+}
+#lobby .profile-photo button.plain svg {
+  color: #ff7559;
+}
+#lobby .profile .sound-settings {
+  display: block;
+}
+#lobby .profile :is(.sound-settings button, .personal, .history-button) {
+  background: var(--engraving) top / 100% 1px no-repeat;
+}
+#lobby .profile :is(.sound-settings, .account-links) :is(svg:last-child, input[type="checkbox"]) {
+  margin-left: auto;
+}
+#lobby .profile .sound-settings input {
+  appearance: none;
+  width: 46px;
+  min-width: 46px;
+  height: 24px;
+  border-radius: 16px;
+  border: 1px solid #da9518;
+  padding: 1px;
+  background: #241616;
+  cursor: pointer;
+}
+#lobby .profile .sound-settings input:checked {
+  background: linear-gradient(120deg, #da9b02, #a85300);
+}
+#lobby .profile .sound-settings input:before {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(#fff8cd, #ffbd51);
+  box-shadow:
+    0 1px 4px black,
+    inset 0 0 2px white;
+}
+#lobby .profile .sound-settings input:checked:before {
+  margin-left: auto;
+}
+#lobby .profile .family-admin summary {
+  min-height: calc(var(--row) * 1.2);
+}
+#lobby .profile .account-links small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.8em;
+}
+#lobby .account-links details[open] > summary svg:last-child {
+  transform: rotate(90deg);
+}
+#lobby .profile .installed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: clamp(12px, 3.4vw, 16px);
+  margin: 0;
+  color: var(--ivory);
+}
+#lobby .club-page .profile .installed svg:first-child {
+  fill: green;
+  color: #a0e869;
+  width: 20px;
+}
+#lobby .profile > button.plain {
+  align-self: center;
+  justify-content: center;
+  width: 60%;
+  min-height: 42px;
+  background: linear-gradient(#640512, #270005);
+  border: 1px solid #fa8863;
+  border-radius: 14px;
+}
+@media (max-height: 730px) {
+  #lobby .club-page .profile {
+    gap: 7px;
+  }
+  #lobby .profile .photo-picker {
+    padding-block: 6px;
+  }
+}

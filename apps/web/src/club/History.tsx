@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { matchHistory, type MatchHistory } from "@kinezi/protocol";
 import { ChevronRight, History as Clock } from "lucide-react";
@@ -54,19 +55,21 @@ function Results() {
     </div>
   );
 }
-export function History() {
+export function History({ tab = false }: { tab?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button className="history-button" type="button" onClick={() => setOpen(true)}>
         <Clock />
-        {sr.lobby.history}
+        {tab ? sr.lobby.matches : sr.lobby.history}
       </button>
-      {open && (
-        <Dialog title={sr.lobby.history} close={() => setOpen(false)}>
-          <Results />
-        </Dialog>
-      )}
+      {open &&
+        createPortal(
+          <Dialog title={sr.lobby.history} close={() => setOpen(false)}>
+            <Results />
+          </Dialog>,
+          document.body,
+        )}
     </>
   );
 }

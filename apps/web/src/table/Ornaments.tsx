@@ -8,6 +8,58 @@ export function Monogram() {
     </svg>
   );
 }
+function ClubMark() {
+  return (
+    <svg className="monogram" aria-hidden="true" viewBox="7 10 114 110">
+      <g transform="rotate(-14 52 94)">
+        <rect
+          x="25"
+          y="24"
+          width="50"
+          height="76"
+          rx="7"
+          fill="var(--surface)"
+          stroke="var(--gold)"
+          strokeWidth="3"
+        />
+        <path
+          d="M46 55V32L32 48H53"
+          stroke="#ffdf94"
+          strokeWidth="4"
+          fill="none"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M46 84C43 80 28 71 34 63Q39 57 46 64Q53 57 58 63C64 71 49 80 46 84"
+          fill="#fa4d57"
+        />
+      </g>
+      <g transform="rotate(12 80 94)">
+        <rect
+          x="55"
+          y="27"
+          width="50"
+          height="76"
+          rx="7"
+          fill="var(--night)"
+          stroke="var(--gold)"
+          strokeWidth="3"
+        />
+        <path
+          d="M70 41C71 31 92 32 88 43Q87 47 70 57H91"
+          stroke="#ffdf94"
+          strokeWidth="4"
+          fill="none"
+          strokeLinejoin="round"
+        />
+        <path
+          fill="var(--gold)"
+          d="M74 74a8 8 0 1 1 12 0 8 8 0 1 1-4 12q0 5 5 9H73q5-4 5-9a8 8 0 1 1-4-12"
+        />
+      </g>
+    </svg>
+  );
+}
 const themes = ["green", "red", "coal"] as const;
 export function ThemeCards() {
   const [theme, setTheme] = useState(document.documentElement.dataset.theme ?? "green");
@@ -37,7 +89,7 @@ export function ThemeCards() {
 export function Wordmark() {
   return (
     <div className="wordmark">
-      <Monogram />
+      <ClubMark />
       <span>{sr.title}</span>
     </div>
   );

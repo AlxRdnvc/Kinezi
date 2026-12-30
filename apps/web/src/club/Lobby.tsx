@@ -1,4 +1,5 @@
-import { Scrollwork, Trim } from "../design/Trim.tsx";
+import { Brocade } from "../design/Brocade.tsx";
+import { Trim } from "../design/Trim.tsx";
 import {
   type Command,
   type Directory,
@@ -6,7 +7,7 @@ import {
   type LobbyView,
   lobby,
 } from "@kinezi/protocol/lobby";
-import { Trophy, Eye, ArrowRight, Bot, Check, Plus, UserRound, UsersRound } from "lucide-react";
+import { Trophy, Eye, ArrowRight, Bot, Check, Plus, UsersRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { sr } from "../i18n/sr.ts";
@@ -211,14 +212,15 @@ export function Lobby({
     );
   const online = new Set(data?.online.map((p) => p.id));
   const seated = data?.tables.some((r) => r.status !== "finished" || seconds(r) > 0);
-  const others = listings.filter((row) => !data?.tables.some((table) => table.id === row.id));
+  const others = seated
+    ? []
+    : listings.filter((row) => !data?.tables.some((table) => table.id === row.id));
   const currentPlayer = data?.online.find((p) => p.id === player);
   const roster = data?.online.map((p) => (
     <div className="friend" key={p.id}>
       <i />
       <Mini photo={p.photo} seat={0} />
-      {p.name}
-      {p.id === player && <small>{sr.you}</small>}
+      <span title={p.name}>{p.name}</span>
     </div>
   ));
   const account = () => {
@@ -226,8 +228,6 @@ export function Lobby({
     go("profile");
   };
   const create = () => send({ type: "create", requestId: createRequest.current });
-  const showSection = (id: string) =>
-    document.getElementById(id)?.scrollIntoView({ block: "start" });
   const counting = data?.tables.find(
     (r) =>
       r.status === "waiting" &&
@@ -239,16 +239,18 @@ export function Lobby({
     ? Math.max(1, Math.ceil(((counting.countdown ?? 0) + received.current - now) / 1000))
     : 0;
   return (
-    <main className="lobby" id="lobby">
-      <Scrollwork />
+    <main className="lobby" id="lobby" data-home={page === "home"}>
+      <Brocade />
       <div className="lobby-frame">
         <div className="lobby-nav">
           <Wordmark />
+          <ThemeCards />
           {voice.button}
 
           <button
             type="button"
             className="account-button"
+            data-connected={connected}
             aria-label={currentPlayer ? `${t.account} · ${currentPlayer.name}` : t.account}
             onClick={account}
           >
@@ -261,193 +263,158 @@ export function Lobby({
           </button>
         )}
         {page === "home" ? (
-          <>
-            <div className="lobby-heading">
-              <div>
-                <h1>{t.title}</h1>
-                <div className="online-count" data-online={connected}>
-                  {connected && <b>{data?.online.length ?? 0}</b>}
-                  <small>{connected ? t.online : sr.connecting}</small>
-                </div>
-              </div>
-              <ThemeCards />
-            </div>
-            <div className="lobby-shortcuts">
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={() => (seated ? showSection("my-table") : create())}
-              >
-                {seated ? <Suit index={3} /> : <Plus />}
-                {seated ? t.myTable : t.newTable}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  voice.leave();
-                  go("practice");
-                }}
-              >
-                <Bot />
-                {t.practice}
-              </button>
-            </div>
-            <div className="lobby-grid">
-              <aside>
-                <h2>
-                  {t.here} · {data?.online.length ?? 0}
-                </h2>
-                {roster}
-              </aside>
-              <section>
-                <h2>{t.tables}</h2>
-                {notice && <p role="status">{notice}</p>}
-                {error && <p role="alert">{error}</p>}
-                {data?.tables.map((table) => {
-                  if (table.status === "finished" && seconds(table) <= 0) return null;
-                  const own = table.host === player;
-                  const self = table.seats.find((s) => s.id === player);
-                  const listing = listings.find((r) => r.id === table.id);
-                  const present = table.seats.filter((s) => online.has(s.id));
-                  const host = present.find((s) => s.id === table.host) ?? present[0];
-                  const missing = table.seats.filter((s) => !online.has(s.id));
-                  const absent = missing.length === 1 ? missing[0] : undefined;
-                  const count = present.filter((s) => s.ready).length;
-                  const id = table.id;
+          <div className="lobby-grid">
+            <aside>
+              <h2>
+                {t.here} · {data?.online.length ?? 0}
+              </h2>
+              <div className="guest-list">{roster}</div>
+            </aside>
+            <section
+              aria-label={t.tables}
+              data-layout={
+                seated || others.length === 0 ? "single" : others.length === 1 ? "pair" : "many"
+              }
+            >
+              {!connected && <p role="status">{sr.connecting}</p>}
+              {notice && <p role="status">{notice}</p>}
+              {error && <p role="alert">{error}</p>}
+              {data?.tables.map((table) => {
+                if (table.status === "finished" && seconds(table) <= 0) return null;
+                const own = table.host === player;
+                const self = table.seats.find((s) => s.id === player);
+                const listing = listings.find((r) => r.id === table.id);
+                const present = table.seats.filter((s) => online.has(s.id));
+                const host = present.find((s) => s.id === table.host) ?? present[0];
+                const missing = table.seats.filter((s) => !online.has(s.id));
+                const absent = missing.length === 1 ? missing[0] : undefined;
+                const exitLabel = own && table.seats.length > 1 ? t.close : t.leave;
+                const positions = [0, 1, 2].filter((index) => index !== self?.seat);
+                if (self) positions.push(self.seat);
+                const id = table.id;
 
-                  const target = table.seats.find(
-                    (seat) => confirm === `${id}:${table.revision}:${seat.id}`,
-                  );
-                  const voted = table.votes.includes(player);
-                  return (
-                    <article id="my-table" key={id} data-state={table.status}>
-                      <Trim />
-                      <h3>
-                        {t.titleFor(host?.name ?? "")}
-                        <small>
-                          {table.status === "playing" && listing?.deal
-                            ? `${sr.deal} ${listing.deal}/9 · `
-                            : null}
-                          {present.length}/3
-                        </small>
-                      </h3>
-                      {[0, 1, 2].map((index) => {
-                        const seat = present.find((s) => s.seat === index);
-                        return (
-                          <div className="seat-row" key={index}>
-                            {seat ? (
-                              <div className="seat-portrait">
-                                <Mini photo={seat.photo} seat={index} />
-                                {seat.ready && table.status !== "playing" && (
-                                  <i>
-                                    <Check />
-                                  </i>
-                                )}
-                              </div>
-                            ) : (
-                              <span className="empty-seat">
-                                <Plus />
-                              </span>
-                            )}
-                            <strong>
-                              {seat && table.status === "playing" && (
-                                <b className="seat-score">
-                                  {listing?.totals?.[present.indexOf(seat)]}
-                                </b>
+                const target = table.seats.find(
+                  (seat) => confirm === `${id}:${table.revision}:${seat.id}`,
+                );
+                const voted = table.votes.includes(player);
+                return (
+                  <article id="my-table" key={id} data-state={table.status}>
+                    <Trim />
+                    <h3>
+                      {t.titleFor(host?.name ?? "")}
+                      <small>
+                        {table.status === "playing" && listing?.deal
+                          ? `${sr.deal} ${listing.deal}/9 · `
+                          : null}
+                        {present.length}/3
+                      </small>
+                    </h3>
+                    {positions.map((index) => {
+                      const seat = present.find((s) => s.seat === index);
+                      return (
+                        <div className="seat-row" key={index}>
+                          {seat ? (
+                            <div className="seat-portrait">
+                              <Mini photo={seat.photo} seat={index} />
+                              {seat.ready && table.status !== "playing" && (
+                                <i>
+                                  <Check />
+                                </i>
                               )}
-                              {seat?.name ?? (table.status === "waiting" ? t.open : t.reserved)}
-                            </strong>
-                            {seat && (
-                              <span className="seat-state">
-                                {!online.has(seat.id)
-                                  ? t.offline
-                                  : table.status === "playing"
-                                    ? t.online
-                                    : seat.ready
-                                      ? t.ready
-                                      : t.waiting}
-                              </span>
+                            </div>
+                          ) : (
+                            <span className="empty-seat">
+                              <Plus />
+                            </span>
+                          )}
+                          <strong title={seat?.name}>
+                            {seat && table.status === "playing" && (
+                              <b className="seat-score">
+                                {listing?.totals?.[present.indexOf(seat)]}
+                              </b>
                             )}
-                            {own && table.status === "waiting" && seat && seat.id !== player && (
-                              <button
-                                className="plain remove-seat"
-                                type="button"
-                                disabled={disabled}
-                                aria-label={t.remove(seat.name)}
-                                onClick={() => setConfirm(`${id}:${table.revision}:${seat.id}`)}
-                              >
-                                {t.removeLabel}
-                              </button>
-                            )}
-                          </div>
-                        );
-                      })}
-                      {target && own && table.status === "waiting" && (
-                        <div className="lobby-actions removal">
-                          <p>{t.confirmRemoval(target.name)}</p>
-                          <button type="button" onClick={() => setConfirm("")}>
-                            {t.hide}
-                          </button>
+                            {seat?.name ?? (table.status === "waiting" ? t.open : t.reserved)}
+                          </strong>
+                          {own && table.status === "waiting" && seat && seat.id !== player && (
+                            <button
+                              className="plain remove-seat"
+                              type="button"
+                              disabled={disabled}
+                              aria-label={t.remove(seat.name)}
+                              onClick={() => setConfirm(`${id}:${table.revision}:${seat.id}`)}
+                            >
+                              {t.removeLabel}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                    {target && own && table.status === "waiting" && (
+                      <div className="lobby-actions removal">
+                        <p>{t.confirmRemoval(target.name)}</p>
+                        <button type="button" onClick={() => setConfirm("")}>
+                          {t.hide}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={disabled}
+                          onClick={() =>
+                            send({
+                              type: "remove",
+                              tableId: id,
+                              target: target.id,
+                              revision: table.revision,
+                            })
+                          }
+                        >
+                          {t.freeSeat}
+                        </button>
+                      </div>
+                    )}
+                    {table.status === "finished" && table.matchId ? (
+                      offer(table)
+                    ) : table.status === "waiting" ? (
+                      <>
+                        <div className="lobby-actions waiting-controls">
                           <button
                             type="button"
+                            className="exit-seat"
                             disabled={disabled}
-                            onClick={() =>
-                              send({
-                                type: "remove",
-                                tableId: id,
-                                target: target.id,
-                                revision: table.revision,
-                              })
-                            }
+                            onClick={() => setConfirm(id)}
                           >
-                            {t.freeSeat}
+                            {exitLabel}
                           </button>
+                          <label className="ready-check">
+                            <input
+                              type="checkbox"
+                              aria-label={t.ready}
+                              checked={!!self?.ready}
+                              disabled={disabled}
+                              onChange={(e) =>
+                                send({ type: "ready", tableId: id, ready: e.target.checked })
+                              }
+                            />
+                            {t.ready}
+                          </label>
                         </div>
-                      )}
-                      {table.status === "finished" && table.matchId ? (
-                        offer(table)
-                      ) : table.status === "waiting" ? (
-                        <>
-                          <div className="lobby-actions">
+                        {confirm === id && (
+                          <div className="lobby-actions removal">
+                            <button type="button" onClick={() => setConfirm("")}>
+                              {t.hide}
+                            </button>
                             <button
                               type="button"
-                              className="plain"
                               disabled={disabled}
-                              onClick={() => setConfirm(id)}
+                              onClick={() => send({ type: "leave", tableId: id })}
                             >
-                              {own ? t.close : t.leave}
+                              {own ? t.close : t.leave} · <Check />
                             </button>
-                            <label className="ready-check">
-                              <input
-                                type="checkbox"
-                                aria-label={t.ready}
-                                checked={!!self?.ready}
-                                disabled={disabled}
-                                onChange={(e) =>
-                                  send({ type: "ready", tableId: id, ready: e.target.checked })
-                                }
-                              />
-                              {t.ready} · {count}/3
-                            </label>
-                            <small className="ready-note">{t.autoStart}</small>
                           </div>
-                          {confirm === id && (
-                            <div className="lobby-actions">
-                              <button type="button" onClick={() => setConfirm("")}>
-                                {t.hide}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={disabled}
-                                onClick={() => send({ type: "leave", tableId: id })}
-                              >
-                                {own ? t.close : t.leave} · <Check />
-                              </button>
-                            </div>
-                          )}
-                        </>
-                      ) : (
-                        <>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <div className="lobby-actions playing-controls">
                           <button
                             type="button"
                             className="primary"
@@ -460,137 +427,143 @@ export function Lobby({
                             <ArrowRight />
                           </button>
                           {leave(table)}
-                          {absent && absent.id !== player && table.matchId && (
-                            <div className="abandon">
-                              {!!table.votes.length && <p>{t.voted}</p>}
-                              {confirm === id && <p>{t.notice(absent.name)}</p>}
-                              {confirm !== id && !voted ? (
+                        </div>
+                        {absent && absent.id !== player && table.matchId && (
+                          <div className="abandon">
+                            {!!table.votes.length && <p>{t.voted}</p>}
+                            {confirm === id && <p>{t.notice(absent.name)}</p>}
+                            {confirm !== id && !voted ? (
+                              <button
+                                type="button"
+                                className="plain"
+                                onClick={() => setConfirm(id)}
+                              >
+                                {t.end}
+                              </button>
+                            ) : (
+                              <>
                                 <button
                                   type="button"
-                                  className="plain"
-                                  onClick={() => setConfirm(id)}
+                                  disabled={disabled}
+                                  onClick={() =>
+                                    table.matchId &&
+                                    send({
+                                      type: "vote",
+                                      tableId: id,
+                                      matchId: table.matchId,
+                                      version: table.version,
+                                      absent: absent.id,
+                                      confirm: !voted,
+                                    })
+                                  }
                                 >
-                                  {t.end}
+                                  {voted ? t.cancel : t.confirm}
                                 </button>
-                              ) : (
-                                <>
+                                {!voted && (
                                   <button
                                     type="button"
-                                    disabled={disabled}
-                                    onClick={() =>
-                                      table.matchId &&
-                                      send({
-                                        type: "vote",
-                                        tableId: id,
-                                        matchId: table.matchId,
-                                        version: table.version,
-                                        absent: absent.id,
-                                        confirm: !voted,
-                                      })
-                                    }
+                                    className="plain"
+                                    onClick={() => setConfirm("")}
                                   >
-                                    {voted ? t.cancel : t.confirm}
+                                    {t.hide}
                                   </button>
-                                  {!voted && (
-                                    <button
-                                      type="button"
-                                      className="plain"
-                                      onClick={() => setConfirm("")}
-                                    >
-                                      {t.hide}
-                                    </button>
-                                  )}
-                                </>
-                              )}
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </article>
-                  );
-                })}
-                {others.map(({ id, names, photos, status, deal, totals }) => {
-                  const host = names[0] ?? "";
-                  const open = status === "waiting" && names.length < 3;
-                  return (
-                    <article key={id} className="directory-table" data-state={status}>
-                      <Trim />
-                      <h3>
-                        {t.titleFor(host)}
-                        <small>{names.length}/3</small>
-                      </h3>
-                      {[0, 1, 2].map((index) => (
-                        <div key={index} className="seat-row">
-                          {names[index] ? (
-                            <Mini photo={photos?.[index]} seat={index} />
-                          ) : (
-                            <span className="empty-seat">
-                              <Plus />
-                            </span>
-                          )}
-                          <strong>
-                            {status === "playing" && names[index] && (
-                              <b className="seat-score">{totals?.[index]}</b>
+                                )}
+                              </>
                             )}
-                            {names[index] ?? (status === "waiting" ? t.open : t.reserved)}
-                          </strong>
-                        </div>
-                      ))}
-                      <div className="lobby-actions">
-                        {open ? (
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </article>
+                );
+              })}
+              {others.map(({ id, names, photos, status, deal, totals }) => {
+                const host = names[0] ?? "";
+                const open = status === "waiting" && names.length < 3;
+                return (
+                  <article key={id} className="directory-table" data-state={status}>
+                    <Trim />
+                    <h3>
+                      {t.titleFor(host)}
+                      <small>{names.length}/3</small>
+                    </h3>
+                    {[0, 1, 2].map((index) => (
+                      <div key={index} className="seat-row">
+                        {names[index] ? (
+                          <Mini photo={photos?.[index]} seat={index} />
+                        ) : (
+                          <span className="empty-seat">
+                            <Plus />
+                          </span>
+                        )}
+                        <strong title={names[index]}>
+                          {status === "playing" && names[index] && (
+                            <b className="seat-score">{totals?.[index]}</b>
+                          )}
+                          {names[index] ?? (status === "waiting" ? t.open : t.reserved)}
+                        </strong>
+                      </div>
+                    ))}
+                    <div className="lobby-actions">
+                      {open ? (
+                        <button
+                          type="button"
+                          className="primary sit"
+                          aria-label={t.sit(host)}
+                          disabled={disabled || seated}
+                          onClick={() => send({ type: "sit", tableId: id })}
+                        >
+                          {t.join}
+                        </button>
+                      ) : status === "playing" ? (
+                        <>
+                          <small>
+                            {t.playing} · {sr.deal} {deal}/9
+                          </small>
                           <button
                             type="button"
-                            className="primary sit"
-                            aria-label={t.sit(host)}
-                            disabled={disabled || seated}
-                            onClick={() => send({ type: "sit", tableId: id })}
+                            className="primary"
+                            disabled={disabled}
+                            onClick={() => {
+                              voice.leave();
+                              go("observe", id);
+                            }}
                           >
-                            {t.join}
-                            <ArrowRight />
+                            <Eye />
+                            {t.observe}
                           </button>
-                        ) : status === "playing" ? (
-                          <>
-                            <small>
-                              {t.playing} · {sr.deal} {deal}/9
-                            </small>
-                            <button
-                              type="button"
-                              className="primary"
-                              disabled={disabled}
-                              onClick={() => {
-                                voice.leave();
-                                go("observe", id);
-                              }}
-                            >
-                              <Eye />
-                              {t.observe}
-                            </button>
-                          </>
-                        ) : (
-                          <small>{t.full}</small>
-                        )}
-                      </div>
-                    </article>
-                  );
-                })}
+                        </>
+                      ) : (
+                        <small>{t.full}</small>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+              {!seated && (
                 <button
                   type="button"
                   className="open-table"
-                  disabled={disabled || seated}
+                  aria-label={t.newTable}
+                  disabled={disabled}
                   onClick={create}
                 >
                   <Trim />
-                  <Plus />
-                  <span>
+                  {["left", "right", "bottom"].map((place) => (
+                    <span key={place} className="seat-row">
+                      <span className="empty-seat">
+                        <Plus />
+                      </span>
+                    </span>
+                  ))}
+                  <span className="free-title">
                     <strong>{t.spare}</strong>
-                    <small>{seated ? t.seated : t.hostHint}</small>
+                    <b>0/3</b>
                   </span>
-                  <b>0/3</b>
                 </button>
-                <History />
-              </section>
-            </div>
-          </>
+              )}
+            </section>
+          </div>
         ) : (
           <div className="club-page">
             <h1>
@@ -630,7 +603,6 @@ export function Lobby({
             <UsersRound />
             {t.players}
           </button>
-          <Chat player={player} socket={socket} connected={connected} />
           <button
             type="button"
             aria-current={page === "stats" ? "page" : undefined}
@@ -639,14 +611,18 @@ export function Lobby({
             <Trophy />
             {sr.standings.title}
           </button>
+          <History tab />
           <button
             type="button"
-            aria-current={page === "profile" ? "page" : undefined}
-            onClick={account}
+            onClick={() => {
+              voice.leave();
+              go("practice");
+            }}
           >
-            <UserRound />
-            {t.account}
+            <Bot />
+            {t.practice}
           </button>
+          <Chat player={player} socket={socket} connected={connected} />
         </nav>
       </div>
     </main>

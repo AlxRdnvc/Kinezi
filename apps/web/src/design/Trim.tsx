@@ -12,6 +12,70 @@ const atlas = (async () => {
   return tiles;
 })().catch(() => []);
 
+// Draw a row of recessed studs and folds along the centre of the padded rail.
+function tuft(ctx: CanvasRenderingContext2D, w: number, h: number, r: number, pad: number) {
+  const mid = pad / 2,
+    arc = r - mid;
+  const dent = ctx.createRadialGradient(0, 0, 0, 0, 0, pad * 0.72);
+  ["#000f", "#0c0200da", "#1b050294", "#16040051", "#ffd6990a", "#ffdfbb16", "#fff0"].forEach(
+    (color, i) => {
+      dent.addColorStop(i / 6, color);
+    },
+  );
+  const crease = ctx.createLinearGradient(0, 0, pad * 0.74, 0);
+  crease.addColorStop(0, "#0c0101");
+  crease.addColorStop(0.65, "#07010066");
+  crease.addColorStop(1, "#0c010000");
+  const stud = (x: number, y: number, a: number) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    ctx.fillStyle = dent;
+    ctx.fillRect(-pad, -mid, pad * 2, pad);
+    for (let i = 0; i < 8; i++) {
+      ctx.rotate(Math.PI / 4);
+      const len = pad * (i % 2 ? 0.43 : 0.74);
+      ctx.beginPath();
+      ctx.moveTo(0, -1);
+      ctx.quadraticCurveTo(len * 0.4, 1, len, 0);
+      ctx.lineTo(0, 1.5);
+      ctx.fillStyle = crease;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(len * 0.25, 1);
+      ctx.lineTo(len, 0);
+      ctx.strokeStyle = "#ffe5ad42";
+      ctx.lineWidth = 0.55;
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#140602";
+    ctx.beginPath();
+    ctx.arc(0, 0, pad * 0.079, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = "#ffbf53";
+    ctx.beginPath();
+    ctx.arc(-0.2, -0.4, pad * 0.04, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.restore();
+  };
+  for (const turn of [0, Math.PI]) {
+    ctx.save();
+    if (turn) ctx.translate(w, h);
+    ctx.rotate(turn);
+    const row = (length: number, draw: (v: number) => void) => {
+      const count = Math.round(length / (pad * 1.22));
+      for (let i = 0; i < count; i++) draw((i + 0.5) / count);
+    };
+    row(w - 2 * r, (v) => stud(r + v * (w - 2 * r), mid, 0));
+    row(h - 2 * r, (v) => stud(mid, r + v * (h - 2 * r), Math.PI / 2));
+    row((arc * Math.PI) / 2, (v) => {
+      const a = (v * Math.PI) / 2;
+      stud(r - arc * Math.sin(a), r - arc * Math.cos(a), -a);
+    });
+    ctx.restore();
+  }
+}
+
 function paint(el: HTMLCanvasElement, tiles: ImageBitmap[]) {
   const ctx = el.getContext("2d");
   const w = el.clientWidth,
@@ -25,8 +89,8 @@ function paint(el: HTMLCanvasElement, tiles: ImageBitmap[]) {
   el.height = Math.round(h * d);
   ctx.scale(el.width / w, el.height / h);
   const extra = (w - el.parentElement.clientWidth) / 2;
-  const edge = game ? parseFloat(style.paddingLeft) + extra : Math.min(38, w * 0.068, h * 0.135);
-  const radius = game ? parseFloat(style.borderTopLeftRadius) + extra : Math.min(w * 0.32, h / 2);
+  const edge = game ? parseFloat(style.paddingLeft) + extra : Math.min(58, w * 0.094, h * 0.144);
+  const radius = game ? parseFloat(style.borderTopLeftRadius) + extra : Math.min(w * 0.35, h / 2);
   const ring = (inset: number) => {
     const path = new Path2D();
     path.roundRect(inset, inset, w - inset * 2, h - inset * 2, Math.max(1, radius - inset));
@@ -78,6 +142,12 @@ function paint(el: HTMLCanvasElement, tiles: ImageBitmap[]) {
   stops.forEach((color, i) => {
     trim(((i + 0.5) * pad) / stops.length, color, pad / stops.length + 0.5);
   });
+  if (!game) {
+    ctx.save();
+    ctx.clip(ring(0.6));
+    tuft(ctx, w, h, radius, pad);
+    ctx.restore();
+  }
   grain(0, 0, 0.97);
   ctx.save();
   ctx.clip(ring(0.8));
@@ -112,7 +182,32 @@ function paint(el: HTMLCanvasElement, tiles: ImageBitmap[]) {
   ctx.setLineDash([3, 1.6]);
   trim(pad * 0.82, "#e9ab65aa", 0.6);
   ctx.setLineDash([]);
+  if (!game) {
+    trim(0.7, metal, 1.4);
+    ctx.setLineDash([3, 1.5]);
+    trim(2.5, "#ffbe44", 0.85);
+    trim(pad - 2, "#ffb829", 1);
+    ctx.setLineDash([]);
+  }
   fill(pad, token("wood"));
+  if (!game) {
+    const varnish = ctx.createLinearGradient(0, 0, w, h * 0.35);
+    [
+      "#1c070591",
+      "#ec7d1666",
+      "#ffce64c2",
+      "#711d02a0",
+      "#ffa728a8",
+      "#572008b8",
+      "#eba83b77",
+    ].forEach((c, i) => {
+      varnish.addColorStop(i / 6, c);
+    });
+    fill(pad, varnish);
+    trim((edge + pad) / 2, varnish, 2);
+    trim(pad + 2, "#21070680", 2);
+    trim(edge - 2.5, "#fdb649", 1);
+  }
   grain(pad, 1, 1);
   trim(pad + 0.4, "#120804", 1.4);
   trim(pad + 1.2, metal, 0.65);
@@ -129,12 +224,19 @@ function paint(el: HTMLCanvasElement, tiles: ImageBitmap[]) {
   felt.addColorStop(0.55, token("nap"));
   felt.addColorStop(1, token("nap-dark"));
   fill(edge, felt);
+  if (!game) {
+    const spot = ctx.createRadialGradient(w * 0.5, h * 0.32, 0, w * 0.5, h * 0.32, w * 0.29);
+    spot.addColorStop(0, "#d6ed5940");
+    spot.addColorStop(0.4, "#a3c80014");
+    spot.addColorStop(1, "#8cbe0000");
+    fill(edge, spot);
+  }
   grain(edge, 2, 0.85);
   for (let i = 0; i < 9; i++) trim(edge + i + 1, `rgba(0,0,0,${0.34 * Math.exp(-i * 0.28)})`, 1.25);
   if (!game) {
     trim(edge + 4, metal, 0.75);
-    trim(edge + edge * 0.92, metal, 0.8);
-    trim(edge + edge * 0.92 + 2.6, "#efbd6399", 0.6);
+    trim(edge + edge * 0.67, metal, 0.8);
+    trim(edge + edge * 0.67 + 2.6, "#efbd6399", 0.6);
     for (const angle of [0, Math.PI]) {
       ctx.save();
       ctx.translate(w / 2, h / 2);
@@ -143,7 +245,7 @@ function paint(el: HTMLCanvasElement, tiles: ImageBitmap[]) {
       ctx.fillStyle = "#ffce70";
       for (let i = -2; i <= 2; i++) {
         ctx.save();
-        ctx.translate(0, edge * 0.54);
+        ctx.translate(0, edge * 0.44);
         ctx.rotate(i * 0.54);
         ctx.beginPath();
         ctx.moveTo(0, 0);

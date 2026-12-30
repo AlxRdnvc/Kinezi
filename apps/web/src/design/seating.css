@@ -1,0 +1,360 @@
+#lobby .lobby-grid section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  gap: 1.7dvh;
+  container: floor / size;
+  padding: 1.7dvh 0 1dvh;
+}
+#lobby section[data-layout="single"]:before {
+  position: absolute;
+  content: "";
+  bottom: 12%;
+  width: 78%;
+  height: 1px;
+  background: var(--edge-light);
+}
+#lobby section[data-layout="single"]:after {
+  content: "";
+  position: absolute;
+  bottom: 12%;
+  transform: rotate(45deg) translate(35%, 35%);
+}
+#lobby section > p {
+  margin: 0;
+  text-align: center;
+  max-width: 85%;
+  font-size: 13px;
+}
+#lobby section :is(article, .open-table) {
+  --chair: min(13cqw, 22cqh);
+  container: desk / size;
+  flex: none;
+  width: min(100%, max(292px, 85cqh));
+  height: clamp(151px, min(62cqw, 46cqh), 400px);
+  border-radius: 38% / 50%;
+  margin: 0;
+  display: block;
+  position: relative;
+  isolation: isolate;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow:
+    0 5px 0 #0b0202,
+    0 10px 14px #000b;
+}
+#lobby .lobby-grid section[data-layout="single"] :is(article, .open-table) {
+  width: min(100%, max(310px, 101cqh));
+  height: clamp(280px, min(87cqw, 71cqh), 570px);
+  margin-bottom: min(15cqh, max(0px, 100cqh - 320px));
+}
+#lobby section[data-layout="many"] :is(article, .open-table) {
+  width: min(100%, 600px);
+  height: clamp(200px, 62cqw, 340px);
+}
+#lobby article:before,
+#lobby article:after,
+#lobby h3 small:before,
+#lobby .empty-seat + strong {
+  display: none;
+}
+#lobby .seat-row {
+  --size: clamp(32px, var(--chair), 90px);
+  position: absolute;
+  top: 25%;
+  left: 20%;
+  transform: translate(-50%, calc(var(--size) * -0.5));
+  width: 24%;
+  gap: 0;
+}
+#lobby article .seat-row:nth-of-type(2),
+#lobby .open-table .seat-row:nth-of-type(2) {
+  left: 80%;
+}
+#lobby article[data-state] .seat-row:nth-of-type(3),
+#lobby button.open-table .seat-row:nth-of-type(3) {
+  left: 50%;
+  top: 85%;
+}
+#lobby article[id] .seat-row:nth-of-type(3) {
+  top: 80%;
+}
+#lobby article .seat-row:has(.seat-score):nth-of-type(3) {
+  top: 81%;
+}
+#lobby .seat-row strong {
+  width: max-content;
+  max-width: 100%;
+  min-width: var(--size);
+  border-radius: 7px;
+  font: 700 clamp(12px, 3.45cqw, 19px) / 1.1 var(--display);
+  margin-top: -3px;
+  z-index: 1;
+  padding: 1px 5px 2px;
+  background: var(--gilt);
+  color: #301400;
+  box-shadow: var(--relief);
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#lobby .seat-row .seat-score {
+  color: #421805;
+}
+#lobby .seat-row .empty-seat {
+  border: 1px solid #ffce56;
+  background: var(--weave), radial-gradient(at 40% 8%, #ffffff26, #000a), var(--hide);
+  box-shadow:
+    var(--metal),
+    inset 0 1px 2px #fff6ae,
+    inset 0 -5px 6px #000a;
+  color: #ffc23e;
+}
+#lobby .empty-seat svg {
+  display: block;
+  width: 53%;
+  height: 53%;
+  stroke-width: 2.6;
+  filter: drop-shadow(0 1px 1px #000);
+}
+#lobby .remove-seat {
+  position: absolute;
+  top: -6px;
+  right: -1px;
+  z-index: 2;
+  width: 26px;
+  height: 26px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+  background: var(--shade);
+  font-size: 0;
+}
+#lobby .remove-seat:after {
+  content: "×";
+  font-size: 18px;
+}
+#lobby section :is(h3, .free-title) {
+  position: absolute;
+  width: 36%;
+  left: 32%;
+  top: 31%;
+  padding: 0;
+  display: block;
+
+  border: 0;
+  text-align: center;
+  margin: 0;
+  font: 700 clamp(18px, 6.4cqw, 38px) / 1.06 var(--display);
+  color: var(--ivory);
+  text-shadow: 0 2px 2px #000;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#lobby section .free-title {
+  width: 58%;
+  left: 21%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+#lobby section .free-title strong {
+  font: inherit;
+}
+#lobby section h3 small,
+#lobby .free-title b {
+  display: block;
+  font: 800 clamp(14px, 4.5cqw, 24px) / 1.25 var(--ui);
+  color: #ffc137;
+  margin: 1.4cqh 0 0;
+}
+#lobby article[id] h3 {
+  top: 37%;
+  width: 68%;
+  left: 16%;
+  font-size: clamp(22px, 7.2cqw, 42px);
+}
+#lobby .lobby-actions {
+  position: absolute;
+  top: 57%;
+  left: 12%;
+  width: 76%;
+  gap: 3cqw;
+  margin: 0;
+}
+#lobby .lobby-actions :is(button, .ready-check),
+#lobby .abandon button {
+  background: var(--raised);
+  border: 1px solid var(--gold);
+  font: 700 clamp(15px, 4.55cqw, 23px) / 1 var(--display);
+  color: var(--ivory);
+  min-height: clamp(34px, 11cqh, 50px);
+  border-radius: 10px;
+  padding: 3px 8px;
+  box-shadow: var(--relief);
+  position: relative;
+  justify-content: center;
+}
+#lobby .lobby-actions :is(button.primary, .ready-check),
+#lobby .club-page button.primary {
+  color: #2d1000;
+  background: var(--gilt);
+}
+#lobby .waiting-controls {
+  flex-direction: row-reverse;
+  flex-wrap: nowrap;
+}
+#lobby .waiting-controls > * {
+  width: 40%;
+}
+#lobby .ready-check input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+}
+#lobby .ready-check:focus-within {
+  outline: 2px solid white;
+}
+#lobby .waiting-controls .ready-check:has(:checked) {
+  background: linear-gradient(#aeffb4, #41bc78);
+  box-shadow: 0 0 10px #00dc69;
+}
+#lobby .abandon {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  text-align: center;
+}
+#lobby .abandon button {
+  font-size: 14px;
+}
+#lobby .lobby-actions.removal,
+#lobby .abandon:has(p) {
+  left: 9%;
+  width: 82%;
+  top: 50%;
+  transform: translateY(-50%);
+  bottom: auto;
+  background: var(--panel);
+  padding: 12px;
+  border: 1px solid var(--gold);
+  border-radius: 18px;
+  z-index: 4;
+  box-shadow: 0 5px 16px #000a;
+}
+#lobby .removal p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#lobby .directory-table .lobby-actions {
+  top: 57%;
+  gap: 2px;
+}
+#lobby .directory-table .lobby-actions button {
+  min-width: 43%;
+  max-width: 75%;
+}
+#lobby .directory-table .lobby-actions .sit {
+  position: static;
+  margin: auto;
+  width: 46%;
+  padding: 1px;
+}
+#lobby .directory-table .lobby-actions:has(.sit) {
+  position: static;
+  display: flex;
+  padding-top: 28cqh;
+  width: 76%;
+}
+#lobby .directory-table:has(.sit) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#lobby section article.directory-table h3 {
+  width: 36%;
+  left: 32%;
+  top: 30%;
+  font-size: clamp(16px, min(6.25cqw, 10cqh), 36px);
+}
+#lobby section article.directory-table[data-state="playing"] h3 {
+  top: 26%;
+}
+#lobby section article.directory-table h3 small {
+  margin-top: 1cqh;
+  font-size: clamp(13px, min(4.6cqw, 7.5cqh), 23px);
+}
+#lobby .directory-table[data-state="playing"] .lobby-actions {
+  top: 47%;
+  gap: 2px;
+  flex-direction: column;
+}
+#lobby .directory-table .lobby-actions small {
+  font-size: clamp(10px, 3.1cqw, 15px);
+  color: var(--ivory);
+}
+#lobby .directory-table[data-state="playing"] .lobby-actions button {
+  min-height: 28px;
+  font-size: clamp(13px, 3.4cqw, 18px);
+}
+#lobby #my-table:not([data-state="waiting"]) h3 {
+  top: 31%;
+}
+#lobby .rematch-offer,
+#lobby .playing-controls {
+  top: 50%;
+  gap: 5px;
+  font-size: 13px;
+}
+#lobby .rematch-offer :is(span, small) {
+  margin: auto;
+  width: 46%;
+  text-align: center;
+}
+@container floor (height < 440px) {
+  #lobby section[data-layout="single"]:before,
+  #lobby section[data-layout="single"]:after {
+    display: none;
+  }
+  #lobby .lobby-grid section[data-layout="single"] :is(article, .open-table) {
+    margin-bottom: 0;
+  }
+}
+@media (min-width: 810px) and (max-height: 1100px) {
+  #lobby section[data-layout="pair"] :is(article, .open-table) {
+    width: min(48%, max(300px, 115cqh));
+    height: max(163px, min(70cqh, 33cqw));
+  }
+}
+@media (min-width: 810px) and (max-height: 1100px) {
+  #lobby section[data-layout="pair"] {
+    flex-direction: row;
+  }
+}
+@container desk (height < 230px) {
+  #lobby .directory-table .lobby-actions button.sit {
+    min-height: clamp(27px, 16cqh, 34px);
+  }
+  #lobby .directory-table .lobby-actions:has(.sit) {
+    padding-top: 26cqh;
+  }
+  #lobby .directory-table[data-state="playing"] .lobby-actions {
+    top: 46%;
+  }
+  #lobby .directory-table[data-state="playing"] .lobby-actions button {
+    min-height: 24px;
+  }
+}

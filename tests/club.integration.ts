@@ -142,7 +142,7 @@ test("name login, stats, logout and reuse across independent browser sessions", 
       "18,75",
     ]);
     await owner.keyboard.press("Escape");
-    await owner.getByText("Poslednje partije").click();
+    await owner.getByText("Partije", { exact: true }).click();
     await expect(owner.getByText("Ovde će se pojaviti tvoje završene partije.")).toBeVisible();
     await owner.keyboard.press("Escape");
     // Exercise the draw layout independently from the real nine-deal database test.
@@ -166,7 +166,7 @@ test("name login, stats, logout and reuse across independent browser sessions", 
         },
       }),
     );
-    await owner.getByText("Poslednje partije").click();
+    await owner.getByText("Partije", { exact: true }).click();
     await owner.getByText("Ana · Bojan · Cole").click();
     await expect(owner.locator("dialog .result")).toHaveText("Nerešeno · Ana i Bojan");
     await expect(owner.locator("dialog .score-break")).toHaveCount(3);
@@ -189,7 +189,7 @@ test("name login, stats, logout and reuse across independent browser sessions", 
     await owner.evaluate(`window.prompts=0;
       dispatchEvent(Object.assign(new Event("beforeinstallprompt",{cancelable:true}),
         {prompt:async()=>{window.prompts++}}))`);
-    await owner.getByText("Moj profil").click();
+    await owner.locator(".lobby-nav .account-button").click();
     const install = owner.getByRole("button", { name: "Instaliraj aplikaciju" });
     await install.click();
     assert.equal(await owner.evaluate("window.prompts"), 1);
@@ -235,7 +235,7 @@ test("name login, stats, logout and reuse across independent browser sessions", 
     await owner.getByText("Vežbaj").click();
     await expect(owner.locator(".self .photo")).toHaveJSProperty("naturalWidth", 160);
     await owner.getByText("U lobi", { exact: true }).click();
-    await owner.getByText("Moj profil").click();
+    await owner.locator(".lobby-nav .account-button").click();
     await owner.getByText("Ukloni fotografiju").click();
     await expect(owner.getByText("Dodaj fotografiju")).toBeVisible();
     assert.equal((await owner.request.get(origin + path)).status(), 404);
@@ -363,11 +363,12 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
       await p.goto(origin);
       await p.getByLabel("Ime u igri").fill(username);
       await p.getByRole("button", { name: "Uđi u lobi" }).click();
-      await expect(p.locator(".open-table")).toBeVisible();
-      await expect(p.locator(".lobby-heading small")).toHaveText("Na mreži");
+      await expect(p.locator(".open-table, #my-table")).toBeVisible();
+      await expect(p.locator(".account-button")).toHaveAttribute("data-connected", "true");
     };
     await register(owner, "Cole");
-    await owner.getByText("Moj profil").click();
+    await expect(owner.locator(".open-table .empty-seat")).toHaveCount(3);
+    await owner.locator(".lobby-nav .account-button").click();
     await owner.locator("input[type=file]").setInputFiles("apps/web/pwa/icon-192.png");
     await owner.getByRole("button", { name: "Sačuvaj", exact: true }).click();
     await expect(owner.locator(".photo-picker img")).toHaveJSProperty("naturalWidth", 160);
@@ -406,7 +407,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await expect(b.locator(".chat-toggle b")).toHaveCount(0);
     await b.keyboard.press("Escape");
     await expect(owner.locator(".open-table")).toHaveCount(1);
-    await expect(owner.locator(".club-tabs button")).toHaveCount(5);
+    await expect(owner.locator(".club-tabs button")).toHaveCount(6);
     await expect(owner.locator(".club-tabs .chat-toggle")).toBeVisible();
     await owner.getByText("Rang-lista").click();
     await owner.locator(".board-switch button").last().click();
@@ -453,7 +454,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     assert.equal(rejoined.photo, null);
     await visitor.close();
     await owner.goBack();
-    await owner.getByText("Moj profil").click();
+    await owner.locator(".lobby-nav .account-button").click();
     await owner.getByRole("button", { name: "Lobi", exact: true }).click();
     await owner.goBack();
     await expect(owner.locator(".profile")).toBeVisible();
@@ -475,14 +476,14 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await expect.poll(async () => (await b.request.get(familyUrl)).status()).toBe(403);
     await owner.getByText("Lobi", { exact: true }).click();
 
-    await expect(b.getByText("Zatvori sto")).toBeVisible();
+    await expect(b.getByText("Napusti sto")).toBeVisible();
     await expect(owner.locator(".directory-table")).not.toContainText("Tea");
     await b.goto("about:blank");
     await expect(owner.locator(".directory-table")).toHaveCount(0);
     await b.goto(origin);
     await expect(b.locator(".open-table")).toBeEnabled();
     await owner.locator(".open-table").click();
-    await expect(owner.getByText("Zatvori sto")).toBeVisible();
+    await expect(owner.getByText("Napusti sto")).toBeVisible();
     await expect(outsider.locator(".open-table")).toHaveCount(1);
     await outsider.getByRole("button", { name: "Pridruži se stolu · Cole" }).click();
     await expect(owner.getByText("Gost", { exact: true }).last()).toBeVisible();
@@ -490,7 +491,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await b.getByText("Slobodan sto", { exact: true }).click();
     await expect(c.locator(".directory-table")).toHaveCount(2);
     await expect(c.locator(".open-table")).toHaveCount(1);
-    await b.getByRole("button", { name: "Zatvori sto" }).click();
+    await b.getByRole("button", { name: "Napusti sto" }).click();
     await b.getByRole("button", { name: /Zatvori sto ·/ }).click();
     await expect(c.locator(".directory-table")).toHaveCount(1);
     const [waiting] = await db<
@@ -543,7 +544,9 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await expect(outsider.locator(".directory-table")).toHaveCount(1);
     await expect(outsider.locator(".directory-table .sit")).toHaveCount(0);
     assert.equal(await attempt(outsider, { type: "sit", tableId: waiting.id }), false);
-    await expect(owner.locator(".open-table")).toBeDisabled();
+    await expect(owner.locator(".open-table")).toHaveCount(0);
+    await expect(owner.locator(".directory-table")).toHaveCount(0);
+    await expect(owner.getByText("Zatvori sto")).toBeVisible();
     assert.equal(await attempt(owner, { type: "create", requestId: randomUUID() }), false);
     await expect(owner.getByRole("button", { name: "Počni partiju" })).toHaveCount(0);
     await owner.getByRole("checkbox", { name: "Spreman" }).click();
@@ -552,7 +555,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await expect(owner.locator(".launch b")).toHaveText("5");
     await b.getByRole("checkbox", { name: "Spreman" }).click();
     await expect(owner.locator(".launch")).toHaveCount(0);
-    await owner.getByText("Moj profil").click();
+    await owner.locator(".lobby-nav .account-button").click();
     await b.getByRole("checkbox", { name: "Spreman" }).click();
     for (const n of [5, 4, 3, 2, 1]) await expect(owner.locator(".launch b")).toHaveText(String(n));
     for (const tab of [owner, b, c])

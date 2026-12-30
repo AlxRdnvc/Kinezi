@@ -1,4 +1,4 @@
-import { Scrollwork } from "../design/Trim.tsx";
+import { Brocade } from "../design/Brocade.tsx";
 import { type Member, member, name, normalizeName } from "@kinezi/protocol/identity";
 import { ArrowRight, LogOut } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -19,6 +19,7 @@ import "./club.css";
 import "../theme.css";
 import "./suite.css";
 import "../design/club.css";
+import "../design/salon.css";
 
 try {
   document.documentElement.dataset.theme = localStorage.getItem("kinezi:theme") ?? "green";
@@ -166,7 +167,7 @@ function Club() {
     );
   return (
     <main className="club">
-      <Scrollwork />
+      <Brocade />
       <article>
         <div className="club-banner">
           <Wordmark />

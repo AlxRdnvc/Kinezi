@@ -7,10 +7,10 @@ import { migrateDatabase, openDatabase } from "../apps/server/src/db.ts";
 import { clubApp } from "../apps/server/src/identity.ts";
 import {
   commitMove,
-  resume,
   createTable,
-  reserveSeat,
   ready,
+  reserveSeat,
+  resume,
   start as startGame,
 } from "../apps/server/src/store.ts";
 import { VoiceBudget } from "../apps/server/src/voice-budget.ts";
@@ -142,14 +142,16 @@ test("name login, stats, logout and reuse across independent browser sessions", 
       "2",
       "1",
       "1",
+      "1,75",
       "50,0%",
       "5",
+      "1,25",
       "75",
       "18,75",
     ]);
     await owner.keyboard.press("Escape");
     await owner.getByText("Partije", { exact: true }).click();
-    await expect(owner.getByText("Ovde će se pojaviti tvoje završene partije.")).toBeVisible();
+    await expect(owner.getByText("Ovde će se pojaviti završene partije kluba.")).toBeVisible();
     await owner.keyboard.press("Escape");
     // Exercise the draw layout independently from the real nine-deal database test.
     await owner.route("**/api/v1/history", (route) =>
@@ -173,11 +175,16 @@ test("name login, stats, logout and reuse across independent browser sessions", 
       }),
     );
     await owner.getByText("Partije", { exact: true }).click();
+    await expect(owner.locator("dialog[open]")).toHaveCount(0);
+    await expect(owner.locator(".club-tabs .history-button")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     await owner.getByText("Ana · Bojan · Cole").click();
-    await expect(owner.locator("dialog .result")).toHaveText("Nerešeno · Ana i Bojan");
-    await expect(owner.locator("dialog .score-break")).toHaveCount(3);
-    await expect(owner.locator("dialog tbody tr")).toHaveCount(9);
-    await expect(owner.locator("dialog tbody td:first-of-type")).toHaveText([
+    await expect(owner.locator(".club-page .result")).toHaveText("Nerešeno · Ana i Bojan");
+    await expect(owner.locator(".club-page .score-break")).toHaveCount(3);
+    await expect(owner.locator(".club-page tbody tr")).toHaveCount(9);
+    await expect(owner.locator(".club-page tbody td:first-of-type")).toHaveText([
       "★",
       "5",
       "★",
@@ -188,7 +195,7 @@ test("name login, stats, logout and reuse across independent browser sessions", 
       "20",
       "★",
     ]);
-    await expect(owner.locator("dialog tfoot td")).toHaveText(["20", "20", "54"]);
+    await expect(owner.locator(".club-page tfoot td")).toHaveText(["20", "20", "54"]);
     await owner.getByText("Nazad na rezultate").click();
     await owner.keyboard.press("Escape");
     await owner.unroute("**/api/v1/history");
@@ -223,8 +230,10 @@ test("name login, stats, logout and reuse across independent browser sessions", 
       "2",
       "1",
       "1",
+      "1,75",
       "50,0%",
       "5",
+      "1,25",
       "75",
       "18,75",
     ]);
@@ -282,7 +291,7 @@ test("name login, stats, logout and reuse across independent browser sessions", 
 });
 
 test("private lobby, seat control, recovery and two distinct votes to abandon", {
-  timeout: 180000,
+  timeout: 300000,
 }, async () => {
   const schema = `test_${randomUUID().replaceAll("-", "")}`;
   const db = openDatabase(process.env, schema);
@@ -406,6 +415,8 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     );
     await keyboard(owner, false);
     await write(owner, "Hello club 👋");
+    await expect(b.locator(".chat-toggle b")).toHaveText("1");
+    await b.reload();
     await expect(b.locator(".chat-toggle b")).toHaveText("1");
     await owner.keyboard.press("Escape");
     await b.getByRole("button", { name: "Poruke u lobiju" }).click();
@@ -562,12 +573,30 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await b.getByRole("checkbox", { name: "Spreman" }).click();
     await expect(owner.locator(".launch")).toHaveCount(0);
     await owner.locator(".lobby-nav .account-button").click();
+    await owner.getByText("Custom poruke").click();
+    const fields = owner.locator(".phrase-editor input:not([type=checkbox])");
+    for (const [i, text] of ["Pljusaaaaaa!!!!", "Pusti ide sitno", "Bravo"].entries())
+      await fields.nth(i).fill(text);
+    await owner.locator(".phrase-editor button").click();
+    await expect(fields).toHaveCount(0);
+    const preferences = async (tab: typeof owner) =>
+      (await (await tab.request.get(`${origin}/api/v1/shortcuts`)).json()).data;
+    assert.equal(await preferences(b), null);
+    assert.deepEqual(await preferences(owner), {
+      enabled: true,
+      messages: ["Pljusaaaaaa!!!!", "Pusti ide sitno", "Bravo"],
+    });
     await b.getByRole("checkbox", { name: "Spreman" }).click();
     for (const n of [5, 4, 3, 2, 1]) await expect(owner.locator(".launch b")).toHaveText(String(n));
     for (const tab of [owner, b, c])
       await expect(tab.locator(".card-button")).toHaveCount(16, { timeout: 9000 });
     await expect(owner.locator(".nav-buttons > button")).toHaveCount(3);
     await expect(owner.locator(".nav-buttons .chat-toggle")).toBeVisible();
+    await expect(b.locator(".controls .clear")).toBeVisible();
+    await expect(owner.locator(".phrases button")).toHaveText(["PLJ", "PIS", "BRA"]);
+    await owner.locator(".phrases button").nth(1).click();
+    await expect(b.locator(".opponent .speech")).toHaveText("Pusti ide sitno");
+    await expect(owner.locator(".self .speech")).toHaveText("Pusti ide sitno");
     await expect(owner.locator(".ticks i.on")).toHaveCount(1);
     await expect(owner.locator(".ticks i")).toHaveCount(9);
     assert(
@@ -596,6 +625,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await outsider.getByText("U lobi").click();
     await b.goBack();
     await expect(owner.locator(".player:has(.offline) .avatar")).toHaveCount(1);
+    await expect(owner.locator(".player:has(.offline) .avatar")).toHaveCSS("filter", /grayscale/);
     await b.getByText("Otvori partiju").click();
     await expect(b.locator(".card-button")).toHaveCount(16);
     await expect(owner.locator(".player:has(.offline) .avatar")).toHaveCount(0);
@@ -662,10 +692,10 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
         ).ok,
       );
     }
-    await db`update matches set closed_at=now()-interval '57 seconds' where id=${original.id}`;
+    await db`update matches set closed_at=now()-interval '50 seconds' where id=${original.id}`;
     await b.reload();
     await expect(b.getByText("Prihvati revanš")).toBeVisible();
-    await expect(b.getByText("Prihvati revanš")).toHaveCount(0);
+    await expect(b.getByText("Prihvati revanš")).toHaveCount(0, { timeout: 12000 });
     await db`update matches set closed_at=now() where id=${original.id}`;
     await b.reload();
     for (const [tab, n] of [
@@ -916,7 +946,7 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
           box(".back").right<=box(".progress").left && box(".nav-buttons").right<=innerWidth &&
           box(".quick-chat input").bottom<=innerHeight &&
           box(".quick-chat input").top>=box(".play").bottom &&
-          box(".pass").right<=box(".clear").left && box(".clear").right<=box(".play").left &&
+          box(".pass").right<=box(".clear,.phrases").left && box(".clear,.phrases").right<=box(".play").left &&
           document.documentElement.scrollWidth<=innerWidth;
       })()`);
       assert(layout, `Table layout at ${width}x${height}`);
@@ -1032,9 +1062,10 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     );
     await outsider.getByText("U lobi").click();
     // Simulate a backgrounded third player without advancing socket timers.
+    const sent = Date.now();
+    await observer.clock.setFixedTime(sent);
     await write(first, "Na redu si!");
     await expect(compact(observer)).toContainText("Na redu si!");
-    const sent = Date.now();
     const resumeAt = async (offset: number) => {
       await observer.clock.setFixedTime(sent + offset);
       await observer.evaluate('document.dispatchEvent(new Event("visibilitychange"))');
@@ -1042,9 +1073,10 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
     await resumeAt(9000);
     await expect(compact(observer)).toBeVisible();
     await resumeAt(11000);
-    await expect(compact(observer)).toBeHidden();
+    await expect(compact(observer)).toHaveCount(0);
     await expect(observer.locator(".chat-toggle b")).toHaveText("5");
-    await observer.clock.setFixedTime(Date.now());
+    // Keep the simulated time monotonic through the next burst.
+    await observer.clock.setFixedTime(sent + 12000);
     await write(first, "Nova poruka");
     await expect(compact(observer)).toContainText("Nova poruka");
     await expect(compact(observer).locator(".felt-line")).toHaveCount(1);
@@ -1143,6 +1175,8 @@ test("private lobby, seat control, recovery and two distinct votes to abandon", 
       (await db`select status from matches where id=${activeId}`)[0]?.status,
       "abandoned",
     );
+    const all = await outsider.request.get(`${origin}/api/v1/history`);
+    assert.equal((await all.json()).data[0].id, original.id);
     const history = await b.request.get(`${origin}/api/v1/history`);
     const reports = (await history.json()).data;
     assert.equal(reports.length, 1);

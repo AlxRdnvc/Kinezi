@@ -1,0 +1,195 @@
+.phrase-editor {
+  display: grid;
+  gap: 14px;
+  padding: 8px 0;
+  min-width: 0;
+}
+.phrase-editor label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.phrase-editor b {
+  width: 38px;
+  text-align: center;
+  color: var(--gold);
+  font-size: 12px;
+}
+.phrase-editor input:not([type="checkbox"]) {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  color: var(--ivory);
+  background: var(--night);
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line-gold);
+}
+.phrase-editor input[type="checkbox"] {
+  width: 21px;
+  height: 21px;
+  accent-color: var(--gold);
+}
+#root .game .controls:has(.phrases) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.48fr) minmax(0, 1fr);
+  gap: clamp(4px, 1.5vw, 12px);
+}
+#root .game .controls:has(.phrases) > button {
+  min-width: 0;
+  width: 100%;
+  padding-inline: 2px;
+  gap: 3px;
+  font-size: clamp(13px, 3.9vw, 20px);
+}
+#root .game .phrases {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(3px, 1.2vw, 8px);
+}
+#root .game .controls .phrases button {
+  border: 1px solid transparent;
+  background:
+    var(--upholstered) padding-box,
+    var(--piping) border-box;
+  box-shadow: var(--furniture-shadow);
+  color: var(--ivory);
+  border-radius: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  min-height: 36px;
+  font: 800 clamp(10px, 2.9vw, 14px) var(--ui);
+}
+#root .game .phrases button:is(:active, [data-sent="true"]) {
+  background: var(--gilt);
+  color: #2c0b00;
+  box-shadow: var(--relief);
+}
+#root .game .avatar:has(.speech) {
+  overflow: visible;
+  z-index: 9;
+}
+#root .game .speech {
+  position: absolute;
+  bottom: 115%;
+  left: 10%;
+  width: max-content;
+  max-width: min(24vw, 130px);
+  font: 800 clamp(12px, 4vw, 18px) / 1.08 var(--display);
+  color: #600e0c;
+  background: radial-gradient(#fff9df, #ffdda1);
+  padding: 8px 10px;
+  border-radius: 30px;
+  border: 2px solid #8d4a08;
+  box-shadow:
+    0 0 0 1px #ffdb79,
+    0 4px 7px #130600ab;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+  text-align: center;
+  white-space: normal;
+}
+#root .game .speech:after {
+  content: "";
+  position: absolute;
+  top: 94%;
+  left: 20%;
+  width: 14px;
+  height: 12px;
+  background: #ffe4af;
+  clip-path: polygon(18% 0, 100% 0, 0 100%);
+}
+#root .game .opponent .speech {
+  bottom: auto;
+  top: 125%;
+  left: 0;
+}
+#root .game .opponent .speech:after {
+  top: auto;
+  bottom: 94%;
+  transform: scaleY(-1);
+}
+#root .game .handoff:has(.rematch-offer) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: auto;
+}
+@media (min-width: 821px), (orientation: landscape) and (min-width: 560px) {
+  #root .game .actions:has(.phrases) .feedback {
+    position: static;
+    max-width: 35%;
+    flex: 1;
+  }
+  #root .game .actions .controls:has(.phrases) {
+    width: min(64%, 510px);
+    margin-left: auto;
+  }
+}
+@media (max-width: 350px), (max-height: 400px) {
+  #root .game .controls:has(.phrases) > button svg {
+    display: none;
+  }
+}
+#lobby .launch {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  pointer-events: none;
+  transform: none;
+  background: radial-gradient(ellipse, #120500d9, transparent 70%);
+  border: 0;
+  box-shadow: none;
+}
+#lobby .launch b {
+  font: 900 clamp(108px, 30vmin, 230px) / 1 var(--ui);
+  color: transparent;
+  background: linear-gradient(#fff9c7 20%, #ffcc37 48%, #dd7902 75%, #ffda67);
+  background-clip: text;
+  filter: drop-shadow(0 2px 1px #611900) drop-shadow(0 0 12px #ff9917);
+  animation: gold-count 1s ease-out both;
+}
+#lobby .launch[role] button[type] {
+  pointer-events: auto;
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--panel);
+  border: 1px solid var(--gold);
+}
+@keyframes gold-count {
+  from {
+    opacity: 1;
+    scale: 1.05;
+  }
+  to {
+    opacity: 0.32;
+    scale: 0.95;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #lobby .launch b {
+    animation: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #root .game.network .actions .controls:has(.phrases) {
+    width: 100%;
+    gap: 4px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 1fr);
+  }
+  #root .game.network .controls:has(.phrases) > button {
+    font-size: 14px;
+  }
+  #root .game.network .controls .phrases {
+    gap: 3px;
+  }
+  #root .game.network .controls .phrases button {
+    font-size: 11px;
+    min-height: 34px;
+  }
+}

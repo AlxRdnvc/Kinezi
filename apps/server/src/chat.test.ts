@@ -23,3 +23,11 @@ test("chat enforces channel isolation, bounds, deduplication and shared member l
   expect(chat.history("lobby")).toHaveLength(50);
   expect(chat.history("lobby")[0]?.text).toBe("2");
 });
+test("shortcuts share table chat limits and retain the bubble marker", () => {
+  const chat = new Chat(),
+    author = { id: randomUUID(), name: "Sara" };
+  const input = { clientId: randomUUID(), text: "Pusti ide sitno", quick: true };
+  expect(chat.send("table", author, input)).toMatchObject({ ok: true, message: { quick: true } });
+  expect(chat.send("table", author, { ...input, text: "a".repeat(41) }).ok).toBe(false);
+  expect(chat.history("table")).toHaveLength(1);
+});

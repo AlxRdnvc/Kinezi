@@ -1,6 +1,10 @@
 # KINEZI development plan
 
-**2026-12-30 · Phase 8 hosted trial · 32 of 40 tasks completed.** The hosted trial uses Render Free and Neon Free in Frankfurt.
+**2026-12-31 · Phase 8 hosted trial · 32 of 40 tasks completed.** The hosted trial uses Render Free and Neon Free in Frankfurt.
+
+**2026-12-31 table and communication update** — Refined the leather rail, countdown and profile. Added profile shortcuts (migration 0005), a device-local unread cursor, club-wide paginated results and average position and stars. Show final cards for three seconds, then close final scores after three seconds. Shortened connection detection and resync stale sessions while retaining action IDs and controller checks. Fixed stacked observer decoration collapsing chat at 320×568. Allowed time for slow reloads within the rematch fixture, kept simulated chat time monotonic and timed the last move in the browser.
+
+Passed pnpm check (60 tests), pnpm build and KINEZI_LOCAL_DB=1 node --test tests/club.integration.ts tests/release.integration.ts apps/server/tests/database.integration.ts (4 tests in 58.4 s, 84.3 s together with the Chrome fixture). The fixture checked control bounds at 15 sizes and measured 3.05 s of final play then 3.00 s of results. Focused pnpm exec playwright test cases passed for full house visibility (11 s), two lost acknowledgements (8.3 s) and a complete nine-deal shared match with restart (2.5 min). Next verify hosted bundles and physical phones. No exact pixel comparison or reproduction of the original live stall on its device.
 
 **2026-12-30 fixed club backdrop** — Kept the textile mounted across navigation, matched chat decoration, refined rail, cards, profile, grouped directory and ranking panels. Added a browser assertion for persistent background identity. Passed pnpm check (58 tests), pnpm build and KINEZI_LOCAL_DB=1 node --test tests/club.integration.ts tests/release.integration.ts apps/server/tests/database.integration.ts (4 tests, 185.2 s, 200.9 s total). Local Chrome fixtures checked horizontal fit and background bounds at 15 sizes across lobby, directory, profile, standings and practice. Retried a screenshot timeout with a longer capture window. Short screens scroll profile content. Verify physical mobile rendering and safe areas. No pixel equality claim.
 

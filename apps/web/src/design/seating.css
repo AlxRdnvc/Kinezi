@@ -51,8 +51,8 @@
 }
 #lobby .lobby-grid section[data-layout="single"] :is(article, .open-table) {
   width: min(100%, max(310px, 101cqh));
-  height: clamp(280px, min(87cqw, 71cqh), 570px);
-  margin-bottom: min(15cqh, max(0px, 100cqh - 320px));
+  height: clamp(280px, min(86cqw, 71cqh), 570px);
+  margin-bottom: min(16.5cqh, max(0px, 100cqh - 320px));
 }
 #lobby section[data-layout="many"] :is(article, .open-table) {
   width: min(100%, 600px);
@@ -357,4 +357,31 @@
   #lobby .directory-table[data-state="playing"] .lobby-actions button {
     min-height: 24px;
   }
+}
+
+#lobby section[data-layout="single"] #my-table .seat-row:nth-of-type(3) {
+  top: 79%;
+}
+#lobby section[data-layout="single"] #my-table .waiting-controls {
+  top: 58.5%;
+}
+#lobby section[data-layout="single"] #my-table .waiting-controls > * {
+  width: 38%;
+  min-height: clamp(32px, 9cqh, 46px);
+}
+#lobby section[data-layout="single"] #my-table h3 {
+  font-size: clamp(23px, 7.4cqw, 44px);
+  top: 38%;
+}
+#lobby section[data-layout="single"] #my-table h3 small {
+  letter-spacing: 0.1em;
+  font-size: clamp(16px, 5cqw, 28px);
+}
+#lobby .seat-row .empty-seat {
+  background: var(--weave), radial-gradient(ellipse at 40% 0%, #824529, #230b06 80%);
+  box-shadow:
+    var(--metal),
+    inset 0 2px 3px #ffae55,
+    inset 0 -5px 6px #000a,
+    0 5px 8px #000b;
 }

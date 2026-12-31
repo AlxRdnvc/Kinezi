@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-type Page = "home" | "players" | "stats" | "profile" | "practice" | "play" | "observe";
+type Page = "home" | "history" | "players" | "stats" | "profile" | "practice" | "play" | "observe";
 type Route = { page: Page; id?: string | undefined };
 function readRoute(): Route {
   const play = new URLSearchParams(location.search).get("play");

@@ -22,6 +22,7 @@ import { Install } from "./Install.tsx";
 import { Lobby } from "./Lobby.tsx";
 import { Photo } from "./Photo.tsx";
 import { Players } from "./Players.tsx";
+import { ShortcutSettings } from "./Quick.tsx";
 import { Stats } from "./Standings.tsx";
 import "../styles.css";
 import "./club.css";
@@ -136,7 +137,7 @@ function Club() {
         key={player.id}
         member={player}
         expired={expired}
-        profile={
+        profile={(matches: () => void) => (
           <section className="club profile">
             {error && <p role="alert">{error}</p>}
 
@@ -157,6 +158,7 @@ function Club() {
                 {sr.soundTest}
                 <CirclePlay />
               </button>
+              <ShortcutSettings />
             </div>
             <div className="account-links leather">
               <Grain />
@@ -181,7 +183,7 @@ function Club() {
                 </summary>
                 <Stats key={revision} personal />
               </details>
-              <History />
+              <History open={matches} />
             </div>
             <Install />
 
@@ -190,7 +192,7 @@ function Club() {
               {t.signOut}
             </button>
           </section>
-        }
+        )}
       />
     );
   return (

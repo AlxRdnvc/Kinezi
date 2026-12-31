@@ -1,22 +1,31 @@
-import { Brocade } from "../design/Brocade.tsx";
-import { memo, useLayoutEffect, useEffect, useRef, useState, type RefObject } from "react";
-import { createPortal } from "react-dom";
-import type { Socket } from "socket.io-client";
+import { type ChatMessage, chatLog, chatMessage } from "@kinezi/protocol/lobby";
 import {
+  ArrowDown,
+  CheckCheck,
   MessageCircle,
   MessageCircleMore,
   Send,
   Smile,
   X,
-  CheckCheck,
-  ArrowDown,
 } from "lucide-react";
-import { chatLog, chatMessage, type ChatMessage } from "@kinezi/protocol/lobby";
+import {
+  memo,
+  type RefObject,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
+import type { Socket } from "socket.io-client";
+import { Brocade } from "../design/Brocade.tsx";
 import { sr } from "../i18n/sr.ts";
+import { QuickContext } from "./Quick.tsx";
 import { mergeTableChat } from "./tableChat.ts";
 import "./chat.css";
 
-type Outgoing = { clientId: string; text: string };
+type Outgoing = { quick?: true; clientId: string; text: string };
 const t = sr.chat;
 const clock = new Intl.DateTimeFormat("sr-Latn-RS", { hour: "2-digit", minute: "2-digit" });
 const linger = 10_000;
@@ -105,6 +114,9 @@ export function Chat({
   composer?: HTMLDivElement | null;
   table?: boolean;
 }) {
+  const channel = useContext(QuickContext);
+  const show = channel?.show;
+  const sender = channel?.send;
   const title = table ? t.table : t.lobby;
   const dialog = useRef<HTMLDialogElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -131,6 +143,31 @@ export function Chat({
   const [below, setBelow] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const last = messages.at(-1)?.id;
+  const readKey = !table && player ? `kinezi:read:lobby:${player}` : null;
+  const read = useRef<string | null>(null);
+  useEffect(() => {
+    if (!readKey || !last) return;
+    function update() {
+      if (!readKey || !last) return;
+      const visible = open && !document.hidden;
+      if (visible) read.current = last;
+      try {
+        if (visible) localStorage.setItem(readKey, last);
+        else read.current = localStorage.getItem(readKey) ?? read.current;
+      } catch {
+        /* Keep the cursor in memory when storage is blocked. */
+      }
+      const start = messages.findIndex((m) => m.id === read.current) + 1;
+      setUnread(messages.slice(start).filter((m) => m.author.id !== player).length);
+    }
+    update();
+    document.addEventListener("visibilitychange", update);
+    window.addEventListener("storage", update);
+    return () => {
+      document.removeEventListener("visibilitychange", update);
+      window.removeEventListener("storage", update);
+    };
+  }, [last, messages, open, player, readKey]);
   const rail = table ? composer?.parentElement?.querySelector(".rail") : null;
   const felt = rail?.querySelector(".felt");
   // Move only the composer when the software keyboard covers the table.
@@ -191,7 +228,13 @@ export function Chat({
         const next = [...old, result.data];
         return table ? next : next.slice(-50);
       });
-      if (table) {
+      if (table && result.data.quick)
+        show?.({
+          author: result.data.author.name,
+          text: result.data.text,
+          own: result.data.author.id === player,
+        });
+      if (table && !result.data.quick) {
         const now = Date.now();
         setBurst((old) => ({
           until: now + linger,
@@ -202,7 +245,7 @@ export function Chat({
       if (dialog.current?.open && !bottom.current) setBelow(true);
       if (!dialog.current?.open) {
         if (!table) setPreview(result.data);
-        setUnread((n) => Math.min(n + 1, 50));
+        if (table) setUnread((n) => Math.min(n + 1, 50));
       }
     };
     client.on("chat:message", receive);
@@ -211,11 +254,12 @@ export function Chat({
       const data = chatLog.safeParse(raw);
       if (!data.success) return;
       setMessages((old) => (table ? mergeTableChat(old, data.data) : data.data));
-      const latest = data.data.at(-1);
+      const normal = data.data.filter((m) => !m.quick);
+      const latest = normal.at(-1);
       if (table && latest) {
         const end = Math.min(Date.now(), Date.parse(latest.sentAt)) + linger;
         let length = 1;
-        const recent = data.data.slice(-3).reverse();
+        const recent = normal.slice(-3).reverse();
         for (const [i, m] of recent.entries()) {
           const previous = recent[i + 1];
           if (!previous || Date.parse(m.sentAt) - Date.parse(previous.sentAt) >= linger) break;
@@ -229,7 +273,7 @@ export function Chat({
       disposed = true;
       client.off("chat:message", receive);
     };
-  }, [socket, connected, player, table]);
+  }, [socket, connected, player, table, show]);
   useEffect(() => {
     if (!until) return;
     let timer = 0;
@@ -279,7 +323,7 @@ export function Chat({
     setBelow(false);
     setPending((items) => [...items, entry]);
     setQuick(false);
-    if (value === draft) setDraft("");
+    if (!entry.quick && value === draft) setDraft("");
     setFailed((items) => items.filter((item) => item !== entry));
     try {
       const accepted = await client.timeout(5000).emitWithAck("chat:send", entry);
@@ -291,6 +335,14 @@ export function Chat({
       setPending((items) => items.filter((item) => item !== entry));
     }
   }
+  useLayoutEffect(() => {
+    if (!sender) return;
+    sender.current = (text) =>
+      void submit(text, { text, quick: true, clientId: crypto.randomUUID() });
+    return () => {
+      sender.current = null;
+    };
+  });
   const field = (
     <form
       onSubmit={(event) => {
@@ -377,7 +429,7 @@ export function Chat({
         !open &&
         createPortal(
           <FeltMessages
-            messages={messages.slice(-count)}
+            messages={messages.filter((m) => !m.quick).slice(-count)}
             player={player}
             show={() => setOpen(true)}
           />,

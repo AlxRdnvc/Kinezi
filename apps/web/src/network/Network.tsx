@@ -1,21 +1,20 @@
-import { DealProgress } from "../table/Ornaments.tsx";
-import { SoundButton } from "../table/SoundButton.tsx";
-import { useMoveFeedback } from "../table/effects.ts";
-import { useStrongest } from "../table/useStrongest.ts";
-import { useFinish } from "../table/useFinish.ts";
-import { Chat } from "../club/Chat.tsx";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-
-import { io, type Socket } from "socket.io-client";
-import { ack, state, observation, type State, type Intent } from "@kinezi/protocol";
 import type { Action } from "@kinezi/engine";
-import { ChartNoAxesColumn, BookOpen, ChevronLeft, Wifi, WifiOff } from "lucide-react";
+import { ack, type Intent, observation, type State, state } from "@kinezi/protocol";
+import { BookOpen, ChartNoAxesColumn, ChevronLeft, Wifi, WifiOff } from "lucide-react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { io, type Socket } from "socket.io-client";
+import { Chat } from "../club/Chat.tsx";
 import { sr } from "../i18n/sr.ts";
-import { Suit, Backs } from "../table/Card.tsx";
+import { Backs, Suit } from "../table/Card.tsx";
+import { Dialog, Rules, Scores } from "../table/Dialogs.tsx";
+import { useMoveFeedback } from "../table/effects.ts";
 import { Felt, Player } from "../table/Felt.tsx";
 import { Hand } from "../table/Hand.tsx";
-import { Dialog, Scores, Rules } from "../table/Dialogs.tsx";
+import { DealProgress } from "../table/Ornaments.tsx";
 import { saveOrder } from "../table/order.ts";
+import { SoundButton } from "../table/SoundButton.tsx";
+import { useFinish } from "../table/useFinish.ts";
+import { useStrongest } from "../table/useStrongest.ts";
 import "../styles.css";
 import "./network.css";
 
@@ -43,7 +42,12 @@ export function Network({
   const [pending, setPending] = useState<Intent | null>(null);
   const [panel, setPanel] = useState<"rules" | "scores" | null>(null);
   const showScores = useCallback(() => setPanel("scores"), []);
-  const finish = useFinish(latest, latest?.view.turn === null, showScores);
+  const finish = useFinish(
+    latest,
+    latest?.view.turn === null,
+    latest?.view.phase === "finished",
+    showScores,
+  );
   const held = finish?.scoring ? null : finish;
   const reviewing = !!finish?.scoring;
   const visiblePanel = reviewing ? "scores" : panel;
@@ -73,7 +77,33 @@ export function Network({
     if (!socket) return;
     client.current = socket;
     socket.on("club:closed", () => back?.());
-    socket.on("disconnect", () => setConnected(false));
+    let recovery = 0;
+    const reconnect = () => {
+      if (!navigator.onLine) return;
+      socket.disconnect();
+      socket.connect();
+    };
+    const refresh = () => {
+      if (document.hidden || !navigator.onLine) return;
+      if (!socket.connected) socket.connect();
+      else if (!observer && tableId) socket.emit("table:sync", { tableId });
+    };
+    const offline = () => {
+      setConnected(false);
+      socket.disconnect();
+    };
+    socket.on("connect", () => {
+      clearTimeout(recovery);
+      recovery = window.setTimeout(reconnect, 10000);
+    });
+    socket.on("disconnect", () => {
+      clearTimeout(recovery);
+      setConnected(false);
+    });
+    window.addEventListener("online", refresh);
+    window.addEventListener("offline", offline);
+    window.addEventListener("pageshow", refresh);
+    document.addEventListener("visibilitychange", refresh);
     socket.on("connect_error", (error) => {
       if (error.message !== "DENIED") return;
       back?.();
@@ -103,6 +133,7 @@ export function Network({
           prev.version > next.version)
       )
         return;
+      clearTimeout(recovery);
       last.current = next;
       setSnapshot(next);
       setConnected(true);
@@ -113,6 +144,11 @@ export function Network({
     });
     return () => {
       clearTimeout(timer);
+      clearTimeout(recovery);
+      window.removeEventListener("online", refresh);
+      window.removeEventListener("offline", offline);
+      window.removeEventListener("pageshow", refresh);
+      document.removeEventListener("visibilitychange", refresh);
       socket.removeAllListeners();
       socket.disconnect();
       client.current = null;
@@ -123,6 +159,7 @@ export function Network({
     const socket = client.current;
     if (!pending || !connected || !socket) return;
     let stopped = false;
+    let attempts = 0;
     function send() {
       if (stopped || !socket?.connected) return;
       socket.timeout(2500).emit("game:act", pending, (err: unknown, data: unknown) => {
@@ -135,13 +172,20 @@ export function Network({
             (result.data.data.actionId !== pending.actionId ||
               result.data.data.matchId !== pending.matchId))
         ) {
-          if (socket.connected) {
+          if (socket.connected && ++attempts >= 2) {
+            // Rejoin and retry the same idempotent action after the fresh snapshot.
+            socket.disconnect();
+            socket.connect();
+          } else if (socket.connected) {
             socket.emit("table:sync", { tableId: pending.tableId });
             send();
           }
           return;
         }
-        if (!result.data.ok) setMessage(sr.retry);
+        if (!result.data.ok) {
+          setMessage(sr.retry);
+          socket.emit("table:sync", { tableId: pending.tableId });
+        }
         busy.current = false;
         setPending(null);
       });
@@ -169,7 +213,16 @@ export function Network({
   const { view, control, online, matchId, tableId: activeId, version } = snapshot;
   const locked = reviewing || strongest || !!held || !connected || !control || !!pending;
   function submit(move: Action | { type: "next" }) {
-    if (locked || busy.current || !client.current?.connected || snapshot !== last.current) return;
+    if (locked || busy.current || !client.current?.connected) return;
+    // Presence-only publications replace the object without invalidating the turn.
+    if (
+      last.current?.version !== version ||
+      last.current.matchId !== matchId ||
+      !last.current.control
+    ) {
+      client.current.emit("table:sync", { tableId: activeId });
+      return;
+    }
     busy.current = true;
     setMessage("");
     const base = {
@@ -247,14 +300,14 @@ export function Network({
         strongest={strongest}
         view={view}
         covered={observer}
-        online={online}
+        online={connected ? online : [false, false, false]}
         arrival={arrival}
         notice={!connected || pending || (!observer && (!control || message)) ? status : ""}
       />
       {observer ? (
         <section className="watch-seat">
           <div className="opponent">
-            <Player view={view} seat={0} watching offline={!online[0]} />
+            <Player view={view} seat={0} watching offline={!connected || !online[0]} />
             <Backs count={view.counts[0]} />
           </div>
           <div className="watch-results">
@@ -286,6 +339,7 @@ export function Network({
           <button type="button" onClick={() => setPanel("scores")}>
             {sr.scoreboard}
           </button>
+          {view.phase === "finished" && !finish && !visiblePanel && offer}
           {next && (
             <button type="button" className="primary" disabled={locked} onClick={next}>
               {sr.next}
@@ -299,6 +353,7 @@ export function Network({
           orderKey={orderKey(snapshot)}
           submit={submit}
           locked={locked}
+          offline={!connected}
           takeover={
             connected && !control
               ? () => client.current?.emit("table:control", { tableId: activeId, takeOver: true })

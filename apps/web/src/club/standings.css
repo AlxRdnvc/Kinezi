@@ -28,7 +28,7 @@
 .standing dl {
   text-align: center;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px 4px;
   margin-top: 12px;
 }
@@ -46,7 +46,7 @@
   font-size: clamp(13px, 3.6vw, 18px);
   font-weight: 600;
 }
-.standing dl div:nth-child(5) dd {
+.standing dl div:nth-child(6) dd {
   color: var(--gold);
 }
 

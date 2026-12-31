@@ -157,6 +157,14 @@
   }
 }
 @container cloth (max-width: 464px) and (height < 235px) {
+  /* Let the scrollable transcript shrink inside its grid track, including
+     clearance for the rotated outer cards when both hands are still full. */
+  .game .felt:has(.pile) .felt-chat {
+    min-height: 0;
+    max-height: min(3lh, calc(100% - 10px));
+    line-height: 14px;
+    font-size: 12px;
+  }
   .game .felt .opponents {
     margin-top: 10px;
   }

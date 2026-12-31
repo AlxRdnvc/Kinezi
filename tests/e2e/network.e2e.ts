@@ -275,10 +275,8 @@ test("highest card stays visible and locks play for three seconds", async ({ pag
   await expect(page.locator(".pass")).toBeDisabled();
 });
 
-test("turn reminders repeat only for the controller and each accepted move sounds once", async ({
-  page,
-}) => {
-  const snapshot = state.parse({
+const openingState = () =>
+  state.parse({
     tableId: crypto.randomUUID(),
     matchId: crypto.randomUUID(),
     version: 0,
@@ -301,6 +299,51 @@ test("turn reminders repeat only for the controller and each accepted move sound
       lowest: null,
     },
   });
+
+test("two lost receipts trigger a fresh connection with the same move ID", async ({ page }) => {
+  const snapshot = openingState();
+  const ids: string[] = [];
+  let joins = 0;
+  await page.addInitScript(() => sessionStorage.setItem("kinezi:trial", crypto.randomUUID()));
+  await page.routeWebSocket(/socket.io/, (socket) => {
+    socket.onMessage((frame) => {
+      if (typeof frame !== "string") return;
+      if (frame.startsWith("40")) {
+        joins++;
+        socket.send('40{"sid":"fixture"}');
+        socket.send(`42${JSON.stringify(["table:state", snapshot])}`);
+      }
+      const packet = /^42(\d+)(\[.*\])$/.exec(frame);
+      if (!packet?.[2]) return;
+      const [event, move] = JSON.parse(packet[2]);
+      if (event !== "game:act") return;
+      ids.push(move.actionId);
+      if (ids.length === 3)
+        socket.send(
+          "43" +
+            packet[1] +
+            JSON.stringify([
+              {
+                ok: true,
+                data: { actionId: move.actionId, matchId: snapshot.matchId, acceptedVersion: 1 },
+              },
+            ]),
+        );
+    });
+    socket.send('0{"sid":"fixture","upgrades":[],"pingInterval":25000,"pingTimeout":20000}');
+  });
+  await page.goto(url);
+  await page.locator('[data-slot="0"] button').click({ position: { x: 9, y: 10 } });
+  await page.locator(".play").click();
+  await expect.poll(() => ids.length, { timeout: 11000 }).toBe(3);
+  expect(new Set(ids).size).toBe(1);
+  expect(joins).toBe(2);
+  await expect(page.locator(".connection")).toHaveText("Na mreži");
+});
+test("turn reminders repeat only for the controller and each accepted move sounds once", async ({
+  page,
+}) => {
+  const snapshot = openingState();
   let publish = () => {};
   await page.addInitScript(`sessionStorage.setItem("kinezi:trial",crypto.randomUUID());window.sounds=[];window.nudges=0;
  const start=AudioBufferSourceNode.prototype.start;

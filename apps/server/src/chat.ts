@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { chatInput, type ChatMessage } from "@kinezi/protocol/lobby";
+import { type ChatMessage, chatInput } from "@kinezi/protocol/lobby";
 
 type Entry = { clientId: string; message: ChatMessage };
 
@@ -33,6 +33,7 @@ export class Chat {
       id: randomUUID(),
       author: { id: author.id, name: author.name },
       text,
+      ...(parsed.data.quick && channel !== "lobby" ? { quick: true as const } : {}),
       sentAt: new Date(now).toISOString(),
     };
     entries.push({ clientId, message });

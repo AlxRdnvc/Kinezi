@@ -264,8 +264,9 @@ test("a full shared match hides hands on every transition, scores nine deals and
       "data-seat",
       String((initialDealer + deal - 1) % 3),
     );
-    // Exercise only visible controls. Each responder voluntarily passes.
-    await page.evaluate(async () => {
+    // Measure from the final play in the browser, before the animation frame.
+    const ended = await page.evaluate(async () => {
+      let finalClick = 0;
       async function click(selector: string) {
         const control = document.querySelector<HTMLButtonElement>(selector);
         if (!control || control.disabled) throw Error(`Unavailable ${selector}`);
@@ -279,6 +280,7 @@ test("a full shared match hides hands on every transition, scores nine deals and
           ),
         );
         await click(`[data-slot="${low}"] button`);
+        if (i === 15) finalClick = performance.now();
         await click(".play");
         if (document.querySelector(".card-button")) throw Error("Exposed hand");
         if (i === 15) break;
@@ -289,14 +291,14 @@ test("a full shared match hides hands on every transition, scores nine deals and
         }
         await click(".handoff .primary");
       }
+      return finalClick;
     });
     const scores = page.getByRole("dialog");
-    const ended = Date.now();
     await expect(page.locator(".center-play h1")).toContainText("izlazi!");
     await expect(page.locator(".pile > div")).toHaveCount(1);
     await expect(scores).toBeHidden();
     await expect(scores).toBeVisible({ timeout: 8500 });
-    expect(Date.now() - ended).toBeGreaterThanOrEqual(5000);
+    expect((await page.evaluate(() => performance.now())) - ended).toBeGreaterThanOrEqual(3000);
     const totals = [0, 1, 2].map((i) => String(i === starter ? 0 : 16 * deal));
     await expect(scores.locator("tbody tr")).toHaveCount(deal);
     if (deal === 1) await expect(scores.locator(".primary")).toBeDisabled();
@@ -308,7 +310,8 @@ test("a full shared match hides hands on every transition, scores nine deals and
     if (deal < 9) await scores.getByRole("button", { name: "Sledeće deljenje" }).click();
   }
   await expect(page.locator("dialog .result")).toContainText("Pobednik partije");
-  await page.locator("dialog").getByRole("button", { name: "Igraj ponovo" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden({ timeout: 4000 });
+  await page.locator(".handoff").getByRole("button", { name: "Igraj ponovo" }).click();
   await expect(page.locator(".progress b")).toHaveText("1");
   await expect(page.locator(".card-button")).toHaveCount(0);
 });

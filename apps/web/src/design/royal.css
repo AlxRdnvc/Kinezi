@@ -1,3 +1,4 @@
+@import "./quick.css";
 @import "./account.css";
 @import "./directory.css";
 body {
@@ -335,4 +336,15 @@ html body .chat-sheet[open]::backdrop {
   #root .game .player .name strong {
     font-size: clamp(16px, 4.2vw, 21px);
   }
+}
+
+/* Decorative rules must not grow vertically when the observer line stacks. */
+#root .game .center-play h1:has(.watch-notice) {
+  gap: 1px;
+}
+#root .game .center-play h1:has(.watch-notice):before,
+#root .game .center-play h1:has(.watch-notice):after {
+  display: none;
+  flex: none;
+  content: none;
 }

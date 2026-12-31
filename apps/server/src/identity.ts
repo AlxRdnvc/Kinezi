@@ -1,24 +1,24 @@
-import { z } from "zod";
 import { randomUUID } from "node:crypto";
-import { makePhoto } from "./photo.ts";
-import { PHOTO_SIZE } from "@kinezi/protocol/identity";
-import { clubStandings } from "./standings.ts";
-import { historyFor } from "./store.ts";
-import { attachRooms } from "./rooms.ts";
-
 import { fileURLToPath } from "node:url";
-import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import cookie from "@fastify/cookie";
 import rateLimit from "@fastify/rate-limit";
 import serve from "@fastify/static";
 import {
+  directoryMembers,
+  familyChange,
   login,
   member,
   normalizeName,
-  directoryMembers,
-  familyChange,
+  PHOTO_SIZE,
+  shortcuts,
 } from "@kinezi/protocol/identity";
-import { transaction, type Database } from "./db.ts";
+import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
+import { z } from "zod";
+import { type Database, transaction } from "./db.ts";
+import { makePhoto } from "./photo.ts";
+import { attachRooms } from "./rooms.ts";
+import { clubStandings } from "./standings.ts";
+import { historyFor } from "./store.ts";
 
 // The name is a browser preference, not proof of identity.
 const cookieName = "kinezi_name";
@@ -148,7 +148,7 @@ export async function clubApp(db: Database, origin: string) {
       const active =
         await sql`select 1 from table_seats s join game_tables t on t.id=s.table_id where s.player_id=${id} and (t.status in ('waiting','playing') or exists(select 1 from matches where table_id=t.id and status='finished' and closed_at>now()-interval '60 seconds'))`;
       if (active.length) return false;
-      await sql`update players set normalized='deleted:'||id::text,name='— —',photo_id=null,photo_png=null,disabled_at=now() where id=${id}`;
+      await sql`update players set normalized='deleted:'||id::text,name='— —',photo_id=null,photo_png=null,shortcuts=null,disabled_at=now() where id=${id}`;
       return true;
     });
     if (!removed) return fail(res, 409, "SEATED");
@@ -175,10 +175,26 @@ export async function clubApp(db: Database, origin: string) {
     if (family && !allowed) return fail(res, 403, "FORBIDDEN");
     return { ...ok(await clubStandings(db, player.id, family)), familyAccess: allowed };
   });
+  app.get("/api/v1/shortcuts", async (req, res) => {
+    const player = await current(db, req);
+    if (!player) return fail(res, 401, "UNAUTHORIZED");
+    const [row] = await db`select shortcuts from players where id=${player.id}`;
+    return ok(shortcuts.nullable().parse(row?.shortcuts));
+  });
+  app.put("/api/v1/shortcuts", limited, async (req, res) => {
+    const player = await current(db, req);
+    if (!player) return fail(res, 401, "UNAUTHORIZED");
+    const input = shortcuts.nullable().safeParse(req.body);
+    if (!input.success) return fail(res, 400, "INVALID");
+    await db`update players set shortcuts=${input.data === null ? null : JSON.stringify(input.data)}::text::jsonb where id=${player.id} and disabled_at is null`;
+    return ok(input.data);
+  });
   app.get("/api/v1/history", async (req, res) => {
     const player = await current(db, req);
     if (!player) return fail(res, 401, "UNAUTHORIZED");
-    return ok(await historyFor(db, player.id));
+    const cursor = z.strictObject({ before: z.uuid().optional() }).safeParse(req.query);
+    if (!cursor.success) return fail(res, 400, "INVALID");
+    return ok(await historyFor(db, cursor.data.before));
   });
   app.get("/api/v1/me", async (req, res) => {
     const player = await current(db, req);

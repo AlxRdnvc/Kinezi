@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 
 // Keep the final public play visible even if another seat advances first.
-export function useFinish<T>(current: T, finished: boolean, showScores: () => void) {
+export function useFinish<T>(
+  current: T,
+  finished: boolean,
+  final: boolean,
+  showScores: () => void,
+) {
   const [held, setHeld] = useState<{ value: T; scoring: boolean } | null>(null);
   const [seen, setSeen] = useState(false);
   if (finished && !seen) {
@@ -12,12 +17,12 @@ export function useFinish<T>(current: T, finished: boolean, showScores: () => vo
     if (!held) return;
     const timer = window.setTimeout(
       () => setHeld(held.scoring ? null : { ...held, scoring: true }),
-      held.scoring ? 5000 : 5200,
+      held.scoring && !final ? 5000 : 3000,
     );
     return () => window.clearTimeout(timer);
-  }, [held]);
+  }, [held, final]);
   useEffect(() => {
-    if (finished && held?.scoring) showScores();
-  }, [finished, held, showScores]);
+    if (!final && finished && held?.scoring) showScores();
+  }, [finished, final, held, showScores]);
   return held;
 }

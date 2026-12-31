@@ -4,7 +4,7 @@
 
 The table, practice and spectator screens share the same card faces, public card backs, deal progress and bottom status area. Three groups of three marks track the nine deals. The status area preserves the turn or the winning play when a spectator arrives. On the live table, players can open the scores and rules, sound controls and message history from the header. Muting all playback changes move effects and incoming voice only. Microphone transmission is controlled separately.
 
-A completed deal holds the final public play for 5.2 seconds and locks the score dialog for another five seconds before enabling manual advance. The hand sort action always uses rank.
+A completed deal holds the final public play for three seconds and locks the score dialog for another five seconds before enabling manual advance. After deal nine the automatic results dialog closes after three seconds. Scores and rematch controls remain available. The hand sort action always uses rank.
 
 The felt shows up to three messages from the current burst. Ten seconds of inactivity clears the preview. A new message starts a fresh burst. Long text wraps and scrolls within the reserved space. Both chat dialogs follow the visual viewport. Only the quick composer moves above the software keyboard. The translucent preview occupies a reserved region, with an independent composer below the controls. The open table keeps messages received in that view in memory and merges the server's recent window by message ID on reconnect. Leaving the view discards this local history. No game state, persistent message storage or protocol changes are required.
 
@@ -12,7 +12,7 @@ The felt shows up to three messages from the current burst. Ten seconds of inact
 
 This supersedes earlier invitation, recovery, table creation and direct-only voice requirements. The owner requested a fresh, trust-based club. POST /api/v1/login accepts only a name. NFKC normalization, whitespace cleanup and lowercasing determine the unique player lookup. The HttpOnly kinezi_name cookie contains the normalized name, with no authentication secret. Any visitor can assume any identity, including host privileges and access to that player's hand. Never restore legacy profiles into this public mode.
 
-The lobby, roster, standings and profile share a persistent connection and bottom navigation. Browser history tracks club pages, play, practice, chat and observation. Leaving the game view releases only the play connection. The lobby can reopen the same seat, and the table presence vector marks the absent avatar. The three theme controls select a device-local felt palette.
+The lobby, roster, standings, match history and profile share a persistent connection and bottom navigation. Browser history tracks club pages, play, practice, chat and observation. Leaving the game view releases only the play connection. The lobby can reopen the same seat, and the table presence vector marks the absent avatar. The three theme controls select a device-local felt palette.
 
 The Serbian lobby lists active tables and one virtual empty table. Selecting it creates a three-seat table and assigns the first seat to its host. A sole remaining client inherits control. Voice uses WebRTC first and supports an opt-in call with automatic or manual Socket.IO fallback for joined peers. No audio is stored. Reserve up to 500,000,000 bytes per UTC month for forwarding across restarts. The service worker activates updated assets immediately.
 

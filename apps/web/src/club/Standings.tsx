@@ -110,10 +110,17 @@ function StatsRows({
               [t.seconds, row.seconds],
               [t.thirds, row.thirds],
               [
+                t.position,
+                ((row.wins + row.draws + 2 * row.seconds + 3 * row.thirds) / row.matches)
+                  .toFixed(2)
+                  .replace(".", ","),
+              ],
+              [
                 t.rate,
                 `${((100 * (row.wins + row.draws)) / row.matches).toFixed(1).replace(".", ",")}%`,
               ],
               [t.deals, row.deals],
+              [t.stars, (row.deals / row.matches).toFixed(2).replace(".", ",")],
 
               [t.total, row.penalties],
               [t.average, (row.penalties / row.matches).toFixed(2).replace(".", ",")],

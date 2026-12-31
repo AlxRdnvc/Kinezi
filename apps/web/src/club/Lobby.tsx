@@ -18,8 +18,9 @@ import { Suit } from "../table/Card.tsx";
 import { ThemeCards, Wordmark } from "../table/Ornaments.tsx";
 import { Chat } from "./Chat.tsx";
 import { refreshIfChanged } from "./fresh.ts";
-import { History } from "./History.tsx";
+import { History, Results } from "./History.tsx";
 import { useNavigation } from "./navigation.ts";
+import { QuickTable } from "./Quick.tsx";
 
 import { Stats } from "./Standings.tsx";
 import { useVoice } from "./Voice.tsx";
@@ -34,7 +35,7 @@ export function Lobby({
   expired,
 }: {
   member: Member;
-  profile: ReactNode;
+  profile: (matches: () => void) => ReactNode;
   expired: () => void;
 }) {
   const player = member.id;
@@ -198,17 +199,28 @@ export function Lobby({
   }
   const current = data?.tables.find((row) => row.id === game);
   if (page === "practice")
-    return <LocalTable name={member.name} photo={member.photo} back={back} />;
-  if (watch) return <Network key={watch} player={player} tableId={watch} back={back} observer />;
+    return (
+      <QuickTable practice={member.name}>
+        <LocalTable name={member.name} photo={member.photo} back={back} />
+      </QuickTable>
+    );
+  if (watch)
+    return (
+      <QuickTable key={watch}>
+        <Network player={player} tableId={watch} back={back} observer />
+      </QuickTable>
+    );
   if (game)
     return (
-      <Network
-        offer={current && offer(current)}
-        player={player}
-        tableId={game}
-        back={back}
-        voice={voice.button}
-      />
+      <QuickTable key={game}>
+        <Network
+          offer={current && offer(current)}
+          player={player}
+          tableId={game}
+          back={back}
+          voice={voice.button}
+        />
+      </QuickTable>
     );
   const online = new Set(data?.online.map((p) => p.id));
   const seated = data?.tables.some((r) => r.status !== "finished" || seconds(r) > 0);
@@ -566,14 +578,22 @@ export function Lobby({
         ) : (
           <div key={page} className="club-page">
             <h1>
-              {page === "players" ? t.players : page === "stats" ? sr.standings.title : t.account}
+              {page === "players"
+                ? t.players
+                : page === "stats"
+                  ? sr.standings.title
+                  : page === "history"
+                    ? t.history
+                    : t.account}
             </h1>
             {page === "players" ? (
               <Players online={online} self={player} />
             ) : page === "stats" ? (
               <Stats />
+            ) : page === "history" ? (
+              <Results />
             ) : (
-              profile
+              profile(() => go("history"))
             )}
           </div>
         )}
@@ -610,7 +630,7 @@ export function Lobby({
             <Trophy />
             {sr.standings.title}
           </button>
-          <History tab />
+          <History tab current={page === "history"} open={() => go("history")} />
           <button
             type="button"
             onClick={() => {

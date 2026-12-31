@@ -1,20 +1,19 @@
-import { randomBytes } from "node:crypto";
-import { stat, unlink } from "node:fs/promises";
-import { backup, restoreBackup } from "../src/backup.ts";
-import { clubStandings } from "../src/standings.ts";
-import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
+import { randomBytes, randomUUID } from "node:crypto";
+import { stat, unlink } from "node:fs/promises";
 import test from "node:test";
+import { backup, restoreBackup } from "../src/backup.ts";
 import { migrateDatabase, openDatabase } from "../src/db.ts";
+import { clubStandings } from "../src/standings.ts";
 import {
-  historyFor,
+  commitMove,
   createTable,
-  reserveSeat,
+  historyFor,
   ready,
   rematch,
-  start,
+  reserveSeat,
   resume,
-  commitMove,
+  start,
 } from "../src/store.ts";
 
 test("empty schema, competing seats, durable moves, rollback and restart", async () => {
@@ -104,7 +103,7 @@ test("empty schema, competing seats, durable moves, rollback and restart", async
         expectedVersion: version,
       };
       if (version === 100) {
-        assert.deepEqual(await historyFor(db, host), []);
+        assert.deepEqual(await historyFor(db), []);
         assert.deepEqual(await clubStandings(db, host), []);
       }
       if (version === 45) {
@@ -115,12 +114,13 @@ test("empty schema, competing seats, durable moves, rollback and restart", async
       }
       assert((await commitMove(db, player, intent)).ok);
     }
-    assert.deepEqual(await historyFor(db, outsider), []);
+    assert.equal((await historyFor(db))[0]?.id, matchId);
+    assert.deepEqual(await historyFor(db, matchId), []);
     const final = await resume(db, table, host);
     assert.equal(final?.view.phase, "finished");
     assert.equal(final?.view.scores.length, 9);
-    for (const id of members) {
-      const [report] = await historyFor(db, id);
+    {
+      const [report] = await historyFor(db);
       assert.equal(report?.id, matchId);
       assert.deepEqual(report?.players, final?.view.players);
       assert.deepEqual(report?.scores, final?.view.scores);
@@ -179,7 +179,7 @@ test("empty schema, competing seats, durable moves, rollback and restart", async
     assert.deepEqual(fresh.view.totals, [0, 0, 0]);
     assert.equal((await commitMove(db, actor, { ...move, actionId: randomUUID() })).ok, false);
     assert.equal((await resume(db, table, host))?.version, 0);
-    assert.deepEqual((await historyFor(db, host))[0]?.scores, final.view.scores);
+    assert.deepEqual((await historyFor(db))[0]?.scores, final.view.scores);
     // Play the public maximum in the new match, whoever was dealt it.
     const maximum = async () => {
       for (let v = 0; v < 4; v++) {
@@ -239,7 +239,7 @@ test("empty schema, competing seats, durable moves, rollback and restart", async
       await destination.end();
       destination = openDatabase(process.env, target);
       await migrateDatabase(destination, target);
-      assert.deepEqual(await historyFor(destination, host), await historyFor(db, host));
+      assert.deepEqual(await historyFor(destination), await historyFor(db));
       assert.deepEqual(await clubStandings(destination, host), board);
       assert.deepEqual(await resume(destination, table, host), fresh);
       assert.equal((await destination`select 1 from sessions`).length, 0);

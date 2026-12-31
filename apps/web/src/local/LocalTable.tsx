@@ -1,27 +1,27 @@
-import { DealProgress } from "../table/Ornaments.tsx";
-import { SoundButton } from "../table/SoundButton.tsx";
-import { useMoveFeedback } from "../table/effects.ts";
-import { useStrongest } from "../table/useStrongest.ts";
-import { useFinish } from "../table/useFinish.ts";
 import { type Action, type Players, SEATS } from "@kinezi/engine";
-import { useCallback, useEffect, useState } from "react";
 import {
-  ChartNoAxesColumn,
-  ChevronLeft,
-  ChevronDown,
-  BookOpen,
-  Users,
-  Eye,
   ArrowRight,
+  BookOpen,
+  ChartNoAxesColumn,
+  ChevronDown,
+  ChevronLeft,
+  Eye,
+  Users,
 } from "lucide-react";
-import { sr, type localText } from "../i18n/sr.ts";
+import { useCallback, useEffect, useState } from "react";
+import { type localText, sr } from "../i18n/sr.ts";
 import { Suit } from "../table/Card.tsx";
+import { Dialog, Rules, Scores } from "../table/Dialogs.tsx";
+import { useMoveFeedback } from "../table/effects.ts";
 import { Felt } from "../table/Felt.tsx";
 import { Hand } from "../table/Hand.tsx";
-import type { NewMatch } from "./NewMatch.tsx";
-import { Dialog, Rules, Scores } from "../table/Dialogs.tsx";
+import { DealProgress } from "../table/Ornaments.tsx";
 import { saveOrder } from "../table/order.ts";
-import { type Mode, act, computerMove, newGame, nextDeal, project } from "./game.ts";
+import { SoundButton } from "../table/SoundButton.tsx";
+import { useFinish } from "../table/useFinish.ts";
+import { useStrongest } from "../table/useStrongest.ts";
+import { act, computerMove, type Mode, newGame, nextDeal, project } from "./game.ts";
+import type { NewMatch } from "./NewMatch.tsx";
 
 function clearOrders(key: string) {
   for (const seat of SEATS) saveOrder(key + seat, null);
@@ -49,7 +49,7 @@ export function LocalTable(props: TableProps) {
   useMoveFeedback(view, match.actions.length, !strongest && !covered && !panel);
   const done = match.turn === null;
   const showScores = useCallback(() => setPanel("scores"), []);
-  const finish = useFinish(view, done, showScores);
+  const finish = useFinish(view, done, match.phase === "finished", showScores);
   const held = finish?.scoring ? null : finish;
   const reviewing = !!finish?.scoring;
   const visiblePanel = reviewing ? "scores" : panel;

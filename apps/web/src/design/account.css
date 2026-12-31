@@ -204,3 +204,27 @@
     padding-block: 6px;
   }
 }
+
+#lobby .profile :is(.sound-settings, .account-links) {
+  --row: clamp(39px, 4.55dvh, 49px);
+}
+#lobby .club-tabs .chat-toggle b {
+  top: 0;
+  right: 2px;
+  color: #280700;
+  background: linear-gradient(#fff6b2, #ffae13);
+  border: 1px solid #ffec8e;
+  box-shadow:
+    0 1px 4px #170100,
+    0 0 9px #ff900090;
+  text-shadow: none;
+}
+#lobby .club-page .history-list button {
+  padding: 12px 5%;
+  background: var(--engraving) bottom / 100% 1px no-repeat;
+  color: var(--ivory);
+  overflow-wrap: anywhere;
+}
+#lobby .club-page .history-list small {
+  color: var(--gold);
+}

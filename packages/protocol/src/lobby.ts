@@ -1,4 +1,5 @@
 import { z } from "zod";
+
 const id = z.uuid();
 const version = z.int().nonnegative();
 export const clubAuth = z.strictObject({
@@ -70,10 +71,14 @@ export const lobby = z.strictObject({
 export type LobbyView = z.infer<typeof lobby>;
 export type Command = z.infer<typeof command>;
 
-export const chatInput = z.strictObject({ clientId: id, text: z.string().max(500).trim().min(1) });
+const quick = z.literal(true).optional();
+export const chatInput = z
+  .strictObject({ clientId: id, text: z.string().max(500).trim().min(1), quick })
+  .refine((m) => !m.quick || m.text.length <= 40);
 export const chatMessage = z.strictObject({
   id,
   author: friend,
+  quick,
   text: z.string().min(1).max(500),
   sentAt: z.iso.datetime(),
 });

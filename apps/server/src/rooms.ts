@@ -1,24 +1,23 @@
 import { randomUUID } from "node:crypto";
-import { Calls } from "./voice.ts";
-import { Chat } from "./chat.ts";
-
+import { abandon, restore, type Seat, serialize } from "@kinezi/engine";
+import { control, intent, observation, state, sync } from "@kinezi/protocol";
+import { type Command, clubAuth, command, directory, lobby } from "@kinezi/protocol/lobby";
 import type { FastifyInstance } from "fastify";
 import { Server, type Socket } from "socket.io";
-import { type Seat, abandon, restore, serialize } from "@kinezi/engine";
-import { control, intent, state, sync, observation } from "@kinezi/protocol";
-import { type Command, clubAuth, command, lobby, directory } from "@kinezi/protocol/lobby";
-import { type Database, transaction } from "./db.ts";
+import { Chat } from "./chat.ts";
 import { Connections } from "./connections.ts";
+import { type Database, transaction } from "./db.ts";
 import {
   commitMove,
   createTable,
+  observe,
   ready,
-  start,
   rematch,
   reserveSeat,
   resume,
-  observe,
+  start,
 } from "./store.ts";
+import { Calls } from "./voice.ts";
 
 type Client = {
   observer: boolean;
@@ -80,6 +79,8 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
     path: "/api/v1/socket.io",
     transports: ["websocket"],
     serveClient: false,
+    pingInterval: 5000,
+    pingTimeout: 7000,
     maxHttpBufferSize: 4096,
     allowRequest: (req, done) =>
       done(null, req.headers.host === origin.host && req.headers.origin === origin.origin),
@@ -481,7 +482,7 @@ export function attachRooms(app: FastifyInstance, db: Database, origin: URL, coo
           tables.get(table)?.disconnect(socket.id);
           if (![...clients.values()].some((x) => !x.observer && x.table === table))
             tables.delete(table);
-          else await publish(table);
+          await publish(table);
         });
     });
     let count = 0,

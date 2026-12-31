@@ -1,20 +1,20 @@
 import { randomInt, randomUUID } from "node:crypto";
 import {
+  lowestSeats,
   type Match,
   type Points,
-  totals,
-  lowestSeats,
-  type Seat,
-  SEATS,
-  restore,
-  serialize,
-  strongestCards,
-  startMatch,
-  viewFor,
   publicView,
+  restore,
+  SEATS,
+  type Seat,
+  serialize,
+  startMatch,
+  strongestCards,
+  totals,
+  viewFor,
 } from "@kinezi/engine";
-import { STRONGEST_MS, type Ack, intent, matchHistory } from "@kinezi/protocol";
-import { transaction, type Database } from "./db.ts";
+import { type Ack, intent, matchHistory, STRONGEST_MS } from "@kinezi/protocol";
+import { type Database, transaction } from "./db.ts";
 import { secureDeal } from "./deal.ts";
 import { fingerprintOf, transition } from "./transition.ts";
 
@@ -269,15 +269,14 @@ export async function commitMove(db: Database, player: string, input: unknown): 
 }
 
 // Read only the score ledger. Each player must occupy one seat for all nine deals.
-export async function historyFor(db: Database, player: string) {
+export async function historyFor(db: Database, before?: string) {
   const rows = await db<
     { id: string; closed_at: Date | string; names: string[]; deals: Points[] }[]
   >`
     with recent as (
       select m.id,m.closed_at from matches m
-      where m.status='finished' and exists (
-        select 1 from deal_results r where r.match_id=m.id and r.player_id=${player}
-      )
+      where m.status='finished'
+      ${before ? db`and (m.closed_at,m.id)<(select closed_at,id from matches where id=${before} and status='finished')` : db``}
       order by m.closed_at desc,m.id desc limit 20
     ), deals as (
       select m.id,m.closed_at,r.deal,

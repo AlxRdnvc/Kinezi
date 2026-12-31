@@ -17,3 +17,15 @@ export const normalizeName = (value: string) => value.toLowerCase().normalize("N
 
 export const directoryMembers = z.array(member.extend({ family: z.boolean().optional() }));
 export const familyChange = z.strictObject({ id: z.uuid(), family: z.boolean() });
+
+export const phrase = z
+  .string()
+  .max(40)
+  .trim()
+  .min(1)
+  .regex(/[\p{L}\p{N}]/u);
+export const shortcuts = z.strictObject({
+  enabled: z.boolean(),
+  messages: z.tuple([phrase, phrase, phrase]),
+});
+export type Shortcuts = z.infer<typeof shortcuts>;

@@ -101,4 +101,4 @@ None of these changes classification, turn rules or scoring. In the engine, keep
 
 The owner approved [Cloudflare public STUN](https://developers.cloudflare.com/realtime/turn/faq/) for direct voice connections. Cloudflare describes STUN as free and unlimited. The endpoint can see public network addresses. TURN is outside this approval. Restrictive NAT or firewall rules can still block calls.
 
-After scoring, each client displays the last public combination and finisher for 5.2 seconds before opening scores. The delay is local and leaves server commits unchanged. Show one card back per remaining opponent card from public counts. Keep the active seat visible using a larger portrait, a gold pointer and a highlighted name area sized for the viewport.
+After scoring, each client displays the last public combination and finisher for three seconds before opening scores. The delay is local and leaves server commits unchanged. Show one card back per remaining opponent card from public counts. Keep the active seat visible using a larger portrait, a gold pointer and a highlighted name area sized for the viewport.

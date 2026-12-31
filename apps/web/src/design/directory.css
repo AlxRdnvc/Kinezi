@@ -179,7 +179,7 @@
   padding: 6px 0;
   border-color: #d8973d60;
 }
-#lobby .standing.leather dl > div:nth-child(n + 5) {
+#lobby .standing.leather dl > div:nth-child(n + 6) {
   border-top: 1px solid #d8973d60;
 }
 #lobby .standing dt {
@@ -193,10 +193,10 @@
   color: var(--ivory);
   font-weight: bold;
 }
-#lobby .standing dl div:nth-child(5) dd {
+#lobby .standing dl div:nth-child(6) dd {
   color: #ffbd0a;
 }
-@media (max-width: 375px) {
+@media (max-width: 560px) {
   #lobby .standing dt {
     min-height: 2.4em;
   }

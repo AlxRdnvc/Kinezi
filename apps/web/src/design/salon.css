@@ -361,10 +361,10 @@ body {
   opacity: 0.13;
 }
 #lobby .lobby-grid {
-  --nap-light: #104323;
-  --nap: #00351a;
-  --nap-dark: #001e0c;
-  --hide: #60301c;
+  --nap-light: #0d4219;
+  --nap: #002a0b;
+  --nap-dark: #001003;
+  --hide: #55220e;
   --wood: #873d09;
 }
 [data-theme="coal"] #lobby .lobby-grid {

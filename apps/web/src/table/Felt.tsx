@@ -1,5 +1,6 @@
 import { nextSeat, type Seat } from "@kinezi/engine";
 import { Layers } from "lucide-react";
+import { Speech } from "../club/Quick.tsx";
 import { Trim } from "../design/Trim.tsx";
 import { sr } from "../i18n/sr.ts";
 import { Backs, Card } from "./Card.tsx";
@@ -28,6 +29,7 @@ export function Player({
       aria-current={active ? "true" : undefined}
     >
       <div className="avatar">
+        {name && <Speech name={name} />}
         <Portrait seat={seat} />
         {view.photos?.[seat] && (
           <img

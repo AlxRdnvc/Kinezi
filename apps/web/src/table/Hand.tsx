@@ -11,11 +11,12 @@ import {
 import { type Action, type Cards, classify, preview, SEATS } from "@kinezi/engine";
 import { ArrowRight, CheckCircle2, ChevronsRight, X } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { ShortcutsBar } from "../club/Quick.tsx";
 import { sr } from "../i18n/sr.ts";
 import { Card } from "./Card.tsx";
-import { scoreLabels } from "./scoreLabels.ts";
 import { Player } from "./Felt.tsx";
 import { readOrder, reorder, saveOrder, sortHand } from "./order.ts";
+import { scoreLabels } from "./scoreLabels.ts";
 import type { PlayerView } from "./view.ts";
 
 function HandCard({
@@ -118,6 +119,7 @@ export function Hand({
   view,
   orderKey,
   locked = false,
+  offline = false,
   takeover,
   submit,
   hide,
@@ -125,6 +127,7 @@ export function Hand({
   view: PlayerView;
   orderKey: string;
   locked?: boolean;
+  offline?: boolean;
   takeover?: (() => void) | undefined;
   submit: (action: Action) => void;
   hide?: (() => void) | undefined;
@@ -140,7 +143,17 @@ export function Hand({
       if (event.isPrimary) release.current = slotAt(event.clientX, event.clientY);
     };
     document.addEventListener("pointerup", record, true);
-    return () => document.removeEventListener("pointerup", record, true);
+    const cancel = () => {
+      release.current = null;
+      setDrag(null);
+    };
+    window.addEventListener("blur", cancel);
+    document.addEventListener("visibilitychange", cancel);
+    return () => {
+      document.removeEventListener("pointerup", record, true);
+      window.removeEventListener("blur", cancel);
+      document.removeEventListener("visibilitychange", cancel);
+    };
   }, []);
   const origin = drag === null ? -1 : order.indexOf(drag);
   const turn = !locked && view.self === view.turn;
@@ -155,7 +168,7 @@ export function Hand({
   return (
     <section className="hand-area" aria-label={sr.hand}>
       <div className="hand-head flex items-center justify-between">
-        <Player seat={view.self} view={view} />
+        <Player offline={offline} seat={view.self} view={view} />
         <RunningScore view={view} />
         <div className="hand-tools flex items-center gap-2">
           {hide && (
@@ -245,15 +258,20 @@ export function Hand({
               {sr.pass}
             </button>
           )}
-          <button
-            type="button"
-            className="plain clear"
-            disabled={!selected.length}
-            onClick={() => setSelected([])}
-          >
-            <X />
-            {sr.clear}
-          </button>
+          <ShortcutsBar
+            disabled={!!takeover}
+            fallback={
+              <button
+                type="button"
+                className="plain clear"
+                disabled={!selected.length}
+                onClick={() => setSelected([])}
+              >
+                <X />
+                {sr.clear}
+              </button>
+            }
+          />
           {takeover ? (
             <button type="button" className="primary" onClick={takeover}>
               {sr.takeover}
